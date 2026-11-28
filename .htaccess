@@ -1,0 +1,15 @@
+# Brilliant Directory - Apache security rules
+Options -Indexes
+
+# Sensitive files block karein
+<FilesMatch "^(config\.php|install\.sql|README\.md|\.git.*)$">
+  Require all denied
+</FilesMatch>
+
+# includes folder direct access band
+RewriteEngine On
+RewriteRule ^includes/ - [F,L]
+RewriteRule ^(account|admin)/_init\.php$ - [F,L]
+
+# Pretty URL: /listing/smile-dental-clinic -> profile.php?slug=smile-dental-clinic
+RewriteRule ^listing/([a-z0-9-]+)/?$ profile.php?slug=$1 [L,QSA]
