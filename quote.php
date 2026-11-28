@@ -2,7 +2,7 @@
 // "Get Quotes" - visitor request bhejta hai, system matching members ko lead deta hai
 require 'includes/init.php';
 
-$categories = db_all("SELECT * FROM categories ORDER BY parent_id IS NOT NULL, name");
+$categories = db_all("SELECT * FROM categories ORDER BY COALESCE(parent_id, id), parent_id IS NOT NULL, name");
 $cities = db_all("SELECT * FROM cities ORDER BY name");
 
 if (is_post()) {
@@ -47,31 +47,45 @@ if (is_post()) {
 $pageTitle = 'Get Free Quotes';
 require 'includes/header.php';
 ?>
-<div class="container section narrow">
-  <div class="card">
-    <h1>Get Free Quotes</h1>
-    <p class="muted">Apni zaroorat batayein, hum aapko behtareen local professionals se connect karenge.</p>
-    <form method="post" class="form">
-      <?= csrf_field() ?>
-      <label>What service do you need?</label>
-      <select name="category_id" required>
-        <option value="">Select category</option>
-        <?php foreach ($categories as $c): ?><option value="<?= $c['id'] ?>"><?= $c['parent_id'] ? '— ' : '' ?><?= e($c['name']) ?></option><?php endforeach; ?>
-      </select>
-      <label>Location</label>
-      <select name="city_id">
-        <option value="">Any location</option>
-        <?php foreach ($cities as $c): ?><option value="<?= $c['id'] ?>"><?= e($c['name']) ?></option><?php endforeach; ?>
-      </select>
-      <label>Details</label>
-      <textarea name="message" rows="4" required></textarea>
-      <div class="form-row">
-        <input type="text" name="name" placeholder="Your name" required>
-        <input type="email" name="email" placeholder="Your email" required>
-      </div>
-      <input type="text" name="phone" placeholder="Phone (optional)">
-      <button class="btn btn-block" type="submit">Request Quotes</button>
-    </form>
+<div class="auth-wrap">
+  <div class="auth-side">
+    <h2>Get free quotes from top local pros</h2>
+    <p>Tell us what you need. We'll send your request to the best-matched businesses and they'll contact you directly.</p>
+    <ul>
+      <li><i class="fa-solid fa-circle-check"></i> 100% free, no obligation</li>
+      <li><i class="fa-solid fa-circle-check"></i> Compare multiple quotes</li>
+      <li><i class="fa-solid fa-circle-check"></i> Verified, reviewed businesses</li>
+    </ul>
+  </div>
+  <div class="auth-main">
+    <div class="auth-box">
+      <h1>Request quotes</h1>
+      <p class="muted">Takes less than a minute.</p>
+      <form method="post" class="form">
+        <?= csrf_field() ?>
+        <label>What service do you need?</label>
+        <select name="category_id" required>
+          <option value="">Select a service</option>
+          <?php foreach ($categories as $c): ?><option value="<?= $c['id'] ?>"><?= $c['parent_id'] ? '&nbsp;&nbsp;— ' : '' ?><?= e($c['name']) ?></option><?php endforeach; ?>
+        </select>
+        <label>Location</label>
+        <select name="city_id">
+          <option value="">Any location</option>
+          <?php foreach ($cities as $c): ?><option value="<?= $c['id'] ?>"><?= e($c['name']) ?></option><?php endforeach; ?>
+        </select>
+        <label>Describe your project</label>
+        <textarea name="message" rows="4" required placeholder="E.g. I need a plumber to fix a leaking pipe in my kitchen this week."></textarea>
+        <div class="form-row">
+          <div><label>Name</label><input type="text" name="name" required></div>
+          <div><label>Email</label><input type="email" name="email" required></div>
+        </div>
+        <label>Phone <span class="muted">(optional)</span></label>
+        <input type="text" name="phone">
+        <button class="btn btn-lg btn-block" type="submit"><i class="fa-solid fa-paper-plane"></i> Get My Free Quotes</button>
+      </form>
+    </div>
   </div>
 </div>
-<?php require 'includes/footer.php'; ?>
+</main>
+</body>
+</html>

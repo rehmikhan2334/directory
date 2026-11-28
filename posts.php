@@ -4,8 +4,14 @@ require 'includes/init.php';
 $types = post_types();
 $type = get('type', 'blog');
 if (!isset($types[$type])) $type = 'blog';
+$intro = [
+    'blog'   => 'Tips, guides and news from our member businesses',
+    'event'  => 'Workshops, classes and meetups happening near you',
+    'job'    => 'Latest job openings at local businesses',
+    'coupon' => 'Exclusive deals and discounts from local businesses',
+];
 
-$perPage = max(1, (int)setting('per_page', 10));
+$perPage = max(1, (int)setting('per_page', 12));
 $page = max(1, (int)get('page', 1));
 $total = (int)db_val("SELECT COUNT(*) FROM posts p JOIN users u ON u.id = p.user_id WHERE p.type = ? AND p.status = 'published' AND u.status = 'active'", [$type]);
 $posts = db_all("SELECT p.*, mp.company, mp.slug AS member_slug FROM posts p
@@ -21,24 +27,16 @@ require 'includes/header.php';
 <section class="page-head">
   <div class="container">
     <h1><?= e($types[$type]) ?></h1>
+    <p><?= e($intro[$type]) ?></p>
     <div class="tabs">
       <?php foreach ($types as $k => $label): ?><a class="<?= $k === $type ? 'active' : '' ?>" href="?type=<?= $k ?>"><?= e($label) ?></a><?php endforeach; ?>
     </div>
   </div>
 </section>
 <div class="container section">
-  <?php if (!$posts): ?><div class="card empty">Abhi koi post nahi hai.</div><?php endif; ?>
+  <?php if (!$posts): ?><div class="card empty"><i class="fa-regular fa-folder-open"></i><h3>Nothing here yet</h3><p>Check back soon for new <?= strtolower(e($types[$type])) ?>.</p></div><?php endif; ?>
   <div class="grid grid-3">
-    <?php foreach ($posts as $p): ?>
-      <a class="card post-card" href="<?= url('post.php?id=' . $p['id']) ?>">
-        <?php if ($p['image']): ?><img src="<?= img_url($p['image']) ?>" alt=""><?php endif; ?>
-        <h3><?= e($p['title']) ?></h3>
-        <?php if ($p['event_date']): ?><p><i class="fa-regular fa-calendar"></i> <?= date('M d, Y', strtotime($p['event_date'])) ?></p><?php endif; ?>
-        <?php if ($p['location']): ?><p><i class="fa-solid fa-location-dot"></i> <?= e($p['location']) ?></p><?php endif; ?>
-        <?php if ($p['price']): ?><p><i class="fa-solid fa-tag"></i> <?= e($p['price']) ?></p><?php endif; ?>
-        <p class="muted small">by <?= e($p['company']) ?></p>
-      </a>
-    <?php endforeach; ?>
+    <?php foreach ($posts as $p) include 'includes/post_card.php'; ?>
   </div>
   <?= paginate($total, $perPage, $page) ?>
 </div>

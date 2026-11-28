@@ -127,12 +127,14 @@ function upload_image($field, $subdir = 'images')
 
 function img_url($path, $fallback = 'assets/img/placeholder.svg')
 {
-    return $path ? UPLOAD_URL . e($path) : url($fallback);
+    if (!$path) return url($fallback);
+    if (preg_match('#^https?://#i', $path)) return e($path); // demo / external images
+    return UPLOAD_URL . e($path);
 }
 
 function delete_upload($path)
 {
-    if ($path && is_file(UPLOAD_DIR . $path)) @unlink(UPLOAD_DIR . $path);
+    if ($path && !preg_match('#^https?://#i', $path) && is_file(UPLOAD_DIR . $path)) @unlink(UPLOAD_DIR . $path);
 }
 
 /* ---------- Plans & limits ---------- */

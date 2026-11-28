@@ -6,7 +6,7 @@ $error = '';
 if (is_post()) {
     csrf_check();
     if (too_many_attempts()) {
-        $error = 'Bohat zyada ghalat koshishein. 10 minute baad try karein.';
+        $error = 'Too many failed attempts. Please try again in 10 minutes.';
     } else {
         $result = attempt_login(strtolower(post('email')), $_POST['password'] ?? '');
         if ($result === true) {
@@ -24,22 +24,39 @@ if (is_post()) {
     }
 }
 
-$pageTitle = 'Login';
+$pageTitle = 'Sign In';
 require 'includes/header.php';
 ?>
-<div class="container section narrow">
-  <div class="card">
-    <h1>Login</h1>
-    <?php if ($error): ?><div class="alert alert-error"><?= e($error) ?></div><?php endif; ?>
-    <form method="post" class="form">
-      <?= csrf_field() ?>
-      <label>Email</label>
-      <input type="email" name="email" value="<?= e(post('email')) ?>" required autofocus>
-      <label>Password</label>
-      <input type="password" name="password" required>
-      <button class="btn btn-block" type="submit">Login</button>
-    </form>
-    <p class="center muted">Account nahi hai? <a href="<?= url('plans.php') ?>">Join karein</a></p>
+<div class="auth-wrap">
+  <div class="auth-side">
+    <h2>Welcome back to <?= e(setting('site_name')) ?></h2>
+    <p>Manage your listing, reply to reviews and respond to new leads, all from one dashboard.</p>
+    <ul>
+      <li><i class="fa-solid fa-circle-check"></i> Track profile views & leads</li>
+      <li><i class="fa-solid fa-circle-check"></i> Post events, jobs and deals</li>
+      <li><i class="fa-solid fa-circle-check"></i> Respond to customer reviews</li>
+    </ul>
+  </div>
+  <div class="auth-main">
+    <div class="auth-box">
+      <h1>Sign in</h1>
+      <p class="muted">Enter your details to access your dashboard.</p>
+      <?php if ($error): ?><div class="alert alert-error"><?= e($error) ?></div><?php endif; ?>
+      <form method="post" class="form">
+        <?= csrf_field() ?>
+        <label>Email address</label>
+        <div class="input-icon"><i class="fa-regular fa-envelope"></i><input type="email" name="email" value="<?= e(post('email')) ?>" placeholder="you@example.com" required autofocus></div>
+        <label>Password</label>
+        <div class="input-icon"><i class="fa-solid fa-lock"></i><input type="password" name="password" placeholder="••••••••" required></div>
+        <button class="btn btn-lg btn-block" type="submit">Sign In <i class="fa-solid fa-arrow-right"></i></button>
+      </form>
+      <p class="center muted" style="margin-top:18px">New here? <a href="<?= url('plans.php') ?>">List your business</a></p>
+      <div class="demo-box"><b><i class="fa-solid fa-flask"></i> Demo accounts</b><br>
+        Admin: <code>admin@example.com</code> / <code>admin123</code><br>
+        Member: <code>member@example.com</code> / <code>member123</code></div>
+    </div>
   </div>
 </div>
-<?php require 'includes/footer.php'; ?>
+</main>
+</body>
+</html>

@@ -18,11 +18,13 @@ if (is_post()) {
 
     try {
         $logo = upload_image('logo', 'logos');
+        $cover = upload_image('cover', 'covers');
     } catch (Exception $ex) {
         flash('error', $ex->getMessage());
         redirect('account/profile.php');
     }
     if ($logo) delete_upload($myProfile['logo'] ?? '');
+    if ($cover) delete_upload($myProfile['cover'] ?? '');
 
     $data = [
         $company,
@@ -30,14 +32,16 @@ if (is_post()) {
         post('tagline'), post('about'), post('phone'), $website, post('address'),
         ((int)post('city_id')) ?: null,
         $logo ?: ($myProfile['logo'] ?? ''),
+        $cover ?: ($myProfile['cover'] ?? ''),
+        post('hours'),
         post('facebook'), post('instagram'), post('linkedin'),
     ];
 
     if ($myProfile) {
-        db_exec("UPDATE member_profiles SET company=?, slug=?, tagline=?, about=?, phone=?, website=?, address=?, city_id=?, logo=?, facebook=?, instagram=?, linkedin=? WHERE user_id=?",
+        db_exec("UPDATE member_profiles SET company=?, slug=?, tagline=?, about=?, phone=?, website=?, address=?, city_id=?, logo=?, cover=?, hours=?, facebook=?, instagram=?, linkedin=? WHERE user_id=?",
             array_merge($data, [$id]));
     } else {
-        db_exec("INSERT INTO member_profiles (company, slug, tagline, about, phone, website, address, city_id, logo, facebook, instagram, linkedin, user_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        db_exec("INSERT INTO member_profiles (company, slug, tagline, about, phone, website, address, city_id, logo, cover, hours, facebook, instagram, linkedin, user_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             array_merge($data, [$id]));
     }
 
@@ -64,7 +68,7 @@ require '../includes/dash_header.php';
   <?= csrf_field() ?>
   <div class="grid grid-2">
     <div class="card">
-      <h2>Business Info</h2>
+      <h2 class="card-title"><i class="fa-solid fa-store"></i> Business Info</h2>
       <label>Your Name</label>
       <input type="text" name="name" value="<?= e($me['name']) ?>">
       <label>Company / Business Name *</label>
@@ -76,9 +80,14 @@ require '../includes/dash_header.php';
       <label>Logo</label>
       <?php if (!empty($p['logo'])): ?><img class="thumb" src="<?= img_url($p['logo']) ?>" alt=""><?php endif; ?>
       <input type="file" name="logo" accept="image/*">
+      <div class="help">Square image, at least 256×256px</div>
+      <label>Cover Photo</label>
+      <?php if (!empty($p['cover'])): ?><img class="thumb-wide" src="<?= img_url($p['cover']) ?>" alt=""><?php endif; ?>
+      <input type="file" name="cover" accept="image/*">
+      <div class="help">Wide image, recommended 1400×500px</div>
     </div>
     <div class="card">
-      <h2>Contact & Location</h2>
+      <h2 class="card-title"><i class="fa-solid fa-location-dot"></i> Contact & Location</h2>
       <label>Phone</label>
       <input type="text" name="phone" value="<?= e($p['phone'] ?? '') ?>">
       <label>Website</label>
@@ -90,6 +99,8 @@ require '../includes/dash_header.php';
         <option value="">Select city</option>
         <?php foreach ($cities as $c): ?><option value="<?= $c['id'] ?>" <?= ($p['city_id'] ?? '') == $c['id'] ? 'selected' : '' ?>><?= e($c['name']) ?></option><?php endforeach; ?>
       </select>
+      <label>Opening Hours</label>
+      <textarea name="hours" rows="3" placeholder="Mon-Sat: 9:00 AM - 9:00 PM&#10;Sunday: Closed"><?= e($p['hours'] ?? '') ?></textarea>
       <label>Facebook URL</label>
       <input type="text" name="facebook" value="<?= e($p['facebook'] ?? '') ?>">
       <label>Instagram URL</label>
@@ -99,7 +110,7 @@ require '../includes/dash_header.php';
     </div>
   </div>
   <div class="card">
-    <h2>Categories <small class="muted">(max <?= (int)$myPlan['max_categories'] ?>)</small></h2>
+    <h2 class="card-title"><i class="fa-solid fa-layer-group"></i> Categories <small class="muted">(max <?= (int)$myPlan['max_categories'] ?>)</small></h2>
     <div class="checks">
       <?php foreach ($categories as $c): ?>
         <label class="check"><input type="checkbox" name="categories[]" value="<?= $c['id'] ?>" <?= in_array($c['id'], $myCats) ? 'checked' : '' ?>> <?= $c['parent_id'] ? '— ' : '' ?><?= e($c['name']) ?></label>

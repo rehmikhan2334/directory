@@ -11,10 +11,31 @@ if (!function_exists('mysqli_connect')) {
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 
 try {
-    $conn = mysqli_connect(DB_HOST, DB_USER, DB_PASS, DB_NAME);
+    $conn = mysqli_connect(DB_HOST, DB_USER, DB_PASS);
     mysqli_set_charset($conn, 'utf8mb4');
+    // Database na ho to banane ki koshish (agar user ko permission ho)
+    try {
+        mysqli_select_db($conn, DB_NAME);
+    } catch (mysqli_sql_exception $e) {
+        mysqli_query($conn, "CREATE DATABASE IF NOT EXISTS `" . str_replace('`', '', DB_NAME) . "` CHARACTER SET utf8mb4");
+        mysqli_select_db($conn, DB_NAME);
+    }
 } catch (mysqli_sql_exception $e) {
     die(DEBUG ? 'Database connection failed: ' . $e->getMessage() : 'Database connection failed.');
+}
+
+// Auto-install: agar tables nahi hain to install.sql (tables + demo data) khud import ho jaye
+if (mysqli_num_rows(mysqli_query($conn, "SHOW TABLES LIKE 'settings'")) === 0) {
+    $sql = @file_get_contents(__DIR__ . '/../install.sql');
+    if (!$sql) die('install.sql file nahi mili. Isay site ke root folder mein rakhein.');
+    try {
+        mysqli_multi_query($conn, $sql);
+        do {
+            if ($r = mysqli_store_result($conn)) mysqli_free_result($r);
+        } while (mysqli_more_results($conn) && mysqli_next_result($conn));
+    } catch (mysqli_sql_exception $e) {
+        die(DEBUG ? 'Database install failed: ' . $e->getMessage() : 'Database install failed.');
+    }
 }
 
 /**

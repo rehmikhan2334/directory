@@ -1,15 +1,23 @@
-<?php // $m = member row (search query se) ?>
-<div class="card member-card<?= !empty($m['featured']) ? ' featured' : '' ?>">
-  <?php if (!empty($m['featured'])): ?><span class="badge-featured"><i class="fa-solid fa-crown"></i> Featured</span><?php endif; ?>
-  <a href="<?= url('profile.php?slug=' . urlencode($m['slug'])) ?>" class="member-logo">
-    <img src="<?= img_url($m['logo']) ?>" alt="<?= e($m['company']) ?>">
-  </a>
-  <div class="member-info">
-    <h3><a href="<?= url('profile.php?slug=' . urlencode($m['slug'])) ?>"><?= e($m['company']) ?></a></h3>
-    <?php if ($m['tagline']): ?><p class="muted"><?= e($m['tagline']) ?></p><?php endif; ?>
-    <div class="meta">
-      <?php if (!empty($m['city_name'])): ?><span><i class="fa-solid fa-location-dot"></i> <?= e($m['city_name']) ?></span><?php endif; ?>
-      <?php if (!empty($m['review_count'])): ?><span><?= stars($m['avg_rating']) ?> (<?= (int)$m['review_count'] ?>)</span><?php endif; ?>
+<?php // $m = member row (member_select_sql se) ?>
+<a class="listing-card" href="<?= url('profile.php?slug=' . urlencode($m['slug'])) ?>">
+  <div class="listing-cover">
+    <img src="<?= $m['cover'] ? img_url($m['cover']) : 'https://picsum.photos/seed/' . e($m['slug']) . '/800/400' ?>" alt="" loading="lazy">
+    <div class="listing-badges">
+      <?php if (!empty($m['cat_name'])): ?><span class="badge badge-cat"><i class="<?= e($m['cat_icon'] ?: 'fa-solid fa-tag') ?>"></i> <?= e($m['cat_name']) ?></span><?php else: ?><span></span><?php endif; ?>
+      <?php if (!empty($m['featured'])): ?><span class="badge badge-featured"><i class="fa-solid fa-crown"></i> Featured</span><?php endif; ?>
     </div>
   </div>
-</div>
+  <div class="listing-body">
+    <img class="listing-logo" src="<?= img_url($m['logo']) ?>" alt="<?= e($m['company']) ?>" loading="lazy">
+    <h3><?= e($m['company']) ?> <?php if (!empty($m['search_priority'])): ?><i class="fa-solid fa-circle-check" style="color:var(--primary);font-size:.8em" title="Verified"></i><?php endif; ?></h3>
+    <div class="tagline"><?= e($m['tagline'] ?: 'Trusted local business') ?></div>
+    <div class="listing-foot">
+      <?php if (!empty($m['review_count'])): ?>
+        <span class="rating"><i class="fa-solid fa-star" style="color:var(--star)"></i> <?= number_format((float)$m['avg_rating'], 1) ?> <span class="muted">(<?= (int)$m['review_count'] ?>)</span></span>
+      <?php else: ?>
+        <span class="muted">No reviews yet</span>
+      <?php endif; ?>
+      <?php if (!empty($m['city_name'])): ?><span><i class="fa-solid fa-location-dot"></i> <?= e($m['city_name']) ?></span><?php endif; ?>
+    </div>
+  </div>
+</a>

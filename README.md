@@ -43,7 +43,8 @@ Brilliant Directories jaisa directory / membership platform, plain PHP aur MySQL
 
 1. Saari files `public_html` (ya `htdocs/brilliant-directory`) mein upload karein.
 2. phpMyAdmin mein nayi database banayein, jaise `brilliant_directory`.
-3. `install.sql` ko us database mein **Import** karein.
+3. `install.sql` ko us database mein **Import** karein. (Agar import na karein to site pehli dafa khulne par khud tables aur demo data bana deti hai.)
+   Purani tables delete karni hon to pehle `drop_tables.sql` import karein.
 4. `config.php` mein DB details likhein:
    ```php
    define('DB_HOST', 'localhost');
@@ -56,7 +57,7 @@ Brilliant Directories jaisa directory / membership platform, plain PHP aur MySQL
 5. `uploads/` folder ko writable rakhein (permission 755).
 6. Site kholein aur admin login karein.
 
-**Default logins** (login ke foran baad change karein):
+**Default logins** (login ke foran baad change karein). Demo mein 28 businesses, 33 categories, 8 cities, ~100 reviews, events, jobs, deals aur articles hain:
 - Admin: `admin@example.com` / `admin123` → `/admin/password.php`
 - Demo member: `member@example.com` / `member123`
 
