@@ -4,6 +4,10 @@
 // Saari queries prepared statements se hoti hain (SQL injection safe)
 // =====================================================
 
+if (!function_exists('mysqli_connect')) {
+    die('PHP mysqli extension install nahi hai. Server par mysqli enable karein (php.ini mein extension=mysqli).');
+}
+
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 
 try {
