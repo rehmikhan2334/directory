@@ -32,6 +32,13 @@ Brilliant Directories jaisa directory / membership platform, plain PHP aur MySQL
 
 **Security:** mysqli prepared statements, CSRF tokens, `password_hash`, XSS escaping, login rate limit, image upload validation, aur uploads folder mein PHP execution band.
 
+## Live preview (GitHub Codespaces, bina hosting ke)
+
+1. Repo page par green **Code** button → **Codespaces** tab → **Create codespace on main**
+2. Pehli dafa 3–5 minute lagte hain (PHP, MySQL aur database khud install hote hain)
+3. Neeche **Ports** tab mein port **8080** par globe icon dabayein, site khul jayegi
+4. Login: `admin@example.com` / `admin123`
+
 ## Installation (Hostinger / cPanel / XAMPP)
 
 1. Saari files `public_html` (ya `htdocs/brilliant-directory`) mein upload karein.

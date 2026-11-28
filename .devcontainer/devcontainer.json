@@ -1,0 +1,16 @@
+{
+  "name": "Brilliant Directory (PHP + MySQL)",
+  "image": "mcr.microsoft.com/devcontainers/php:8.3",
+  "containerEnv": {
+    "DB_HOST": "localhost",
+    "DB_USER": "bd",
+    "DB_PASS": "bd",
+    "DB_NAME": "brilliant_directory"
+  },
+  "postCreateCommand": "bash .devcontainer/setup.sh",
+  "postStartCommand": "bash .devcontainer/start.sh",
+  "forwardPorts": [8080],
+  "portsAttributes": {
+    "8080": { "label": "Brilliant Directory", "onAutoForward": "openPreview" }
+  }
+}
