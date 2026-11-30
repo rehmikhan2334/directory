@@ -4,7 +4,7 @@
 // Har request par sirf ek chhoti query (db_version check) chalti hai.
 // =====================================================
 
-define('DB_VERSION', 2);
+define('DB_VERSION', 3);
 
 function column_exists($table, $column)
 {
@@ -33,6 +33,7 @@ function run_migrations()
     if ($version >= DB_VERSION) return;
 
     if ($version < 2) migrate_v2();
+    if ($version < 3) migrate_v3();
 
     mysqli_query($conn, "INSERT INTO settings (skey, svalue) VALUES ('db_version', '" . DB_VERSION . "')
                          ON DUPLICATE KEY UPDATE svalue = VALUES(svalue)");
@@ -154,4 +155,42 @@ function migrate_v2()
     // --- Demo data (sirf tab jab pages table khali ho) ---
     $hasPages = mysqli_fetch_row(mysqli_query($conn, "SELECT COUNT(*) FROM pages"))[0];
     if (!$hasPages) run_sql_file(__DIR__ . '/../database/demo_v2.sql');
+}
+
+function migrate_v3()
+{
+    global $conn;
+    $q = fn($sql) => mysqli_query($conn, $sql);
+
+    // Map coordinates + verified badge
+    if (!column_exists('member_profiles', 'lat')) $q("ALTER TABLE member_profiles ADD lat DECIMAL(10,7) NULL, ADD lng DECIMAL(10,7) NULL");
+    if (!column_exists('member_profiles', 'verified')) $q("ALTER TABLE member_profiles ADD verified TINYINT(1) NOT NULL DEFAULT 0");
+    if (!column_exists('member_profiles', 'booking_url')) $q("ALTER TABLE member_profiles ADD booking_url VARCHAR(255) DEFAULT ''");
+    if (!column_exists('cities', 'lat')) $q("ALTER TABLE cities ADD lat DECIMAL(10,7) NULL, ADD lng DECIMAL(10,7) NULL");
+
+    // Live chat (visitor <-> business)
+    $q("CREATE TABLE IF NOT EXISTS conversations (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        member_id INT NOT NULL,
+        visitor_name VARCHAR(150) NOT NULL,
+        visitor_email VARCHAR(190) NOT NULL,
+        visitor_token VARCHAR(64) NOT NULL,
+        member_unread INT NOT NULL DEFAULT 0,
+        visitor_unread INT NOT NULL DEFAULT 0,
+        last_message_at DATETIME NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        INDEX (visitor_token),
+        FOREIGN KEY (member_id) REFERENCES users(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    $q("CREATE TABLE IF NOT EXISTS chat_messages (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        conversation_id INT NOT NULL,
+        sender ENUM('visitor','member') NOT NULL,
+        body TEXT NOT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (conversation_id) REFERENCES conversations(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+
+    $hasChats = mysqli_fetch_row(mysqli_query($conn, "SELECT COUNT(*) FROM conversations"))[0];
+    if (!$hasChats) run_sql_file(__DIR__ . '/../database/demo_v3.sql');
 }

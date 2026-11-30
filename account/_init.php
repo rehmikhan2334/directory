@@ -7,15 +7,6 @@ $me = current_user();
 $myPlan = user_plan($me['id']);
 $myProfile = db_one("SELECT * FROM member_profiles WHERE user_id = ?", [(int)$me['id']]);
 $unreadLeads = (int)db_val("SELECT COUNT(*) FROM lead_matches WHERE member_id = ? AND is_read = 0", [(int)$me['id']]);
-
-$area = 'Member Dashboard';
-$menu = [
-    'index.php'    => ['fa-solid fa-gauge', 'Dashboard'],
-    'profile.php'  => ['fa-solid fa-id-card', 'My Listing'],
-    'photos.php'   => ['fa-solid fa-images', 'Photos'],
-    'posts.php'    => ['fa-solid fa-newspaper', 'My Posts'],
-    'leads.php'    => ['fa-solid fa-inbox', 'Leads' . ($unreadLeads ? " ($unreadLeads)" : '')],
-    'reviews.php'  => ['fa-solid fa-star', 'Reviews'],
-    'billing.php'  => ['fa-solid fa-credit-card', 'Plan & Billing'],
-    'password.php' => ['fa-solid fa-key', 'Change Password'],
-];
+$unreadChats = (int)db_val("SELECT COALESCE(SUM(member_unread), 0) FROM conversations WHERE member_id = ?", [(int)$me['id']]);
+$postCounts = [];
+foreach (db_all("SELECT type, COUNT(*) c FROM posts WHERE user_id = ? GROUP BY type", [(int)$me['id']]) as $r) $postCounts[$r['type']] = (int)$r['c'];

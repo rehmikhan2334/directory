@@ -40,8 +40,9 @@ if ($hero['enabled']):
         $title = str_ireplace(e($hero['highlight']), '<span>' . e($hero['highlight']) . '</span>', $title);
     }
 ?>
-<section class="hero" style="--overlay:<?= (int)$hero['overlay'] / 100 ?>">
+<section class="hero <?= $hero['layout'] === 'split' ? 'hero-split' : '' ?>" style="--overlay:<?= (int)$hero['overlay'] / 100 ?>">
   <?php if ($hero['bg_image']): ?><div class="hero-bg" style="background-image:url('<?= img_url($hero['bg_image']) ?>')"></div><?php endif; ?>
+  <?php if ($hero['layout'] === 'split' && $hero['side_image']): ?><div class="hero-photo"><img src="<?= img_url($hero['side_image']) ?>" alt=""></div><?php endif; ?>
   <div class="container">
     <?php if ($hero['badge'] !== ''): ?><div class="hero-badge"><i class="fa-solid fa-bolt"></i> <?= e(str_replace('{count}', number_format($stats['listings']), $hero['badge'])) ?></div><?php endif; ?>
     <h1><?= $title ?></h1>
@@ -93,6 +94,30 @@ foreach ($S as $key => $s):
     if (empty($s['enabled'])) continue;
     ob_start();
     switch ($key):
+        case 'trust':
+            if (empty($s['items'])) break; ?>
+            <div class="trust-bar">
+              <?php foreach ($s['items'] as $it): ?>
+                <div class="trust-item"><i class="<?= e($it['icon']) ?>"></i><div><b><?= e(str_replace('{count}', number_format($stats['listings']), $it['title'])) ?></b><span><?= e($it['text']) ?></span></div></div>
+              <?php endforeach; ?>
+            </div>
+            <?php break;
+
+        case 'providers': ?>
+            <div class="providers-block">
+              <div>
+                <?php if ($s['eyebrow'] !== ''): ?><span class="eyebrow"><?= e($s['eyebrow']) ?></span><?php endif; ?>
+                <h2><?= e($s['title']) ?></h2>
+                <p class="muted" style="font-size:17px"><?= e($s['subtitle']) ?></p>
+                <ul class="check-list">
+                  <?php foreach (array_filter(array_map('trim', explode("\n", (string)$s['bullets']))) as $b): ?><li><i class="fa-solid fa-circle-check"></i> <?= e($b) ?></li><?php endforeach; ?>
+                </ul>
+                <?php if ($s['btn_text']): ?><a class="btn btn-lg" href="<?= e(link_url($s['btn_link'] ?: 'plans.php')) ?>"><?= e($s['btn_text']) ?> <i class="fa-solid fa-arrow-right"></i></a><?php endif; ?>
+              </div>
+              <?php if ($s['image']): ?><div class="providers-img"><img src="<?= img_url($s['image']) ?>" alt="" loading="lazy"></div><?php endif; ?>
+            </div>
+            <?php break;
+
         case 'categories':
             $rows = db_all("SELECT c.*, (SELECT COUNT(DISTINCT mc.user_id) FROM member_categories mc JOIN categories cc ON cc.id = mc.category_id
                     WHERE cc.id = c.id OR cc.parent_id = c.id) AS total FROM categories c WHERE c.parent_id IS NULL ORDER BY total DESC, c.name LIMIT ?", [$lim($key)]);
@@ -116,8 +141,9 @@ foreach ($S as $key => $s):
             if (empty($s['steps'])) break;
             sec_head($s, '', '', true); ?>
             <div class="grid grid-<?= min(4, count($s['steps'])) ?> steps">
-              <?php foreach ($s['steps'] as $st): ?>
-                <div class="step"><div class="step-icon"><i class="<?= e($st['icon']) ?>"></i></div><h3><?= e($st['title']) ?></h3><p class="muted"><?= e($st['text']) ?></p></div>
+              <?php foreach ($s['steps'] as $i => $st): ?>
+                <div class="step"><div class="step-icon"><i class="<?= e($st['icon']) ?>"></i></div><h3><?= e($st['title']) ?></h3><p class="muted"><?= e($st['text']) ?></p>
+                  <?php if ($i < count($s['steps']) - 1): ?><i class="fa-solid fa-arrow-right-long step-arrow"></i><?php endif; ?></div>
               <?php endforeach; ?>
             </div>
             <?php break;
@@ -158,12 +184,16 @@ foreach ($S as $key => $s):
                             WHERE r.status = 'approved' AND r.rating >= 4 AND CHAR_LENGTH(r.comment) > 25 ORDER BY r.id DESC LIMIT ?", [$lim($key)]);
             if (!$rows) break;
             sec_head($s, '', '', true); ?>
-            <div class="grid grid-3">
+            <div class="slider" data-slider>
+              <button class="slide-btn prev" type="button" aria-label="Previous"><i class="fa-solid fa-chevron-left"></i></button>
+              <div class="slider-track">
               <?php foreach ($rows as $r): ?>
                 <div class="quote-card"><?= stars($r['rating']) ?><p>"<?= e($r['comment']) ?>"</p>
-                  <div class="quote-who"><div class="avatar"><?= e(mb_substr($r['name'], 0, 1)) ?></div><div><b style="color:var(--ink)"><?= e($r['name']) ?></b><br><span class="muted small">on <a href="<?= url('profile.php?slug=' . urlencode($r['slug'])) ?>"><?= e($r['company']) ?></a></span></div></div>
+                  <div class="quote-who"><div class="avatar"><?= e(mb_substr($r['name'], 0, 1)) ?></div><div><b style="color:var(--ink)"><?= e($r['name']) ?></b> <span class="badge badge-verified" style="padding:2px 8px;font-size:11px;background:var(--primary-soft);color:var(--primary)"><i class="fa-solid fa-check"></i> Verified</span><br><span class="muted small">on <a href="<?= url('profile.php?slug=' . urlencode($r['slug'])) ?>"><?= e($r['company']) ?></a></span></div></div>
                 </div>
               <?php endforeach; ?>
+              </div>
+              <button class="slide-btn next" type="button" aria-label="Next"><i class="fa-solid fa-chevron-right"></i></button>
             </div>
             <?php break;
 
@@ -186,9 +216,17 @@ foreach ($S as $key => $s):
     endswitch;
     $html = trim(ob_get_clean());
     if ($html === '') continue;
-    $cls = $key === 'cta' || $key === 'ad' ? 'section-sm' : 'section' . ($alt ? ' section-white' : '');
+    $cls = in_array($key, ['cta', 'ad'], true) ? 'section-sm' : ($key === 'trust' ? 'section-trust' : 'section' . ($alt ? ' section-white' : ''));
     if ($cls !== 'section-sm') $alt = !$alt;
     echo '<section class="' . $cls . '" id="sec-' . $key . '"><div class="container">' . $html . '</div></section>';
 endforeach;
 
-require 'includes/footer.php';
+?>
+<script>
+document.querySelectorAll('[data-slider]').forEach(function(sl){
+  var tr = sl.querySelector('.slider-track');
+  sl.querySelector('.prev').onclick = function(){ tr.scrollBy({left: -tr.clientWidth * 0.9, behavior: 'smooth'}); };
+  sl.querySelector('.next').onclick = function(){ tr.scrollBy({left: tr.clientWidth * 0.9, behavior: 'smooth'}); };
+});
+</script>
+<?php require 'includes/footer.php';

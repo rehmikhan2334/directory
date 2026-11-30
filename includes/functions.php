@@ -207,7 +207,8 @@ function homepage_defaults()
 {
     return [
         'hero' => [
-            'enabled' => 1, 'badge' => '{count}+ verified businesses listed',
+            'enabled' => 1, 'layout' => 'split', 'side_image' => 'https://picsum.photos/seed/hero-people/900/1000',
+            'badge' => '{count}+ verified businesses listed',
             'title' => 'Find the best local businesses you can trust', 'highlight' => 'best local businesses',
             'subtitle' => 'Compare reviews, explore services and connect with top-rated professionals in seconds.',
             'bg_image' => 'https://picsum.photos/seed/city-skyline/1920/1080', 'overlay' => 70,
@@ -215,22 +216,33 @@ function homepage_defaults()
             'btn1_text' => '', 'btn1_link' => '', 'btn2_text' => '', 'btn2_link' => '',
         ],
         'sections' => [
-            'categories'   => ['enabled' => 1, 'order' => 1, 'eyebrow' => 'Categories', 'title' => 'Explore by category', 'subtitle' => 'Browse the most popular business categories', 'limit' => 10],
-            'featured'     => ['enabled' => 1, 'order' => 2, 'eyebrow' => 'Featured', 'title' => 'Top-rated businesses', 'subtitle' => 'Hand-picked premium members near you', 'limit' => 6],
-            'how'          => ['enabled' => 1, 'order' => 3, 'eyebrow' => 'How it works', 'title' => 'Find the right pro in 3 easy steps', 'subtitle' => '',
+            'trust'        => ['enabled' => 1, 'order' => 0, 'eyebrow' => '', 'title' => '', 'subtitle' => '',
+                               'items' => [
+                                   ['icon' => 'fa-solid fa-shield-halved', 'title' => 'Verified Businesses', 'text' => 'Every listing is carefully reviewed'],
+                                   ['icon' => 'fa-solid fa-id-badge', 'title' => 'Licensed Professionals', 'text' => 'Qualified & credentialed experts'],
+                                   ['icon' => 'fa-solid fa-star', 'title' => 'Genuine Reviews', 'text' => 'Real feedback from real customers'],
+                                   ['icon' => 'fa-solid fa-users', 'title' => '{count}+ Businesses', 'text' => 'Trusted by customers across the country'],
+                               ]],
+            'categories'   => ['enabled' => 1, 'order' => 4, 'eyebrow' => 'Categories', 'title' => 'Explore by category', 'subtitle' => 'Browse the most popular business categories', 'limit' => 10],
+            'featured'     => ['enabled' => 1, 'order' => 3, 'eyebrow' => 'Featured', 'title' => 'Top-rated businesses', 'subtitle' => 'Hand-picked premium members near you', 'limit' => 6],
+            'how'          => ['enabled' => 1, 'order' => 2, 'eyebrow' => 'How it works', 'title' => 'Find the right pro in 3 easy steps', 'subtitle' => '',
                                'steps' => [
                                    ['icon' => 'fa-solid fa-magnifying-glass', 'title' => 'Search', 'text' => 'Search by service, category or city to find businesses near you.'],
                                    ['icon' => 'fa-solid fa-star-half-stroke', 'title' => 'Compare', 'text' => 'Check photos, services and genuine customer reviews side by side.'],
                                    ['icon' => 'fa-solid fa-handshake', 'title' => 'Connect', 'text' => 'Call, message or request free quotes directly from the business.'],
                                ]],
-            'cities'       => ['enabled' => 1, 'order' => 4, 'eyebrow' => 'Locations', 'title' => 'Popular cities', 'subtitle' => 'Discover businesses in top cities', 'limit' => 5],
-            'ad'           => ['enabled' => 1, 'order' => 5, 'eyebrow' => '', 'title' => '', 'subtitle' => ''],
-            'events'       => ['enabled' => 1, 'order' => 6, 'eyebrow' => 'Events', 'title' => 'Upcoming events', 'subtitle' => 'Workshops, classes and meetups from local businesses', 'limit' => 3],
-            'deals'        => ['enabled' => 1, 'order' => 7, 'eyebrow' => 'Deals', 'title' => 'Hot deals & coupons', 'subtitle' => 'Save money at your favourite local spots', 'limit' => 4],
-            'testimonials' => ['enabled' => 1, 'order' => 8, 'eyebrow' => 'Reviews', 'title' => 'What customers are saying', 'subtitle' => '', 'limit' => 3],
-            'cta'          => ['enabled' => 1, 'order' => 9, 'eyebrow' => '', 'title' => 'Grow your business with us', 'subtitle' => 'Get discovered by thousands of customers every month. Create your listing in minutes and start receiving leads today.',
-                               'btn1_text' => 'List Your Business', 'btn1_link' => 'plans.php', 'btn2_text' => 'View Pricing', 'btn2_link' => 'plans.php'],
-            'recent'       => ['enabled' => 1, 'order' => 10, 'eyebrow' => 'New', 'title' => 'Recently added', 'subtitle' => 'The newest businesses to join our directory', 'limit' => 4],
+            'cities'       => ['enabled' => 1, 'order' => 5, 'eyebrow' => 'Locations', 'title' => 'Popular cities', 'subtitle' => 'Discover businesses in top cities', 'limit' => 5],
+            'ad'           => ['enabled' => 1, 'order' => 6, 'eyebrow' => '', 'title' => '', 'subtitle' => ''],
+            'events'       => ['enabled' => 1, 'order' => 8, 'eyebrow' => 'Events', 'title' => 'Upcoming events', 'subtitle' => 'Workshops, classes and meetups from local businesses', 'limit' => 3],
+            'deals'        => ['enabled' => 1, 'order' => 9, 'eyebrow' => 'Deals', 'title' => 'Hot deals & coupons', 'subtitle' => 'Save money at your favourite local spots', 'limit' => 4],
+            'testimonials' => ['enabled' => 1, 'order' => 10, 'eyebrow' => 'Reviews', 'title' => 'What customers are saying', 'subtitle' => 'Real experiences from real customers', 'limit' => 8],
+            'providers'    => ['enabled' => 1, 'order' => 7, 'eyebrow' => 'For businesses', 'title' => 'Grow your business. Reach more customers.',
+                               'subtitle' => 'Join a trusted network of verified businesses and connect with customers who are actively looking for your services.',
+                               'bullets' => "Get verified & build trust\nIncrease your visibility\nHighlight your services\nReceive leads & live chats",
+                               'btn_text' => 'List Your Business', 'btn_link' => 'plans.php', 'image' => 'https://picsum.photos/seed/business-owner/900/700'],
+            'cta'          => ['enabled' => 1, 'order' => 13, 'eyebrow' => '', 'title' => 'Ready to take the next step?', 'subtitle' => 'Find a trusted business near you and get started today.',
+                               'btn1_text' => 'Find a Business', 'btn1_link' => 'search.php', 'btn2_text' => 'List Your Business', 'btn2_link' => 'plans.php'],
+            'recent'       => ['enabled' => 0, 'order' => 12, 'eyebrow' => 'New', 'title' => 'Recently added', 'subtitle' => 'The newest businesses to join our directory', 'limit' => 4],
             'blog'         => ['enabled' => 1, 'order' => 11, 'eyebrow' => 'Blog', 'title' => 'Latest articles & tips', 'subtitle' => 'Expert advice from our member businesses', 'limit' => 3],
         ],
     ];
@@ -238,7 +250,7 @@ function homepage_defaults()
 
 function homepage_section_names()
 {
-    return ['categories' => 'Categories', 'featured' => 'Featured Listings', 'how' => 'How It Works', 'cities' => 'Popular Cities',
+    return ['trust' => 'Trust Bar (4 points)', 'providers' => 'For Businesses (join section)', 'categories' => 'Categories', 'featured' => 'Featured Listings', 'how' => 'How It Works', 'cities' => 'Popular Cities',
             'ad' => 'Banner Ad', 'events' => 'Upcoming Events', 'deals' => 'Deals & Coupons', 'testimonials' => 'Customer Reviews',
             'cta' => 'Call To Action', 'recent' => 'Recently Added', 'blog' => 'Blog Articles'];
 }

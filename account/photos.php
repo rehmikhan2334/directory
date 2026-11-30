@@ -34,8 +34,9 @@ if (is_post()) {
 }
 
 $photos = db_all("SELECT * FROM member_photos WHERE user_id = ? ORDER BY id DESC", [$id]);
-$pageTitle = 'Photos';
-require '../includes/dash_header.php';
+$pageTitle = 'Photo Gallery';
+$pageIcon = 'fa-solid fa-images';
+require '../includes/account_header.php';
 ?>
 <div class="card">
   <h2>Upload Photo <small class="muted">(<?= $count ?> / <?= $max ?>)</small></h2>
@@ -59,4 +60,4 @@ require '../includes/dash_header.php';
     <?php if (!$photos): ?><p class="muted">Abhi koi photo nahi.</p><?php endif; ?>
   </div>
 </div>
-<?php require '../includes/dash_footer.php'; ?>
+<?php require '../includes/account_footer.php'; ?>

@@ -32,6 +32,19 @@ Brilliant Directories jaisa directory / membership platform, plain PHP aur MySQL
 
 **Security:** mysqli prepared statements, CSRF tokens, `password_hash`, XSS escaping, login rate limit, image upload validation, aur uploads folder mein PHP execution band.
 
+## Naye features (v3)
+
+- **Homepage Builder** (Admin > Homepage Builder): hero (split ya background layout, title, highlight, photo, buttons) aur har section ka on/off, title, order
+- **Menus, Pages (About/Terms/Privacy/FAQ), Logo, Colors, SEO, Social links**: sab admin se
+- **Search**: filters (category, location, rating, verified), sorting, **List + Map view** (OpenStreetMap free; Settings > Maps mein Google Maps key dalein to Google Map)
+- **Business profile**: Book a Consultation, Visit Website, favourites, reviews slider, **Google Map + Get Directions**
+- **Live Chat**: visitor profile page se chat karta hai, member **Dashboard > Messages** se jawab deta hai
+- **Member Dashboard (BD style)**: profile sidebar, Manage Listing (Basic Info, Photo & Cover, Additional Details + map pin, About Me, Gallery), Articles/Events/Discussions/Jobs/Deals, Messages, Leads, Reviews, Billing (discount codes)
+- **Admin**: Reports (charts), Staff & permissions, Email Center (templates, bulk email, log), Discount Codes, Banner Ads, Claim Requests, Contact Messages, Activity Log, Backup download, bulk member actions
+- Database **khud upgrade** hoti hai (includes/migrate.php); purani DB ko dobara import karne ki zaroorat nahi
+
+Demo staff login: `editor@example.com` / `editor123`
+
 ## Live preview (GitHub Codespaces, bina hosting ke)
 
 1. Repo page par green **Code** button → **Codespaces** tab → **Create codespace on main**

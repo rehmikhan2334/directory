@@ -12,7 +12,8 @@ $leads = db_all("SELECT l.*, lm.is_read, c.name AS category, ci.name AS city
 db_exec("UPDATE lead_matches SET is_read = 1 WHERE member_id = ?", [$id]);
 
 $pageTitle = 'Leads';
-require '../includes/dash_header.php';
+$pageIcon = 'fa-solid fa-inbox';
+require '../includes/account_header.php';
 ?>
 <?php if (!$myPlan['receive_leads']): ?>
   <div class="alert alert-info">Aapke current plan mein "Get Quotes" leads shamil nahi hain. <a href="billing.php">Upgrade karein</a>. Profile se aane wale direct messages yahan zaroor aayenge.</div>
@@ -34,4 +35,4 @@ require '../includes/dash_header.php';
     </p>
   </div>
 <?php endforeach; ?>
-<?php require '../includes/dash_footer.php'; ?>
+<?php require '../includes/account_footer.php'; ?>

@@ -40,7 +40,8 @@ $plans = db_all("SELECT * FROM plans WHERE status = 'active' ORDER BY sort_order
 $invoices = db_all("SELECT i.*, p.name AS plan_name FROM invoices i LEFT JOIN plans p ON p.id = i.plan_id WHERE i.user_id = ? ORDER BY i.id DESC", [$id]);
 
 $pageTitle = 'Plan & Billing';
-require '../includes/dash_header.php';
+$pageIcon = 'fa-solid fa-credit-card';
+require '../includes/account_header.php';
 ?>
 <div class="card">
   <h2>Current Plan: <?= e($myPlan['name']) ?></h2>
@@ -88,4 +89,4 @@ require '../includes/dash_header.php';
   </table>
   <p class="muted small">Payment ke liye admin se rabta karein: <?= e(setting('contact_email')) ?></p>
 </div>
-<?php require '../includes/dash_footer.php'; ?>
+<?php require '../includes/account_footer.php'; ?>

@@ -13,7 +13,8 @@ $reviews = db_all("SELECT * FROM reviews WHERE member_id = ? AND status = 'appro
 $pending = (int)db_val("SELECT COUNT(*) FROM reviews WHERE member_id = ? AND status = 'pending'", [$id]);
 
 $pageTitle = 'Reviews';
-require '../includes/dash_header.php';
+$pageIcon = 'fa-regular fa-star';
+require '../includes/account_header.php';
 ?>
 <?php if ($pending): ?><div class="alert alert-info"><?= $pending ?> review(s) admin approval ka intezar kar rahe hain.</div><?php endif; ?>
 <?php if (!$reviews): ?><div class="card empty">Abhi koi approved review nahi.</div><?php endif; ?>
@@ -30,4 +31,4 @@ require '../includes/dash_header.php';
     </form>
   </div>
 <?php endforeach; ?>
-<?php require '../includes/dash_footer.php'; ?>
+<?php require '../includes/account_footer.php'; ?>

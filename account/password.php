@@ -18,7 +18,8 @@ if (is_post()) {
 }
 
 $pageTitle = 'Change Password';
-require '../includes/dash_header.php';
+$pageIcon = 'fa-solid fa-key';
+require '../includes/account_header.php';
 ?>
 <div class="card narrow-card">
   <form method="post" class="form">
@@ -29,4 +30,4 @@ require '../includes/dash_header.php';
     <button class="btn" type="submit">Update Password</button>
   </form>
 </div>
-<?php require '../includes/dash_footer.php'; ?>
+<?php require '../includes/account_footer.php'; ?>

@@ -6,7 +6,8 @@
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 
-DROP TABLE IF EXISTS lead_matches, leads, reviews, posts, member_photos, member_categories,
+DROP TABLE IF EXISTS chat_messages, conversations, activity_log, email_log, email_templates, messages, claims, ads, discount_codes, pages,
+  lead_matches, leads, reviews, posts, member_photos, member_categories,
   member_profiles, invoices, users, plans, categories, cities, settings;
 
 SET FOREIGN_KEY_CHECKS = 1;

@@ -3,64 +3,85 @@ require '_init.php';
 $id = (int)$me['id'];
 
 $stats = [
-    'views'   => (int)($myProfile['views'] ?? 0),
-    'leads'   => (int)db_val("SELECT COUNT(*) FROM lead_matches WHERE member_id = ?", [$id]),
-    'reviews' => (int)db_val("SELECT COUNT(*) FROM reviews WHERE member_id = ? AND status = 'approved'", [$id]),
-    'posts'   => (int)db_val("SELECT COUNT(*) FROM posts WHERE user_id = ?", [$id]),
+    ['fa-solid fa-eye', number_format((int)($myProfile['views'] ?? 0)), 'Profile Views'],
+    ['fa-solid fa-inbox', (int)db_val("SELECT COUNT(*) FROM lead_matches WHERE member_id = ?", [$id]), 'Leads'],
+    ['fa-regular fa-comments', (int)db_val("SELECT COUNT(*) FROM conversations WHERE member_id = ?", [$id]), 'Chats'],
+    ['fa-solid fa-star', (int)db_val("SELECT COUNT(*) FROM reviews WHERE member_id = ? AND status = 'approved'", [$id]), 'Reviews'],
 ];
-$recentLeads = db_all("SELECT l.*, lm.is_read FROM leads l JOIN lead_matches lm ON lm.lead_id = l.id WHERE lm.member_id = ? ORDER BY l.id DESC LIMIT 5", [$id]);
 $pending = db_one("SELECT i.*, p.name AS plan_name FROM invoices i LEFT JOIN plans p ON p.id = i.plan_id WHERE i.user_id = ? AND i.status = 'pending' ORDER BY i.id DESC LIMIT 1", [$id]);
+$recentChats = db_all("SELECT c.*, (SELECT body FROM chat_messages m WHERE m.conversation_id = c.id ORDER BY m.id DESC LIMIT 1) last_body
+                       FROM conversations c WHERE c.member_id = ? ORDER BY c.last_message_at DESC LIMIT 4", [$id]);
 
-// Profile completeness
 $fields = ['company', 'tagline', 'about', 'phone', 'address', 'city_id', 'logo', 'cover', 'hours'];
 $filled = 0;
 foreach ($fields as $f) if (!empty($myProfile[$f])) $filled++;
 $complete = (int)round($filled / count($fields) * 100);
 
-$pageTitle = 'Dashboard';
-require '../includes/dash_header.php';
+$pageTitle = 'My Dashboard';
+$pageIcon = 'fa-solid fa-house';
+require '../includes/account_header.php';
 ?>
-<?php if ($me['status'] === 'pending'): ?><div class="alert alert-info">Aapki listing admin approval ka intezar kar rahi hai.</div><?php endif; ?>
-<?php if ($pending): ?><div class="alert alert-info">Pending invoice: <?= e($pending['plan_name']) ?> — <?= money($pending['amount']) ?>. <a href="billing.php">Details</a></div><?php endif; ?>
+<?php if ($me['status'] === 'pending'): ?><div class="alert alert-info">Aapki listing admin approval ka intezar kar rahi hai. Approve hote hi search mein dikhegi.</div><?php endif; ?>
+<?php if ($pending): ?><div class="alert alert-info">Pending invoice: <b><?= e($pending['plan_name']) ?></b> — <?= money($pending['amount']) ?>. <a href="billing.php">Details dekhein</a></div><?php endif; ?>
 
-<div class="card welcome">
-  <div><h2>Welcome back, <?= e(explode(' ', $me['name'])[0]) ?> 👋</h2><p>Here's how <?= e($myProfile['company'] ?? 'your business') ?> is doing.</p></div>
-  <?php if ($myProfile): ?><a class="btn btn-light" target="_blank" href="<?= url('profile.php?slug=' . urlencode($myProfile['slug'])) ?>"><i class="fa-solid fa-eye"></i> View my listing</a><?php endif; ?>
-</div>
 <div class="grid grid-4 stats">
-  <div class="card stat"><div class="stat-icon"><i class="fa-solid fa-eye"></i></div><div><b><?= number_format($stats['views']) ?></b><span>Profile Views</span></div></div>
-  <div class="card stat"><div class="stat-icon"><i class="fa-solid fa-inbox"></i></div><div><b><?= $stats['leads'] ?></b><span>Leads</span></div></div>
-  <div class="card stat"><div class="stat-icon"><i class="fa-solid fa-star"></i></div><div><b><?= $stats['reviews'] ?></b><span>Reviews</span></div></div>
-  <div class="card stat"><div class="stat-icon"><i class="fa-solid fa-newspaper"></i></div><div><b><?= $stats['posts'] ?></b><span>Posts</span></div></div>
+  <?php foreach ($stats as [$ic, $v, $l]): ?><div class="card stat"><div class="stat-icon"><i class="<?= $ic ?>"></i></div><div><b><?= $v ?></b><span><?= $l ?></span></div></div><?php endforeach; ?>
+</div>
+
+<div class="panel">
+  <div class="panel-head"><h2><i class="fa-regular fa-pen-to-square"></i> Publish Content</h2></div>
+  <div class="panel-body">
+    <div class="publish-grid">
+      <?php foreach (['blog' => ['fa-solid fa-pen', 'Website Blog Article'], 'event' => ['fa-regular fa-calendar', 'Event'], 'discussion' => ['fa-solid fa-bullhorn', 'Discussion'], 'job' => ['fa-solid fa-briefcase', 'Job'], 'coupon' => ['fa-solid fa-tags', 'Deal / Coupon']] as $t => [$ic, $lb]): ?>
+        <a class="publish-item" href="posts.php?type=<?= $t ?>&new=1"><span class="pi"><i class="<?= $ic ?>"></i></span><span><?= $lb ?><small><?= (int)($postCounts[$t] ?? 0) ?> published</small></span></a>
+      <?php endforeach; ?>
+    </div>
+  </div>
 </div>
 
 <div class="grid grid-2">
-  <div class="card">
-    <h2 class="card-title"><i class="fa-solid fa-list-check"></i> Profile Completeness</h2>
-    <div class="progress"><span style="width:<?= $complete ?>%"></span></div>
-    <p><?= $complete ?>% complete. <a href="profile.php">Profile update karein</a></p>
-    <a class="btn btn-sm" href="profile.php">Complete profile</a>
+  <div class="panel" style="margin:0">
+    <div class="panel-head"><h2><i class="fa-solid fa-circle-user"></i> Manage Listing</h2></div>
+    <div class="panel-body">
+      <div class="progress"><span style="width:<?= $complete ?>%"></span></div>
+      <p class="small muted" style="margin-bottom:16px">Profile <?= $complete ?>% complete</p>
+      <div class="listing-btns">
+        <a href="listing.php?section=basic"><i class="fa-solid fa-id-card"></i> Basic Information <i class="fa-solid fa-chevron-right"></i></a>
+        <a href="listing.php?section=photo"><i class="fa-solid fa-image"></i> Profile Photo & Cover <i class="fa-solid fa-chevron-right"></i></a>
+        <a href="listing.php?section=details"><i class="fa-solid fa-list-check"></i> Additional Details <i class="fa-solid fa-chevron-right"></i></a>
+        <a href="listing.php?section=about"><i class="fa-solid fa-align-left"></i> About Me <i class="fa-solid fa-chevron-right"></i></a>
+        <a href="photos.php"><i class="fa-solid fa-images"></i> Photo Gallery <i class="fa-solid fa-chevron-right"></i></a>
+      </div>
+    </div>
   </div>
-  <div class="card">
-    <h2 class="card-title"><i class="fa-solid fa-award"></i> Current Plan: <?= e($myPlan['name']) ?></h2>
-    <ul class="features">
-      <li>Photos: <?= (int)db_val("SELECT COUNT(*) FROM member_photos WHERE user_id = ?", [$id]) ?> / <?= (int)$myPlan['max_photos'] ?></li>
-      <li>Categories: <?= (int)db_val("SELECT COUNT(*) FROM member_categories WHERE user_id = ?", [$id]) ?> / <?= (int)$myPlan['max_categories'] ?></li>
-      <li>Posts: <?= $stats['posts'] ?> / <?= (int)$myPlan['max_posts'] ?></li>
-    </ul>
-    <a class="btn btn-sm" href="billing.php">Upgrade Plan</a>
+  <div class="panel" style="margin:0">
+    <div class="panel-head"><h2><i class="fa-solid fa-gear"></i> Account Details</h2></div>
+    <div class="panel-body">
+      <p style="text-align:center;font-weight:700;color:var(--ink);font-size:16px"><?= e($me['name']) ?></p>
+      <ul class="acct-list">
+        <li><i class="fa-solid fa-circle-check"></i> Status: <b style="text-transform:capitalize"><?= e($me['status']) ?></b></li>
+        <li><i class="fa-regular fa-calendar"></i> Join Date: <b><?= date('m/d/Y', strtotime($me['created_at'])) ?></b></li>
+        <li><i class="fa-solid fa-award"></i> Plan: <b><?= e($myPlan['name']) ?></b> <a href="billing.php" class="small" style="margin-left:auto">Upgrade</a></li>
+        <li><i class="fa-regular fa-envelope"></i> <?= e($me['email']) ?></li>
+        <li><i class="fa-solid fa-key"></i> <a href="password.php">Change Password</a></li>
+        <li><i class="fa-solid fa-right-from-bracket"></i> <a href="<?= url('logout.php') ?>">Logout</a></li>
+      </ul>
+    </div>
   </div>
 </div>
 
-<div class="card">
-  <h2 class="card-title"><i class="fa-solid fa-inbox"></i> Recent Leads</h2>
-  <?php if (!$recentLeads): ?><p class="muted">Abhi koi lead nahi.</p><?php else: ?>
-  <table class="table">
-    <tr><th>Name</th><th>Email</th><th>Message</th><th>Date</th></tr>
-    <?php foreach ($recentLeads as $l): ?>
-      <tr class="<?= $l['is_read'] ? '' : 'unread' ?>"><td><?= e($l['name']) ?></td><td><?= e($l['email']) ?></td><td><?= e(mb_strimwidth((string)$l['message'], 0, 60, '...')) ?></td><td><?= date('M d', strtotime($l['created_at'])) ?></td></tr>
+<div class="panel" style="margin-top:24px">
+  <div class="panel-head"><h2><i class="fa-regular fa-comments"></i> Recent Messages</h2><a class="btn btn-sm btn-light" href="messages.php">Open inbox</a></div>
+  <div class="panel-body" style="padding:0">
+    <?php if (!$recentChats): ?><p class="muted" style="padding:22px;margin:0">Abhi koi chat nahi. Visitors aapki listing se live chat shuru kar sakte hain.</p><?php endif; ?>
+    <?php foreach ($recentChats as $c): ?>
+      <a class="inbox-item" href="messages.php?c=<?= $c['id'] ?>">
+        <div class="avatar"><?= e(mb_strtoupper(mb_substr($c['visitor_name'], 0, 1))) ?></div>
+        <div style="flex:1;min-width:0"><b><?= e($c['visitor_name']) ?></b><p style="max-width:none"><?= e($c['last_body']) ?></p></div>
+        <span class="muted small"><?= $c['last_message_at'] ? time_ago($c['last_message_at']) : '' ?></span>
+        <?php if ($c['member_unread']): ?><span class="count hot" style="background:var(--danger);color:#fff;border-radius:999px;padding:0 8px;font-size:12px;height:20px"><?= (int)$c['member_unread'] ?></span><?php endif; ?>
+      </a>
     <?php endforeach; ?>
-  </table>
-  <?php endif; ?>
+  </div>
 </div>
-<?php require '../includes/dash_footer.php'; ?>
+<?php require '../includes/account_footer.php'; ?>

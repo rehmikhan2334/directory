@@ -17,6 +17,7 @@ if (!$m || ($m['status'] !== 'active' && !is_admin() && (current_user()['id'] ??
 }
 
 $plan = user_plan($m['uid']);
+$L = $m; // listing (neeche $m similar cards mein reuse hota hai)
 
 // ---- Forms: contact (lead) ya review ----
 if (is_post()) {
@@ -65,6 +66,8 @@ $pageTitle = $m['company'] . ($m['city_name'] ? ' - ' . $m['city_name'] : '');
 $metaDesc = $m['tagline'] ?: mb_strimwidth(strip_tags((string)$m['about']), 0, 150);
 require 'includes/header.php';
 $showContact = $plan && $plan['show_contact'];
+$chatOn = setting('enable_chat', '1') === '1';
+$verified = !empty($m['verified']);
 ?>
 <div class="profile-cover">
   <?php if ($m['cover']): ?><img src="<?= img_url($m['cover']) ?>" alt=""><?php endif; ?>
@@ -75,7 +78,7 @@ $showContact = $plan && $plan['show_contact'];
     <img class="profile-logo" src="<?= img_url($m['logo']) ?>" alt="<?= e($m['company']) ?>">
     <div class="profile-title">
       <h1><?= e($m['company']) ?>
-        <?php if ($plan && $plan['search_priority'] > 0): ?><i class="fa-solid fa-circle-check" title="Verified"></i><?php endif; ?>
+        <?php if ($verified): ?><i class="fa-solid fa-circle-check" title="Verified"></i><?php endif; ?>
         <?php if ($plan && $plan['featured']): ?><span class="badge badge-featured"><i class="fa-solid fa-crown"></i> Featured</span><?php endif; ?>
       </h1>
       <?php if ($m['tagline']): ?><p class="muted" style="margin-bottom:8px"><?= e($m['tagline']) ?></p><?php endif; ?>
@@ -87,15 +90,18 @@ $showContact = $plan && $plan['show_contact'];
       <div class="tags"><?php foreach ($cats as $c): ?><a class="tag" href="<?= url('search.php?category=' . $c['id']) ?>"><i class="<?= e($c['icon']) ?>"></i> <?= e($c['name']) ?></a><?php endforeach; ?></div>
     </div>
     <div class="profile-actions">
-      <?php if ($showContact && $m['phone']): ?><a class="btn" href="tel:<?= e(preg_replace('/[^0-9+]/', '', $m['phone'])) ?>"><i class="fa-solid fa-phone"></i> Call Now</a><?php endif; ?>
-      <a class="btn btn-light" href="#contact"><i class="fa-regular fa-envelope"></i> Message</a>
-      <?php if ($showContact && $m['website']): ?><a class="btn btn-light" href="<?= e($m['website']) ?>" target="_blank" rel="nofollow noopener"><i class="fa-solid fa-globe"></i> Website</a><?php endif; ?>
+      <button class="fav-btn" type="button" data-fav="<?= e($m['slug']) ?>" title="Save to favourites" aria-label="Save"><i class="fa-regular fa-heart"></i></button>
+      <a class="btn" href="<?= e($m['booking_url'] ?: '#contact') ?>" <?= $m['booking_url'] ? 'target="_blank" rel="nofollow noopener"' : '' ?>><i class="fa-regular fa-calendar-check"></i> Book a Consultation</a>
+      <?php if ($chatOn): ?><button class="btn btn-light" type="button" onclick="openChat()"><i class="fa-regular fa-comments"></i> Chat Now</button><?php endif; ?>
+      <?php if ($showContact && $m['website']): ?><a class="btn btn-light" href="<?= e($m['website']) ?>" target="_blank" rel="nofollow noopener"><i class="fa-solid fa-globe"></i> Visit Website</a><?php endif; ?>
+      <?php if ($showContact && $m['phone']): ?><a class="btn btn-light" href="tel:<?= e(preg_replace('/[^0-9+]/', '', $m['phone'])) ?>"><i class="fa-solid fa-phone"></i> Call</a><?php endif; ?>
     </div>
   </div>
   <nav class="profile-nav">
     <a href="#about">About</a>
     <?php if ($photos): ?><a href="#photos">Photos (<?= count($photos) ?>)</a><?php endif; ?>
     <a href="#reviews">Reviews (<?= count($reviews) ?>)</a>
+    <a href="#location">Location</a>
     <?php if ($posts): ?><a href="#posts">Posts</a><?php endif; ?>
     <a href="#contact">Contact</a>
     <?php if (empty($m['claimed']) && setting('enable_claims', '1') === '1'): ?><a href="<?= url('claim.php?slug=' . urlencode($m['slug'])) ?>" style="margin-left:auto;color:var(--primary)"><i class="fa-solid fa-hand"></i> Claim this listing</a><?php endif; ?>
@@ -136,16 +142,23 @@ $showContact = $plan && $plan['show_contact'];
       <?php else: ?>
         <p class="muted">No reviews yet. Be the first to review this business!</p>
       <?php endif; ?>
-      <?php foreach ($reviews as $r): ?>
-        <div class="review">
-          <div class="avatar"><?= e(mb_strtoupper(mb_substr($r['name'], 0, 1))) ?></div>
-          <div class="review-body">
-            <div class="review-head"><div><b style="color:var(--ink)"><?= e($r['name']) ?></b> <?= stars($r['rating']) ?></div><span class="muted small"><?= date('M d, Y', strtotime($r['created_at'])) ?></span></div>
-            <p style="margin:0"><?= nl2br(e($r['comment'])) ?></p>
-            <?php if ($r['reply']): ?><div class="reply"><b><i class="fa-solid fa-reply"></i> Response from the owner</b><br><?= nl2br(e($r['reply'])) ?></div><?php endif; ?>
+      <?php if ($reviews): ?>
+      <h3 style="margin-top:22px">What customers are saying</h3>
+      <div class="slider" data-slider>
+        <button class="slide-btn prev" type="button" aria-label="Previous"><i class="fa-solid fa-chevron-left"></i></button>
+        <div class="slider-track review-track">
+        <?php foreach ($reviews as $r): ?>
+          <div class="quote-card">
+            <div class="quote-who"><div class="avatar"><?= e(mb_strtoupper(mb_substr($r['name'], 0, 1))) ?></div><div><b style="color:var(--ink)"><?= e($r['name']) ?></b><br><span class="badge" style="padding:2px 8px;font-size:11px;background:var(--primary-soft);color:var(--primary)"><i class="fa-solid fa-check"></i> Verified Review</span></div></div>
+            <div style="margin-top:12px"><?= stars($r['rating']) ?> <span class="muted small"><?= date('M d, Y', strtotime($r['created_at'])) ?></span></div>
+            <p class="clamp4"><?= nl2br(e($r['comment'])) ?></p>
+            <?php if ($r['reply']): ?><div class="reply"><b><i class="fa-solid fa-reply"></i> Owner</b><br><?= nl2br(e($r['reply'])) ?></div><?php endif; ?>
           </div>
+        <?php endforeach; ?>
         </div>
-      <?php endforeach; ?>
+        <button class="slide-btn next" type="button" aria-label="Next"><i class="fa-solid fa-chevron-right"></i></button>
+      </div>
+      <?php endif; ?>
 
       <h3 style="margin-top:24px">Write a review</h3>
       <form method="post" class="form">
@@ -164,6 +177,20 @@ $showContact = $plan && $plan['show_contact'];
         <button class="btn" type="submit"><i class="fa-solid fa-paper-plane"></i> Submit Review</button>
       </form>
     </div>
+
+    <?php $mapQ = trim(($m['lat'] !== null ? $m['lat'] . ',' . $m['lng'] : $m['address'] . ' ' . $m['city_name'])); if ($mapQ !== ''): ?>
+    <div class="card" id="location">
+      <h2 class="card-title"><i class="fa-solid fa-map-location-dot"></i> Location</h2>
+      <iframe class="map" style="height:340px" loading="lazy" src="https://maps.google.com/maps?q=<?= urlencode($mapQ) ?>&z=14&output=embed"></iframe>
+      <div class="results-head" style="margin:14px 0 0">
+        <span><i class="fa-solid fa-location-dot" style="color:var(--primary)"></i> <?= e(trim($m['address'] . ($m['city_name'] ? ', ' . $m['city_name'] : ''), ', ')) ?></span>
+        <div class="actions">
+          <a class="btn btn-sm" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=<?= urlencode($mapQ) ?>"><i class="fa-solid fa-diamond-turn-right"></i> Get Directions</a>
+          <a class="btn btn-sm btn-light" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=<?= urlencode($mapQ) ?>">View larger map</a>
+        </div>
+      </div>
+    </div>
+    <?php endif; ?>
 
     <?php if ($posts): ?>
     <div id="posts">
@@ -189,9 +216,7 @@ $showContact = $plan && $plan['show_contact'];
             <?php if ($m[$k]): ?><a href="<?= e($m[$k]) ?>" target="_blank" rel="nofollow noopener"><i class="fa-brands <?= $icon ?>"></i></a><?php endif; ?>
           <?php endforeach; ?>
         </div>
-        <?php if ($m['address'] || $m['city_name']): ?>
-          <iframe class="map" loading="lazy" src="https://maps.google.com/maps?q=<?= urlencode($m['address'] . ' ' . $m['city_name']) ?>&output=embed"></iframe>
-        <?php endif; ?>
+        <?php if ($chatOn): ?><button class="btn btn-block" type="button" onclick="openChat()" style="margin-top:16px"><i class="fa-regular fa-comments"></i> Chat with us</button><?php endif; ?>
       </div>
 
       <div class="card" id="contact">
@@ -219,4 +244,57 @@ $showContact = $plan && $plan['show_contact'];
   </div>
 </section>
 <?php endif; ?>
+<?php if ($chatOn): ?>
+<button class="chat-fab" type="button" onclick="openChat()"><span class="dot"></span> Chat with us</button>
+<div class="chat-widget" id="chatWidget">
+  <div class="cw-head"><img src="<?= img_url($L['logo']) ?>" alt=""><div><b><?= e($L['company']) ?></b><span>Usually replies within a few hours</span></div><button class="cw-close" type="button" onclick="closeChat()" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+  <div class="cw-start" id="cwStart">
+    <p class="small muted" style="margin:0">Start a conversation. We'll reply here and by email.</p>
+    <input type="text" id="cwName" placeholder="Your name">
+    <input type="email" id="cwEmail" placeholder="Your email">
+    <textarea id="cwFirst" rows="3" placeholder="Your message..."></textarea>
+    <div class="cw-err" id="cwErr"></div>
+    <button class="btn btn-block" type="button" id="cwStartBtn"><i class="fa-solid fa-paper-plane"></i> Start Chat</button>
+  </div>
+  <div id="cwChat" style="display:none;flex-direction:column">
+    <div class="chat-body" id="cwBody"></div>
+    <form class="chat-form" id="cwForm"><textarea id="cwInput" placeholder="Type a message..."></textarea><button class="btn" type="submit"><i class="fa-solid fa-paper-plane"></i></button></form>
+  </div>
+</div>
+<script>
+(function(){
+  var API = <?= json_encode(url('chat.php')) ?>, MID = <?= (int)$L['uid'] ?>, CSRF = <?= json_encode(csrf_token()) ?>;
+  var w = document.getElementById('chatWidget'), body = document.getElementById('cwBody'), conv = null, timer = null;
+  function esc(s){ var d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+  function lastId(){ var b=body.querySelectorAll('.bubble'); return b.length ? +b[b.length-1].dataset.id : 0; }
+  function add(list){ list.forEach(function(m){ if (body.querySelector('[data-id="'+m.id+'"]')) return;
+    body.insertAdjacentHTML('beforeend','<div class="bubble '+(m.sender==='visitor'?'me':'them')+'" data-id="'+m.id+'">'+esc(m.body)+'<small>'+m.time+'</small></div>'); });
+    if (list.length) body.scrollTop = body.scrollHeight; }
+  function showChat(c, msgs){ conv = c; document.getElementById('cwStart').style.display='none'; var ch=document.getElementById('cwChat'); ch.style.display='flex'; add(msgs||[]);
+    clearInterval(timer); timer = setInterval(function(){ fetch(API+'?action=poll&conversation_id='+conv.id+'&after='+lastId(),{credentials:'same-origin'}).then(r=>r.json()).then(d=>{ if(d.messages) add(d.messages); }); }, 4000); }
+  function post(data){ var fd=new FormData(); for (var k in data) fd.append(k, data[k]); fd.append('csrf', CSRF); return fetch(API,{method:'POST',body:fd,credentials:'same-origin'}).then(r=>r.json()); }
+  window.openChat = function(){ w.classList.add('open'); if (!conv) fetch(API+'?action=find&member_id='+MID,{credentials:'same-origin'}).then(r=>r.json()).then(d=>{ if (d.conversation) showChat(d.conversation, d.messages); }); };
+  window.closeChat = function(){ w.classList.remove('open'); };
+  document.getElementById('cwStartBtn').onclick = function(){
+    var err = document.getElementById('cwErr'); err.textContent='';
+    post({action:'start', member_id:MID, name:document.getElementById('cwName').value, email:document.getElementById('cwEmail').value, message:document.getElementById('cwFirst').value})
+      .then(function(d){ if (d.error) err.textContent = d.error; else showChat(d.conversation, d.messages); });
+  };
+  document.getElementById('cwForm').addEventListener('submit', function(e){ e.preventDefault(); var i=document.getElementById('cwInput'), t=i.value.trim(); if(!t||!conv) return; i.value='';
+    post({action:'send', conversation_id:conv.id, message:t, after:lastId()}).then(function(d){ if (d.messages) add(d.messages); }); });
+  document.getElementById('cwInput').addEventListener('keydown', function(e){ if (e.key==='Enter' && !e.shiftKey){ e.preventDefault(); document.getElementById('cwForm').requestSubmit(); } });
+})();
+</script>
+<?php endif; ?>
+<script>
+document.querySelectorAll('[data-slider]').forEach(function(sl){ var tr = sl.querySelector('.slider-track');
+  sl.querySelector('.prev').onclick = function(){ tr.scrollBy({left: -tr.clientWidth * 0.9, behavior: 'smooth'}); };
+  sl.querySelector('.next').onclick = function(){ tr.scrollBy({left: tr.clientWidth * 0.9, behavior: 'smooth'}); }; });
+document.querySelectorAll('[data-fav]').forEach(function(b){
+  var key = 'bd_favs', slug = b.dataset.fav, get = function(){ try { return JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { return []; } };
+  var paint = function(){ var on = get().indexOf(slug) > -1; b.classList.toggle('on', on); b.innerHTML = '<i class="fa-' + (on ? 'solid' : 'regular') + ' fa-heart"></i>'; };
+  b.onclick = function(){ var f = get(), i = f.indexOf(slug); if (i > -1) f.splice(i, 1); else f.push(slug); try { localStorage.setItem(key, JSON.stringify(f)); } catch (e) {} paint(); };
+  paint();
+});
+</script>
 <?php require 'includes/footer.php'; ?>

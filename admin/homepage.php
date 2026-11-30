@@ -23,6 +23,10 @@ if (is_post()) {
     try {
         $img = upload_image('hero_bg', 'site');
         if ($img) $hero['bg_image'] = $img;
+        $img = upload_image('hero_side', 'site');
+        if ($img) $hero['side_image'] = $img;
+        $img = upload_image('providers_img', 'site');
+        if ($img) $_POST['sec']['providers']['image'] = $img;
     } catch (Exception $ex) {
         flash('error', $ex->getMessage());
         redirect('admin/homepage.php');
@@ -45,6 +49,16 @@ if (is_post()) {
                 if (trim($st['title'] ?? '') === '') continue;
                 $sec['steps'][] = ['icon' => trim($st['icon'] ?? 'fa-solid fa-circle'), 'title' => trim($st['title']), 'text' => trim($st['text'] ?? '')];
             }
+        }
+        if ($k === 'trust') {
+            $sec['items'] = [];
+            foreach (($in['items'] ?? []) as $st) {
+                if (trim($st['title'] ?? '') === '') continue;
+                $sec['items'][] = ['icon' => trim($st['icon'] ?? 'fa-solid fa-check'), 'title' => trim($st['title']), 'text' => trim($st['text'] ?? '')];
+            }
+        }
+        if ($k === 'providers') {
+            foreach (['bullets', 'btn_text', 'btn_link', 'image'] as $b) $sec[$b] = trim((string)($in[$b] ?? ''));
         }
         if ($k === 'cta') {
             foreach (['btn1_text', 'btn1_link', 'btn2_text', 'btn2_link'] as $b) $sec[$b] = trim((string)($in[$b] ?? ''));
@@ -78,6 +92,11 @@ require '../includes/dash_header.php';
     <div class="acc-body">
       <div class="grid grid-2">
         <div>
+          <label>Hero layout</label>
+          <select name="hero[layout]">
+            <option value="split" <?= $hero['layout'] === 'split' ? 'selected' : '' ?>>Split: text left, photo right</option>
+            <option value="background" <?= $hero['layout'] === 'background' ? 'selected' : '' ?>>Full background image</option>
+          </select>
           <label>Badge text <span class="muted small">({count} = total businesses)</span></label>
           <input type="text" name="hero[badge]" value="<?= e($hero['badge']) ?>">
           <label>Main heading</label>
@@ -96,6 +115,10 @@ require '../includes/dash_header.php';
           </div>
         </div>
         <div>
+          <label>Side photo <span class="muted small">(split layout)</span></label>
+          <?php if ($hero['side_image']): ?><img class="thumb-wide" src="<?= img_url($hero['side_image']) ?>" alt=""><?php endif; ?>
+          <input type="file" name="hero_side" accept="image/*">
+          <input type="text" name="hero[side_image]" value="<?= e($hero['side_image']) ?>" placeholder="ya image URL" style="margin-top:6px">
           <label>Background image</label>
           <?php if ($hero['bg_image']): ?><img class="thumb-wide" src="<?= img_url($hero['bg_image']) ?>" alt=""><?php endif; ?>
           <input type="file" name="hero_bg" accept="image/*">
@@ -144,6 +167,29 @@ require '../includes/dash_header.php';
             </div>
           <?php endforeach; ?>
           <p class="help">Khali title wala step show nahi hoga. Icons: fontawesome.com/icons</p>
+        <?php endif; ?>
+        <?php if ($k === 'trust'): ?>
+          <label>Points <span class="muted small">({count} = total businesses)</span></label>
+          <?php $items = $sec['items']; while (count($items) < 5) $items[] = ['icon' => '', 'title' => '', 'text' => '']; ?>
+          <?php foreach ($items as $i => $st): ?>
+            <div class="form-row" style="margin-bottom:8px">
+              <input type="text" name="sec[trust][items][<?= $i ?>][icon]" value="<?= e($st['icon']) ?>" placeholder="Icon (fa-solid fa-shield)">
+              <input type="text" name="sec[trust][items][<?= $i ?>][title]" value="<?= e($st['title']) ?>" placeholder="Title">
+              <input type="text" name="sec[trust][items][<?= $i ?>][text]" value="<?= e($st['text']) ?>" placeholder="Short text">
+            </div>
+          <?php endforeach; ?>
+        <?php endif; ?>
+        <?php if ($k === 'providers'): ?>
+          <label>Bullet points <span class="muted small">(har line = ek point)</span></label>
+          <textarea name="sec[providers][bullets]" rows="4"><?= e($sec['bullets']) ?></textarea>
+          <div class="form-row">
+            <div><label>Button text</label><input type="text" name="sec[providers][btn_text]" value="<?= e($sec['btn_text']) ?>"></div>
+            <div><label>Button link</label><input type="text" name="sec[providers][btn_link]" value="<?= e($sec['btn_link']) ?>"></div>
+          </div>
+          <label>Image</label>
+          <?php if ($sec['image']): ?><img class="thumb-wide" src="<?= img_url($sec['image']) ?>" alt=""><?php endif; ?>
+          <input type="file" name="providers_img" accept="image/*">
+          <input type="text" name="sec[providers][image]" value="<?= e($sec['image']) ?>" placeholder="ya image URL" style="margin-top:6px">
         <?php endif; ?>
         <?php if ($k === 'cta'): ?>
           <div class="form-row">

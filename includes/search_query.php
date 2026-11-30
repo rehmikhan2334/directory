@@ -3,7 +3,7 @@
 
 function member_select_sql()
 {
-    return "SELECT u.id, p.company, p.slug, p.tagline, p.logo, p.cover, c.name AS city_name,
+    return "SELECT u.id, p.company, p.slug, p.tagline, p.logo, p.cover, p.about, p.verified, p.lat, p.lng, p.address, c.name AS city_name, c.country,
               pl.featured, pl.search_priority,
               (SELECT cc.name FROM member_categories mc JOIN categories cc ON cc.id = mc.category_id
                  WHERE mc.user_id = u.id ORDER BY cc.parent_id IS NULL, cc.id LIMIT 1) AS cat_name,
@@ -38,6 +38,11 @@ function search_members($filters, $limit = 12, $offset = 0)
         $where[] = "p.city_id = ?";
         $params[] = (int)$filters['city_id'];
     }
+    if (!empty($filters['verified'])) $where[] = "p.verified = 1";
+    if (!empty($filters['rating'])) {
+        $where[] = "(SELECT AVG(r2.rating) FROM reviews r2 WHERE r2.member_id = u.id AND r2.status = 'approved') >= ?";
+        $params[] = (float)$filters['rating'];
+    }
 
     $whereSql = ' WHERE ' . implode(' AND ', $where);
     $total = (int)db_val("SELECT COUNT(*) FROM users u JOIN member_profiles p ON p.user_id = u.id" . $whereSql, $params);
@@ -46,6 +51,7 @@ function search_members($filters, $limit = 12, $offset = 0)
         'rating' => 'avg_rating DESC, review_count DESC',
         'newest' => 'u.id DESC',
         'name'   => 'p.company ASC',
+        'reviews' => 'review_count DESC',
     ];
     $order = $orders[$filters['sort'] ?? ''] ?? 'pl.featured DESC, pl.search_priority DESC, avg_rating DESC, u.id DESC';
 
