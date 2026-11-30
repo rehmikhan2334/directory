@@ -48,7 +48,9 @@ if ($__img !== '' && !preg_match('#^https?://#', $__img)) $__img = site_base_url
 <link rel="stylesheet" href="<?= url('assets/css/style.css') ?>?v=5">
 <link rel="stylesheet" href="<?= url('assets/css/theme.css') ?>?v=5">
 <style>:root{--primary:<?= e(setting('primary_color', '#0e5c63')) ?>;--accent:<?= e(setting('accent_color', '#f97316')) ?>;--dark:<?= e(setting('dark_color', '#1f2d41')) ?>;}</style>
-<?php if (setting('favicon')): ?><link rel="icon" href="<?= img_url(setting('favicon')) ?>"><?php endif; ?>
+<?php if (setting('favicon')): ?><link rel="icon" href="<?= img_url(setting('favicon')) ?>"><?php else: ?>
+<link rel="icon" type="image/svg+xml" href="<?= url('assets/brand/favicon.svg') ?>"><link rel="icon" type="image/png" sizes="32x32" href="<?= url('assets/brand/favicon-32.png') ?>"><link rel="apple-touch-icon" href="<?= url('assets/brand/apple-touch-icon.png') ?>"><?php endif; ?>
+<meta name="theme-color" content="<?= e(setting('primary_color', '#0e5c63')) ?>">
 <?php if (preg_match('/^G-[A-Z0-9]+$/', setting('google_analytics'))): ?>
 <script async src="https://www.googletagmanager.com/gtag/js?id=<?= e(setting('google_analytics')) ?>"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','<?= e(setting('google_analytics')) ?>');</script>

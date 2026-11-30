@@ -369,3 +369,10 @@ a.card.stat { color: inherit; }
   .split-view[data-view="split"] .result-map { display: none; }
   .results-head { flex-wrap: wrap; gap: 10px; }
 }
+/* ---- Brand mark (CareCompass) ---- */
+.logo-mark { width: 44px !important; height: 44px !important; border: 0 !important; background: none !important; border-radius: 0 !important; box-shadow: none !important; color: var(--primary); display: inline-grid; place-items: center; }
+.logo-mark .brand-mark { width: 44px; height: 44px; transition: transform .6s cubic-bezier(.2,.8,.2,1); }
+.logo:hover .brand-mark polygon { transform-origin: 32px 32px; }
+.logo:hover .brand-mark { transform: rotate(-12deg); }
+.site-footer .logo-mark, .dash-side .logo-mark { color: #7FD3CC; --mark-south: #fff; --mark-dot: var(--dark); }
+@media (prefers-reduced-motion: reduce) { .logo-mark .brand-mark { transition: none; } }

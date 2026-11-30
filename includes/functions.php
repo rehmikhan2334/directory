@@ -335,12 +335,21 @@ function link_url($u)
     return preg_match('#^(https?:|mailto:|tel:|\#)#i', $u) ? $u : url($u);
 }
 
+/** CareCompass brand mark (inline SVG, colours follow the theme) */
+function brand_mark_svg($size = 40)
+{
+    return '<svg class="brand-mark" viewBox="0 0 64 64" width="' . (int)$size . '" height="' . (int)$size . '" aria-hidden="true" focusable="false">'
+        . '<path d="M50.38 13.62 A26 26 0 1 0 58 32" fill="none" stroke="currentColor" stroke-width="6.5" stroke-linecap="round"/>'
+        . '<polygon points="53,11 36.6,36.6 27.4,27.4" fill="var(--accent)"/><polygon points="21,43 36.6,36.6 27.4,27.4" fill="var(--mark-south, #0A3F44)"/>'
+        . '<circle cx="32" cy="32" r="3.4" fill="var(--mark-dot, #fff)"/></svg>';
+}
+
 function site_logo_html($class = 'logo')
 {
     $logo = setting('site_logo');
     $inner = $logo
         ? '<img src="' . img_url($logo) . '" alt="' . e(setting('site_name')) . '" style="height:40px !important;width:auto !important;max-width:200px !important">'
-        : '<span class="logo-mark"><i class="fa-regular fa-compass"></i></span><span class="logo-text">' . e(setting('site_name'))
+        : '<span class="logo-mark">' . brand_mark_svg() . '</span><span class="logo-text">' . e(setting('site_name'))
           . (setting('logo_tagline', 'Find trusted local pros') !== '' ? '<small>' . e(setting('logo_tagline', 'Find trusted local pros')) . '</small>' : '') . '</span>';
     return '<a class="' . $class . '" href="' . url('index.php') . '">' . $inner . '</a>';
 }
