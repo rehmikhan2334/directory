@@ -15,8 +15,8 @@ if (is_post()) {
     if ($name === '' || !valid_email($email) || !$catId || post('message') === '') {
         flash('error', 'Naam, sahi email, category aur message zaroori hain.');
     } else {
-        $leadId = db_exec("INSERT INTO leads (name, email, phone, message, category_id, city_id, source) VALUES (?, ?, ?, ?, ?, ?, 'quote')",
-            [$name, $email, post('phone'), post('message'), $catId, $cityId ?: null]);
+        $leadId = db_exec("INSERT INTO leads (name, email, phone, message, category_id, city_id, source, user_id) VALUES (?, ?, ?, ?, ?, ?, 'quote', ?)",
+            [$name, $email, post('phone'), post('message'), $catId, $cityId ?: null, current_user()['id'] ?? null]);
 
         // Matching: same category (ya sub-category), same city, plan leads allow karta ho
         $sql = "SELECT u.id FROM users u

@@ -4,7 +4,7 @@
 // Har request par sirf ek chhoti query (db_version check) chalti hai.
 // =====================================================
 
-define('DB_VERSION', 4);
+define('DB_VERSION', 5);
 
 function column_exists($table, $column)
 {
@@ -42,6 +42,7 @@ function run_migrations()
     if ($version < 2) migrate_v2();
     if ($version < 3) migrate_v3();
     if ($version < 4) migrate_v4();
+    if ($version < 5) migrate_v5();
 
     mysqli_query($conn, "INSERT INTO settings (skey, svalue) VALUES ('db_version', '" . DB_VERSION . "')
                          ON DUPLICATE KEY UPDATE svalue = VALUES(svalue)");
@@ -214,3 +215,125 @@ function migrate_v4()
     if (!column_exists('categories', 'image')) $q("ALTER TABLE categories ADD image VARCHAR(255) DEFAULT ''");
     $q("UPDATE categories SET image = CONCAT('https://picsum.photos/seed/cat-', slug, '/600/700') WHERE image = '' OR image IS NULL");
 }
+
+function migrate_v5()
+{
+    global $conn;
+    $q = fn($sql) => mysqli_query($conn, $sql);
+    $add = function ($table, $col, $def) use ($q) { if (!column_exists($table, $col)) $q("ALTER TABLE `$table` ADD `$col` $def"); };
+
+    // Users: patient accounts, email verification, password reset, Stripe subscription
+    $q("ALTER TABLE users MODIFY role ENUM('admin','staff','member','user') NOT NULL DEFAULT 'member'");
+    $add('users', 'email_verified_at', 'DATETIME NULL');
+    $add('users', 'verify_token', "VARCHAR(64) DEFAULT ''");
+    $add('users', 'reset_token', "VARCHAR(64) DEFAULT ''");
+    $add('users', 'reset_expires', 'DATETIME NULL');
+    $add('users', 'is_demo', 'TINYINT(1) NOT NULL DEFAULT 0');
+    $add('users', 'billing_cycle', "ENUM('monthly','yearly') NOT NULL DEFAULT 'monthly'");
+    $add('users', 'plan_expires_at', 'DATETIME NULL');
+    $add('users', 'subscription_status', "VARCHAR(30) DEFAULT ''");
+    $add('users', 'stripe_customer_id', "VARCHAR(80) DEFAULT ''");
+    $add('users', 'stripe_subscription_id', "VARCHAR(80) DEFAULT ''");
+    $add('users', 'cancel_at_period_end', 'TINYINT(1) NOT NULL DEFAULT 0');
+    $q("UPDATE users SET email_verified_at = created_at WHERE email_verified_at IS NULL");
+
+    // Plans: annual price
+    $add('plans', 'price_yearly', 'DECIMAL(10,2) NOT NULL DEFAULT 0');
+    $add('plans', 'features_text', 'TEXT');
+
+    // Provider listing fields
+    $add('member_profiles', 'zip', "VARCHAR(20) DEFAULT ''");
+    $add('member_profiles', 'public_email', "VARCHAR(190) DEFAULT ''");
+    $add('member_profiles', 'services', 'TEXT');
+    $add('member_profiles', 'credentials', 'TEXT');
+
+    // Invoices: Stripe references
+    $add('invoices', 'stripe_ref', "VARCHAR(120) DEFAULT ''");
+    $add('invoices', 'billing_cycle', "VARCHAR(10) DEFAULT 'monthly'");
+
+    // Reviews / leads linked to user accounts
+    $add('reviews', 'user_id', 'INT NULL');
+    $add('leads', 'user_id', 'INT NULL');
+
+    // Blog posts: slug + comments
+    $add('posts', 'slug', "VARCHAR(220) DEFAULT ''");
+    $add('posts', 'views', 'INT NOT NULL DEFAULT 0');
+    $res = mysqli_query($conn, "SELECT id, title FROM posts WHERE slug = '' OR slug IS NULL");
+    while ($r = mysqli_fetch_assoc($res)) {
+        $sl = trim(preg_replace('/[^a-z0-9]+/', '-', strtolower($r['title'])), '-') . '-' . $r['id'];
+        mysqli_query($conn, "UPDATE posts SET slug = '" . mysqli_real_escape_string($conn, $sl) . "' WHERE id = " . (int)$r['id']);
+    }
+
+    $q("CREATE TABLE IF NOT EXISTS treatments (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        name VARCHAR(120) NOT NULL,
+        slug VARCHAR(140) NOT NULL UNIQUE,
+        sort_order INT NOT NULL DEFAULT 0
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    $q("CREATE TABLE IF NOT EXISTS member_treatments (
+        user_id INT NOT NULL,
+        treatment_id INT NOT NULL,
+        PRIMARY KEY (user_id, treatment_id),
+        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+        FOREIGN KEY (treatment_id) REFERENCES treatments(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    $q("CREATE TABLE IF NOT EXISTS favorites (
+        user_id INT NOT NULL,
+        member_id INT NOT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (user_id, member_id),
+        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+        FOREIGN KEY (member_id) REFERENCES users(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    $q("CREATE TABLE IF NOT EXISTS post_comments (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        post_id INT NOT NULL,
+        user_id INT NULL,
+        name VARCHAR(150) NOT NULL,
+        email VARCHAR(190) NOT NULL,
+        comment TEXT NOT NULL,
+        status ENUM('pending','approved','rejected') NOT NULL DEFAULT 'pending',
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    $q("CREATE TABLE IF NOT EXISTS stripe_events (
+        id VARCHAR(80) PRIMARY KEY,
+        type VARCHAR(80) NOT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+
+    // Default treatments (editable in admin)
+    $hasT = mysqli_fetch_row(mysqli_query($conn, "SELECT COUNT(*) FROM treatments"))[0];
+    if (!$hasT) {
+        $q("INSERT INTO treatments (name, slug, sort_order) VALUES
+            ('Depression','depression',1),('Treatment-Resistant Depression','treatment-resistant-depression',2),('Anxiety','anxiety',3),
+            ('PTSD','ptsd',4),('Chronic Pain','chronic-pain',5),('OCD','ocd',6),('Bipolar Depression','bipolar-depression',7),
+            ('Postpartum Depression','postpartum-depression',8),('Substance Use Support','substance-use-support',9),('End-of-Life Distress','end-of-life-distress',10)");
+    }
+    $q("INSERT IGNORE INTO settings (skey, svalue) VALUES
+        ('require_email_verification','0'), ('allow_user_accounts','1'), ('stripe_publishable_key',''), ('stripe_secret_key',''),
+        ('stripe_webhook_secret',''), ('stripe_currency','usd'), ('pretty_urls','0'),
+        ('medical_disclaimer','The information on this website is for educational purposes only and is not medical advice. Always consult a qualified healthcare provider about your situation. If you are in crisis, call or text 988 (US) or your local emergency number.')");
+
+    // Location + availability fields, US states
+    $add('member_profiles', 'state_code', "VARCHAR(2) DEFAULT ''");
+    $add('member_profiles', 'accepts_insurance', 'TINYINT(1) NOT NULL DEFAULT 0');
+    $add('member_profiles', 'telehealth', 'TINYINT(1) NOT NULL DEFAULT 0');
+    $add('member_profiles', 'accepting_new', 'TINYINT(1) NOT NULL DEFAULT 1');
+    $add('cities', 'state_code', "VARCHAR(2) DEFAULT ''");
+    $add('reviews', 'is_demo', 'TINYINT(1) NOT NULL DEFAULT 0');
+    $q("CREATE TABLE IF NOT EXISTS states (
+        code VARCHAR(2) PRIMARY KEY,
+        name VARCHAR(100) NOT NULL,
+        slug VARCHAR(120) NOT NULL UNIQUE,
+        lat DECIMAL(10,7) NULL, lng DECIMAL(10,7) NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    run_sql_file(__DIR__ . '/../database/states.sql');
+
+    // Healthcare demo: sirf purani general demo database ko badlo (asli data ko kabhi nahi)
+    $oldDemo = mysqli_fetch_row(mysqli_query($conn, "SELECT COUNT(*) FROM users WHERE email = 'member@example.com'"))[0]
+        && !mysqli_fetch_row(mysqli_query($conn, "SELECT COUNT(*) FROM settings WHERE skey = 'niche'"))[0];
+    if ($oldDemo) run_sql_file(__DIR__ . '/../database/demo_healthcare.sql');
+    $q("INSERT IGNORE INTO settings (skey, svalue) VALUES ('niche', 'healthcare')");
+}
+

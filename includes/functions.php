@@ -289,7 +289,7 @@ function menu_defaults()
         ],
         'footer_business' => [
             ['label' => 'Pricing', 'url' => 'plans.php'],
-            ['label' => 'List Your Business', 'url' => 'plans.php'],
+            ['label' => 'List Your Practice', 'url' => 'join.php'],
             ['label' => 'Member Login', 'url' => 'login.php'],
             ['label' => 'Get Quotes', 'url' => 'quote.php'],
             ['label' => 'Contact Us', 'url' => 'contact.php'],

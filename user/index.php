@@ -1,0 +1,37 @@
+<?php
+require '_init.php';
+$saved = saved_providers((int)$me['id']);
+$recentEnq = db_all("SELECT l.*, (SELECT p.company FROM lead_matches lm JOIN member_profiles p ON p.user_id = lm.member_id WHERE lm.lead_id = l.id LIMIT 1) AS company
+                     FROM leads l WHERE l.user_id = ? ORDER BY l.id DESC LIMIT 5", [(int)$me['id']]);
+$pageTitle = 'Welcome, ' . strtok($me['name'], ' ');
+$pageIcon = 'fa-solid fa-house';
+require '../includes/user_header.php';
+?>
+<div class="grid grid-3 stats">
+  <a class="card stat" href="saved.php"><div class="stat-icon"><i class="fa-regular fa-heart"></i></div><div><b><?= $favCount ?></b><span>Saved providers</span></div></a>
+  <a class="card stat" href="enquiries.php"><div class="stat-icon"><i class="fa-regular fa-paper-plane"></i></div><div><b><?= $enqCount ?></b><span>Enquiries sent</span></div></a>
+  <a class="card stat" href="reviews.php"><div class="stat-icon"><i class="fa-regular fa-star"></i></div><div><b><?= $revCount ?></b><span>Reviews written</span></div></a>
+</div>
+
+<div class="panel">
+  <div class="panel-head"><h2>Saved providers</h2><a href="saved.php">View all</a></div>
+  <div class="panel-body">
+  <?php if (!$saved): ?>
+    <p class="muted">You haven't saved any providers yet. Tap the <i class="fa-regular fa-heart"></i> on a provider profile to save it here.</p>
+    <a class="btn btn-sm" href="<?= url('search.php') ?>">Find a provider</a>
+  <?php else: ?>
+    <div class="grid grid-3"><?php foreach (array_slice($saved, 0, 4) as $m) include '../includes/pro_card.php'; ?></div>
+  <?php endif; ?>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-head"><h2>Recent enquiries</h2><a href="enquiries.php">View all</a></div>
+  <div class="panel-body">
+  <?php if (!$recentEnq): ?><p class="muted">No enquiries yet.</p><?php else: ?>
+  <table class="table"><thead><tr><th>Date</th><th>Provider</th><th>Message</th></tr></thead><tbody>
+  <?php foreach ($recentEnq as $l): ?><tr><td><?= date('M j, Y', strtotime($l['created_at'])) ?></td><td><?= e($l['company'] ?: 'Matched providers') ?></td><td><?= e(mb_strimwidth($l['message'], 0, 80, '…')) ?></td></tr><?php endforeach; ?>
+  </tbody></table><?php endif; ?>
+  </div>
+</div>
+<?php require '../includes/account_footer.php'; ?>

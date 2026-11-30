@@ -1,6 +1,6 @@
 <?php
 require 'includes/init.php';
-if (is_logged_in()) redirect(is_admin() ? 'admin/index.php' : 'account/index.php');
+if (is_logged_in()) redirect(dashboard_url());
 
 $error = '';
 if (is_post()) {
@@ -17,7 +17,7 @@ if (is_post()) {
                 header('Location: ' . $next);
                 exit;
             }
-            redirect(is_admin() ? 'admin/index.php' : 'account/index.php');
+            redirect(dashboard_url());
         }
         add_failed_attempt();
         $error = $result;
@@ -46,11 +46,12 @@ require 'includes/header.php';
         <?= csrf_field() ?>
         <label>Email address</label>
         <div class="input-icon"><i class="fa-regular fa-envelope"></i><input type="email" name="email" value="<?= e(post('email')) ?>" placeholder="you@example.com" required autofocus></div>
-        <label>Password</label>
+        <label style="display:flex;justify-content:space-between">Password <a href="<?= url('forgot.php') ?>" style="font-weight:600">Forgot password?</a></label>
         <div class="input-icon"><i class="fa-solid fa-lock"></i><input type="password" name="password" placeholder="••••••••" required></div>
         <button class="btn btn-lg btn-block" type="submit">Sign In <i class="fa-solid fa-arrow-right"></i></button>
       </form>
-      <p class="center muted" style="margin-top:18px">New here? <a href="<?= url('plans.php') ?>">List your business</a></p>
+      <p class="center muted" style="margin-top:18px">New here? <a href="<?= url('register.php?type=user') ?>">Create a free account</a> · <a href="<?= url('join.php') ?>">List your practice</a></p>
+      <?php if (!empty($_SESSION['unverified_email'])): ?><p class="center small"><a href="<?= url('verify.php') ?>">Resend verification email</a></p><?php endif; ?>
       <div class="demo-box"><b><i class="fa-solid fa-flask"></i> Demo accounts</b><br>
         Admin: <code>admin@example.com</code> / <code>admin123</code><br>
         Member: <code>member@example.com</code> / <code>member123</code></div>

@@ -45,7 +45,7 @@ $is = fn($c) => $c ? ' class="active"' : '';
         <details <?= $accountOpen ? 'open' : '' ?>>
           <summary><i class="fa-solid fa-gear"></i> Account</summary>
           <a href="billing.php"<?= $is($cur === 'billing.php') ?>>Plan & Billing</a>
-          <a href="password.php"<?= $is($cur === 'password.php') ?>>Change Password</a>
+          <a href="password.php"<?= $is($cur === 'password.php') ?>>Password &amp; Security</a>
           <a href="<?= url('logout.php') ?>">Logout</a>
         </details>
       </nav>

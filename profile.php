@@ -28,8 +28,8 @@ if (is_post()) {
     if ($name === '' || !valid_email($email)) {
         flash('error', 'Naam aur sahi email zaroori hain.');
     } elseif (post('action') === 'contact') {
-        $leadId = db_exec("INSERT INTO leads (name, email, phone, message, source) VALUES (?, ?, ?, ?, 'profile')",
-            [$name, $email, post('phone'), post('message')]);
+        $leadId = db_exec("INSERT INTO leads (name, email, phone, message, source, user_id) VALUES (?, ?, ?, ?, 'profile', ?)",
+            [$name, $email, post('phone'), post('message'), current_user()['id'] ?? null]);
         db_exec("INSERT INTO lead_matches (lead_id, member_id) VALUES (?, ?)", [$leadId, (int)$m['uid']]);
         send_email($m['email'], 'new_lead', ['name' => $m['owner'], 'company' => $m['company'], 'lead_name' => $name, 'lead_email' => $email,
             'lead_phone' => post('phone'), 'lead_message' => post('message')]);
@@ -37,8 +37,8 @@ if (is_post()) {
     } elseif (post('action') === 'review') {
         $rating = max(1, min(5, (int)post('rating')));
         $status = setting('auto_approve_reviews') === '1' ? 'approved' : 'pending';
-        db_exec("INSERT INTO reviews (member_id, name, email, rating, comment, status) VALUES (?, ?, ?, ?, ?, ?)",
-            [(int)$m['uid'], $name, $email, $rating, post('comment'), $status]);
+        db_exec("INSERT INTO reviews (member_id, name, email, rating, comment, status, user_id) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            [(int)$m['uid'], $name, $email, $rating, post('comment'), $status, current_user()['id'] ?? null]);
         flash('success', $status === 'approved' ? 'Thank you for your review!' : 'Thank you! Your review will appear after approval.');
     }
     redirect('profile.php?slug=' . urlencode($slug));
@@ -291,9 +291,16 @@ document.querySelectorAll('[data-slider]').forEach(function(sl){ var tr = sl.que
   sl.querySelector('.prev').onclick = function(){ tr.scrollBy({left: -tr.clientWidth * 0.9, behavior: 'smooth'}); };
   sl.querySelector('.next').onclick = function(){ tr.scrollBy({left: tr.clientWidth * 0.9, behavior: 'smooth'}); }; });
 document.querySelectorAll('[data-fav]').forEach(function(b){
-  var key = 'bd_favs', slug = b.dataset.fav, get = function(){ try { return JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { return []; } };
-  var paint = function(){ var on = get().indexOf(slug) > -1; b.classList.toggle('on', on); b.innerHTML = '<i class="fa-' + (on ? 'solid' : 'regular') + ' fa-heart"></i>'; };
-  b.onclick = function(){ var f = get(), i = f.indexOf(slug); if (i > -1) f.splice(i, 1); else f.push(slug); try { localStorage.setItem(key, JSON.stringify(f)); } catch (e) {} paint(); };
+  var key = 'bd_favs', slug = b.dataset.fav, server = <?= is_logged_in() ? 'true' : 'false' ?>, on = <?= (is_logged_in() && db_val("SELECT COUNT(*) FROM favorites WHERE user_id = ? AND member_id = ?", [(int)current_user()['id'], (int)$L['uid']])) ? 'true' : 'false' ?>;
+  var get = function(){ try { return JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { return []; } };
+  if (!server) on = get().indexOf(slug) > -1;
+  var paint = function(){ b.classList.toggle('on', on); b.innerHTML = '<i class="fa-' + (on ? 'solid' : 'regular') + ' fa-heart"></i>'; b.title = on ? 'Saved' : 'Save provider'; };
+  b.onclick = function(){
+    if (server) {
+      var fd = new FormData(); fd.append('slug', slug); fd.append('csrf', '<?= csrf_token() ?>');
+      fetch('<?= url('fav.php') ?>', {method: 'POST', body: fd, credentials: 'same-origin'}).then(function(r){ return r.json(); }).then(function(d){ if (d.ok) { on = d.saved; paint(); } });
+    } else { var f = get(), i = f.indexOf(slug); if (i > -1) f.splice(i, 1); else f.push(slug); try { localStorage.setItem(key, JSON.stringify(f)); } catch (e) {} on = !on; paint(); }
+  };
   paint();
 });
 </script>

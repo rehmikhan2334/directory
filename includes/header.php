@@ -55,10 +55,10 @@ if (setting('maintenance_mode') === '1' && !is_admin() && !in_array($currentPage
       <span class="nav-sep"></span>
       <?php if ($u): ?>
         <a href="<?= url('logout.php') ?>">Logout</a>
-        <a class="btn" href="<?= url(in_array($u['role'], ['admin', 'staff'], true) ? 'admin/index.php' : 'account/index.php') ?>"><i class="fa-solid fa-gauge"></i> Dashboard</a>
+        <a class="btn" href="<?= url(dashboard_url($u)) ?>"><i class="fa-solid fa-gauge"></i> <?= $u['role'] === 'user' ? 'My Account' : 'Dashboard' ?></a>
       <?php else: ?>
         <a class="nav-login" href="<?= url('login.php') ?>"<?= $navActive('login.php') ?>><i class="fa-solid fa-right-to-bracket"></i> Login</a>
-        <?php if (setting('allow_registration', '1') === '1'): ?><a class="btn" href="<?= url('plans.php') ?>"><i class="fa-solid fa-plus"></i> List Your Business</a><?php endif; ?>
+        <?php if (setting('allow_registration', '1') === '1'): ?><a class="btn" href="<?= url('join.php') ?>"><i class="fa-solid fa-plus"></i> List Your Practice</a><?php endif; ?>
       <?php endif; ?>
     </nav>
   </div>
