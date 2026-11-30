@@ -42,6 +42,16 @@ $groups = [
         'enable_chat'          => ['Listing par live chat on', 'bool', ''],
         'quote_max_matches'    => ['Quote request kitne members ko jaye', 'number', ''],
         'maintenance_mode'     => ['Maintenance mode (site visitors ke liye band)', 'bool', ''],
+        'allow_user_accounts'  => ['Patients / users free account bana sakte hain', 'bool', ''],
+        'require_email_verification' => ['Login se pehle email verification zaroori', 'bool', 'On karne se pehle Email tab mein real emails on karein'],
+        'demo_mode'            => ['"Demo data" notice dikhayein', 'bool', 'Demo listings delete karne ke liye Tools > Demo Data'],
+        'medical_disclaimer'   => ['Medical disclaimer (profile, search aur footer par)', 'textarea', ''],
+    ]],
+    'payments' => ['Payments (Stripe)', 'fa-brands fa-stripe-s', [
+        'stripe_publishable_key' => ['Publishable key', 'text', 'pk_test_... (test mode) ya pk_live_...'],
+        'stripe_secret_key'      => ['Secret key', 'password', 'sk_test_... — khali ho to paid plans par manual invoice banti hai'],
+        'stripe_webhook_secret'  => ['Webhook signing secret', 'password', 'whsec_... — Stripe Dashboard > Developers > Webhooks se'],
+        'stripe_currency'        => ['Currency code', 'text', 'usd, eur, gbp, pkr ...'],
     ]],
     'maps' => ['Maps', 'fa-solid fa-map-location-dot', [
         'google_maps_key' => ['Google Maps API key (optional)', 'text', 'Khali ho to results map OpenStreetMap (free) par chalega. Key ho to Google Maps.'],
@@ -98,6 +108,11 @@ require '../includes/dash_header.php';
         <label><?= e($label) ?></label><input type="<?= $type ?>" name="<?= $key ?>" value="<?= e(setting($key)) ?>">
       <?php endif; ?>
       <?php if ($help): ?><div class="help"><?= e($help) ?></div><?php endif; ?>
+      <?php if ($key === 'stripe_currency'): ?>
+        <div class="alert alert-info" style="margin-top:16px">Webhook endpoint URL: <code><?= e(site_base_url() . url('stripe-webhook.php')) ?></code><br>
+        Events: <code>checkout.session.completed</code>, <code>invoice.paid</code>, <code>invoice.payment_failed</code>, <code>customer.subscription.updated</code>, <code>customer.subscription.deleted</code><br>
+        Status: <?= stripe_enabled() ? '<b style="color:#059669">Stripe connected' . (str_starts_with(setting('stripe_secret_key'), 'sk_test') ? ' (test mode)' : ' (LIVE)') . '</b>' : '<b>Not configured — paid plans create manual invoices</b>' ?></div>
+      <?php endif; ?>
     <?php endforeach; ?>
     <button class="btn" type="submit"><i class="fa-solid fa-floppy-disk"></i> Save <?= e($groups[$tab][0]) ?></button>
   </form>

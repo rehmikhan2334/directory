@@ -75,6 +75,7 @@ if (is_post()) {
 
 $selPlan = db_one("SELECT * FROM plans WHERE id = ?", [$planId]);
 $categories = db_all("SELECT * FROM categories WHERE parent_id IS NULL ORDER BY name");
+$noindex = true;
 $pageTitle = $type === 'user' ? 'Create a free account' : 'List your practice';
 require 'includes/header.php';
 ?>

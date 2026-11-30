@@ -34,6 +34,7 @@ if (is_post()) {
     redirect('verify.php');
 }
 
+$noindex = true;
 $pageTitle = 'Verify your email';
 require 'includes/header.php';
 ?>

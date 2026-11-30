@@ -1,92 +1,136 @@
 <?php
+// Plan & Billing: current plan, renew/cancel/resume, upgrade/downgrade, payment history
 require '_init.php';
 $id = (int)$me['id'];
+$subId = $me['stripe_subscription_id'];
 
 if (is_post()) {
     csrf_check();
-    if (post('action') === 'cancel') {
+    $a = post('action');
+    if ($a === 'cancel_invoice') {
         db_exec("UPDATE invoices SET status = 'cancelled' WHERE id = ? AND user_id = ? AND status = 'pending'", [(int)post('id'), $id]);
-        flash('success', 'Invoice cancel ho gayi.');
-        redirect('account/billing.php');
-    }
-
-    $plan = db_one("SELECT * FROM plans WHERE id = ? AND status = 'active'", [(int)post('plan_id')]);
-    if (!$plan || $plan['id'] == $myPlan['id']) {
-        flash('error', 'Sahi plan select karein.');
-    } elseif ($plan['price'] == 0) {
-        // Free plan par downgrade foran
-        db_exec("UPDATE users SET plan_id = ? WHERE id = ?", [(int)$plan['id'], $id]);
-        flash('success', 'Aapka plan ' . $plan['name'] . ' par change ho gaya.');
-    } elseif (db_val("SELECT COUNT(*) FROM invoices WHERE user_id = ? AND status = 'pending'", [$id])) {
-        flash('error', 'Aapki ek invoice pehle se pending hai. Pehle usay pay ya cancel karein.');
-    } else {
-        // NOTE: yahan Stripe / PayPal / JazzCash checkout lagaya ja sakta hai.
-        // Abhi manual payment: invoice banti hai, admin "Mark Paid" karta hai to plan activate hota hai.
-        [$disc, $derr, $drow] = check_discount(post('discount_code'), $plan);
-        if ($derr) {
-            flash('error', $derr);
-            redirect('account/billing.php');
+        flash('success', 'Invoice cancelled.');
+    } elseif (($a === 'cancel_sub' || $a === 'resume_sub') && $subId && stripe_enabled()) {
+        $cancel = $a === 'cancel_sub';
+        [$sub, $err] = stripe_api('POST', 'subscriptions/' . $subId, ['cancel_at_period_end' => $cancel ? 'true' : 'false']);
+        if ($err) flash('error', 'Could not update your subscription: ' . $err);
+        else {
+            db_exec("UPDATE users SET cancel_at_period_end = ?, plan_expires_at = COALESCE(?, plan_expires_at) WHERE id = ?", [$cancel ? 1 : 0, stripe_period_end($sub), $id]);
+            log_activity($cancel ? 'Subscription cancel requested' : 'Subscription resumed', $me['email']);
+            flash('success', $cancel ? 'Your subscription will end on ' . date('F j, Y', strtotime(stripe_period_end($sub) ?: 'now')) . '. You keep all features until then.' : 'Your subscription has been resumed and will renew as normal.');
         }
-        $amount = max(0, $plan['price'] - $disc);
-        db_exec("INSERT INTO invoices (user_id, plan_id, amount, discount_code, discount, status, note) VALUES (?, ?, ?, ?, ?, 'pending', 'Upgrade request')",
-            [$id, (int)$plan['id'], $amount, $drow['code'] ?? '', $disc]);
-        send_email($me['email'], 'invoice_created', ['name' => $me['name'], 'plan' => $plan['name'], 'amount' => money($amount), 'invoice_id' => '']);
-        flash('success', 'Invoice ban gayi' . ($disc ? ' (' . money($disc) . ' discount ke saath)' : '') . '. Payment confirm hote hi aapka ' . $plan['name'] . ' plan activate ho jayega.');
+    } elseif ($a === 'portal' && $me['stripe_customer_id'] && stripe_enabled()) {
+        [$ps, $err] = stripe_api('POST', 'billing_portal/sessions', ['customer' => $me['stripe_customer_id'], 'return_url' => site_base_url() . url('account/billing.php')]);
+        if ($err) flash('error', 'Card management is not available right now: ' . $err);
+        else { header('Location: ' . $ps['url'], true, 303); exit; }
+    } elseif ($a === 'free') {
+        if ($subId && stripe_enabled()) {
+            // Downgrade = period ke end par cancel
+            [$sub, $err] = stripe_api('POST', 'subscriptions/' . $subId, ['cancel_at_period_end' => 'true']);
+            if ($err) flash('error', 'Could not schedule the downgrade: ' . $err);
+            else {
+                db_exec("UPDATE users SET cancel_at_period_end = 1 WHERE id = ?", [$id]);
+                flash('success', 'You will move to the free plan when your current period ends.');
+            }
+        } else {
+            downgrade_to_free($id, '');
+            flash('success', 'Your plan has been changed to the free plan.');
+        }
     }
     redirect('account/billing.php');
 }
 
+$me = current_user(true);
+$myPlan = user_plan($id);
 $plans = db_all("SELECT * FROM plans WHERE status = 'active' ORDER BY sort_order, price");
 $invoices = db_all("SELECT i.*, p.name AS plan_name FROM invoices i LEFT JOIN plans p ON p.id = i.plan_id WHERE i.user_id = ? ORDER BY i.id DESC", [$id]);
+$isPaid = (float)$myPlan['price'] > 0;
+$statusLabel = ['active' => ['Active', ''], 'past_due' => ['Payment overdue', 'pill-accent'], 'canceled' => ['Cancelled', 'pill-accent'], 'expired' => ['Expired', 'pill-accent'], 'trialing' => ['Trial', '']][$me['subscription_status']] ?? null;
 
 $pageTitle = 'Plan & Billing';
 $pageIcon = 'fa-solid fa-credit-card';
 require '../includes/account_header.php';
 ?>
-<div class="card">
-  <h2>Current Plan: <?= e($myPlan['name']) ?></h2>
-  <p class="muted"><?= $myPlan['price'] > 0 ? money($myPlan['price']) . ' ' . e(plan_cycle_label($myPlan['billing_cycle'])) : 'Free' ?></p>
-</div>
+<?php if ($me['subscription_status'] === 'past_due'): ?>
+  <div class="alert alert-error">Your last payment failed. Please update your card to keep your <?= e($myPlan['name']) ?> plan.</div>
+<?php endif; ?>
 
-<div class="grid grid-3 plans">
-  <?php foreach ($plans as $p): ?>
-    <div class="card plan<?= $p['id'] == $myPlan['id'] ? ' plan-pop' : '' ?>">
-      <h3><?= e($p['name']) ?></h3>
-      <div class="price"><?= $p['price'] > 0 ? money($p['price']) : 'Free' ?> <small><?= $p['price'] > 0 ? e(plan_cycle_label($p['billing_cycle'])) : '' ?></small></div>
-      <ul class="features">
-        <li><?= (int)$p['max_photos'] ?> photos</li>
-        <li><?= (int)$p['max_categories'] ?> categories</li>
-        <li><?= (int)$p['max_posts'] ?> posts</li>
-        <li><?= $p['featured'] ? 'Featured listing' : 'Standard listing' ?></li>
-      </ul>
-      <?php if ($p['id'] == $myPlan['id']): ?>
-        <button class="btn btn-block btn-light" disabled>Current Plan</button>
-      <?php else: ?>
-        <form method="post"><?= csrf_field() ?><input type="hidden" name="plan_id" value="<?= $p['id'] ?>">
-          <?php if ($p['price'] > 0): ?><input type="text" name="discount_code" placeholder="Discount code (optional)" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:10px;margin-bottom:6px;font-family:inherit;text-transform:uppercase"><?php endif; ?>
-          <button class="btn btn-block" type="submit"><?= $p['price'] > $myPlan['price'] ? 'Upgrade' : 'Switch' ?></button>
-        </form>
-      <?php endif; ?>
+<div class="panel">
+  <div class="panel-head"><h2><i class="fa-solid fa-crown"></i> Current plan</h2><?php if ($statusLabel && $isPaid): ?><span class="pill <?= $statusLabel[1] ?>"><?= $statusLabel[0] ?></span><?php endif; ?></div>
+  <div class="panel-body">
+    <div class="current-plan">
+      <div>
+        <div style="font-size:24px;font-weight:800;color:var(--ink)"><?= e($myPlan['name']) ?></div>
+        <div class="muted"><?= $isPaid ? money(plan_price($myPlan, $me['billing_cycle'])) . ' / ' . ($me['billing_cycle'] === 'yearly' ? 'year' : 'month') : 'Free forever' ?></div>
+        <?php if ($isPaid && $me['plan_expires_at']): ?>
+          <div class="small" style="margin-top:6px"><?= $me['cancel_at_period_end'] ? '<b style="color:#e11d48">Ends on</b> ' : 'Renews on ' ?><?= date('F j, Y', strtotime($me['plan_expires_at'])) ?></div>
+        <?php elseif ($isPaid): ?>
+          <div class="small muted" style="margin-top:6px">Assigned by the site team</div>
+        <?php endif; ?>
+      </div>
+      <div class="current-plan-actions">
+        <?php if ($subId && stripe_enabled()): ?>
+          <form method="post"><?= csrf_field() ?><input type="hidden" name="action" value="portal"><button class="btn btn-light btn-sm" type="submit"><i class="fa-regular fa-credit-card"></i> Update card</button></form>
+          <?php if ($me['cancel_at_period_end']): ?>
+            <form method="post"><?= csrf_field() ?><input type="hidden" name="action" value="resume_sub"><button class="btn btn-sm" type="submit">Resume subscription</button></form>
+          <?php else: ?>
+            <form method="post" onsubmit="return confirm('Cancel your subscription? You keep your plan until the end of the paid period.')"><?= csrf_field() ?><input type="hidden" name="action" value="cancel_sub"><button class="btn btn-light btn-sm" type="submit">Cancel subscription</button></form>
+          <?php endif; ?>
+        <?php endif; ?>
+      </div>
     </div>
-  <?php endforeach; ?>
+  </div>
 </div>
 
-<div class="card">
-  <h2>Invoices</h2>
-  <table class="table">
-    <tr><th>#</th><th>Plan</th><th>Amount</th><th>Status</th><th>Date</th><th></th></tr>
-    <?php foreach ($invoices as $i): ?>
-      <tr>
-        <td><?= $i['id'] ?></td><td><?= e($i['plan_name']) ?></td><td><?= money($i['amount']) ?></td>
-        <td><span class="status s-<?= e($i['status']) ?>"><?= e($i['status']) ?></span></td>
-        <td><?= date('M d, Y', strtotime($i['created_at'])) ?></td>
-        <td><?php if ($i['status'] === 'pending'): ?>
-          <form method="post"><?= csrf_field() ?><input type="hidden" name="action" value="cancel"><input type="hidden" name="id" value="<?= $i['id'] ?>"><button class="btn btn-sm btn-light">Cancel</button></form>
-        <?php endif; ?></td>
-      </tr>
-    <?php endforeach; ?>
-    <?php if (!$invoices): ?><tr><td colspan="6" class="muted">Koi invoice nahi.</td></tr><?php endif; ?>
-  </table>
-  <p class="muted small">Payment ke liye admin se rabta karein: <?= e(setting('contact_email')) ?></p>
+<div class="panel">
+  <div class="panel-head"><h2><i class="fa-solid fa-arrows-up-down"></i> Change plan</h2></div>
+  <div class="panel-body">
+    <div class="grid grid-3 plans">
+      <?php foreach ($plans as $p): $isCur = (int)$p['id'] === (int)$myPlan['id']; ?>
+        <div class="card plan<?= $isCur ? ' plan-pop' : '' ?>">
+          <?php if ($isCur): ?><span class="plan-ribbon">Current</span><?php endif; ?>
+          <h3><?= e($p['name']) ?></h3>
+          <div class="price"><?= $p['price'] > 0 ? money($p['price']) : 'Free' ?> <small><?= $p['price'] > 0 ? '/ month' : '' ?></small></div>
+          <?php if ((float)($p['price_yearly'] ?? 0) > 0): ?><div class="small muted" style="margin-top:-8px;margin-bottom:12px">or <?= money($p['price_yearly']) ?> / year</div><?php endif; ?>
+          <?php if ($p['price'] <= 0): ?>
+            <?php if ($isCur): ?><button class="btn btn-block btn-light" disabled>Current plan</button>
+            <?php else: ?><form method="post" onsubmit="return confirm('Downgrade to the free plan?')"><?= csrf_field() ?><input type="hidden" name="action" value="free"><button class="btn btn-block btn-light" type="submit" <?= $me['cancel_at_period_end'] ? 'disabled' : '' ?>><?= $me['cancel_at_period_end'] ? 'Scheduled' : 'Downgrade' ?></button></form><?php endif; ?>
+          <?php else: ?>
+            <div style="display:flex;gap:6px">
+              <?php foreach (['monthly', 'yearly'] as $c): if ($c === 'yearly' && (float)($p['price_yearly'] ?? 0) <= 0) continue; $same = $isCur && $me['billing_cycle'] === $c && $me['subscription_status'] === 'active'; ?>
+                <a class="btn btn-sm <?= $same ? 'btn-light' : '' ?>" style="flex:1" <?= $same ? 'aria-disabled="true"' : 'href="' . url('checkout.php?plan=' . $p['id'] . '&cycle=' . $c) . '"' ?>><?= $same ? 'Current' : ($p['price'] > $myPlan['price'] ? 'Upgrade' : 'Switch') ?> · <?= $c === 'yearly' ? 'Yearly' : 'Monthly' ?></a>
+              <?php endforeach; ?>
+            </div>
+          <?php endif; ?>
+        </div>
+      <?php endforeach; ?>
+    </div>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-head"><h2><i class="fa-solid fa-receipt"></i> Payment history</h2></div>
+  <div class="panel-body">
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>#</th><th>Date</th><th>Plan</th><th>Amount</th><th>Method</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+      <?php foreach ($invoices as $i): ?>
+        <tr>
+          <td><?= $i['id'] ?></td>
+          <td><?= date('M j, Y', strtotime($i['paid_at'] ?: $i['created_at'])) ?></td>
+          <td><?= e($i['plan_name']) ?><?= !empty($i['billing_cycle']) ? ' <span class="muted small">(' . e($i['billing_cycle']) . ')</span>' : '' ?></td>
+          <td><?= money($i['amount']) ?><?= $i['discount'] > 0 ? ' <span class="muted small">(−' . money($i['discount']) . ')</span>' : '' ?></td>
+          <td><?= e(ucfirst($i['method'])) ?></td>
+          <td><span class="status s-<?= e($i['status']) ?>"><?= e($i['status']) ?></span></td>
+          <td><?php if ($i['status'] === 'pending' && $i['method'] !== 'stripe'): ?>
+            <form method="post"><?= csrf_field() ?><input type="hidden" name="action" value="cancel_invoice"><input type="hidden" name="id" value="<?= $i['id'] ?>"><button class="btn btn-sm btn-light">Cancel</button></form>
+          <?php endif; ?></td>
+        </tr>
+      <?php endforeach; ?>
+      <?php if (!$invoices): ?><tr><td colspan="7" class="muted">No payments yet.</td></tr><?php endif; ?>
+      </tbody>
+    </table></div>
+    <?php if (!stripe_enabled()): ?><p class="muted small">Questions about an invoice? Contact <?= e(setting('contact_email')) ?>.</p><?php endif; ?>
+  </div>
 </div>
 <?php require '../includes/account_footer.php'; ?>

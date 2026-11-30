@@ -6,7 +6,11 @@ if (is_post()) {
     $inv = db_one("SELECT * FROM invoices WHERE id = ?", [(int)post('id')]);
     if ($inv && post('action') === 'paid' && $inv['status'] !== 'paid') {
         db_exec("UPDATE invoices SET status = 'paid', paid_at = NOW(), method = ? WHERE id = ?", [post('method') ?: 'manual', (int)$inv['id']]);
-        if ($inv['plan_id']) db_exec("UPDATE users SET plan_id = ? WHERE id = ?", [(int)$inv['plan_id'], (int)$inv['user_id']]);
+        // Manual payment: plan ek period (month / year) ke liye active
+        $cyc = ($inv['billing_cycle'] ?? 'monthly') === 'yearly' ? 'yearly' : 'monthly';
+        if ($inv['plan_id']) db_exec("UPDATE users SET plan_id = ?, billing_cycle = ?, subscription_status = 'active', cancel_at_period_end = 0,
+            plan_expires_at = DATE_ADD(GREATEST(NOW(), COALESCE(plan_expires_at, NOW())), INTERVAL " . ($cyc === 'yearly' ? '1 YEAR' : '1 MONTH') . ") WHERE id = ?",
+            [(int)$inv['plan_id'], $cyc, (int)$inv['user_id']]);
         if ($inv['discount_code']) db_exec("UPDATE discount_codes SET used = used + 1 WHERE code = ?", [$inv['discount_code']]);
         $iu = db_one("SELECT u.name, u.email, pl.name AS plan FROM users u LEFT JOIN plans pl ON pl.id = ? WHERE u.id = ?", [(int)$inv['plan_id'], (int)$inv['user_id']]);
         if ($iu) send_email($iu['email'], 'invoice_paid', ['name' => $iu['name'], 'plan' => $iu['plan'], 'amount' => money($inv['amount'])]);

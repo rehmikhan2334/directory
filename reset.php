@@ -24,6 +24,7 @@ if (is_post() && $ru) {
     redirect('reset.php?token=' . urlencode($token));
 }
 
+$noindex = true;
 $pageTitle = 'Reset password';
 require 'includes/header.php';
 ?>

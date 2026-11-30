@@ -18,6 +18,7 @@ if (setting('maintenance_mode') === '1' && !is_admin() && !in_array($currentPage
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title><?= e(($pageTitle ?? '') ? $pageTitle . ' | ' . setting('site_name') : (setting('meta_title') ?: setting('site_name') . ' - ' . setting('site_tagline'))) ?></title>
 <meta name="description" content="<?= e($metaDesc ?? setting('site_tagline')) ?>">
+<?php if (!empty($noindex)): ?><meta name="robots" content="noindex, nofollow"><?php endif; ?>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">

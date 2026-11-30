@@ -4,7 +4,7 @@ require 'includes/init.php';
 $plans = db_all("SELECT * FROM plans WHERE status = 'active' ORDER BY sort_order, price");
 $providerCount = (int)db_val("SELECT COUNT(*) FROM users WHERE role = 'member' AND status = 'active'");
 $pageTitle = 'List Your Practice';
-$metaDescription = 'Create a provider profile on ' . setting('site_name') . ' and connect with people looking for care in your area.';
+$metaDesc = 'Create a provider profile on ' . setting('site_name') . ' and connect with people looking for care in your area.';
 require 'includes/header.php';
 ?>
 <section class="page-head center">

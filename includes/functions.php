@@ -377,10 +377,10 @@ function check_discount($code, $plan)
     $code = strtoupper(trim($code));
     if ($code === '') return [0, null, null];
     $d = db_one("SELECT * FROM discount_codes WHERE code = ?", [$code]);
-    if (!$d || $d['status'] !== 'active') return [0, 'Discount code sahi nahi hai.', null];
-    if ($d['expires_at'] && $d['expires_at'] < date('Y-m-d')) return [0, 'Yeh discount code expire ho chuka hai.', null];
-    if ($d['max_uses'] > 0 && $d['used'] >= $d['max_uses']) return [0, 'Is code ki limit poori ho chuki hai.', null];
-    if ($d['plan_id'] && $d['plan_id'] != $plan['id']) return [0, 'Yeh code is plan par apply nahi hota.', null];
+    if (!$d || $d['status'] !== 'active') return [0, 'This discount code is not valid.', null];
+    if ($d['expires_at'] && $d['expires_at'] < date('Y-m-d')) return [0, 'This discount code has expired.', null];
+    if ($d['max_uses'] > 0 && $d['used'] >= $d['max_uses']) return [0, 'This discount code has reached its usage limit.', null];
+    if ($d['plan_id'] && $d['plan_id'] != $plan['id']) return [0, 'This code does not apply to the selected plan.', null];
     $amount = $d['type'] === 'percent' ? $plan['price'] * $d['value'] / 100 : $d['value'];
     return [round(min($amount, $plan['price']), 2), null, $d];
 }

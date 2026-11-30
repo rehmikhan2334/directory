@@ -25,6 +25,7 @@ if (is_post()) {
     redirect('forgot.php');
 }
 
+$noindex = true;
 $pageTitle = 'Forgot password';
 require 'includes/header.php';
 ?>
