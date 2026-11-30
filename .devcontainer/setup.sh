@@ -1,38 +1,25 @@
 #!/usr/bin/env bash
-# Codespace setup: MySQL (MariaDB) + PHP mysqli install, database import
-# Dobara chalana safe hai.
+# Codespace setup: MySQL (MariaDB) + PHP mysqli. Dobara chalana safe hai.
 
-echo "==> Installing MariaDB..."
-sudo apt-get update -y
-sudo DEBIAN_FRONTEND=noninteractive apt-get install -y mariadb-server
-
-echo "==> Installing PHP mysqli..."
-if ! php -m | grep -qi '^mysqli$'; then
-  if command -v docker-php-ext-install >/dev/null 2>&1; then
-    sudo docker-php-ext-install mysqli
-  else
-    sudo DEBIAN_FRONTEND=noninteractive apt-get install -y php-mysql
-  fi
+echo "==> Installing MariaDB + PHP mysqli..."
+if ! command -v mysqld >/dev/null 2>&1 && ! command -v mariadbd >/dev/null 2>&1; then
+  sudo apt-get update -y
+  sudo DEBIAN_FRONTEND=noninteractive apt-get install -y mariadb-server
 fi
-php -m | grep -qi '^mysqli$' && echo "mysqli OK" || echo "!! mysqli install NAHI hua"
+if ! php -m | grep -qi '^mysqli$'; then
+  if command -v docker-php-ext-install >/dev/null 2>&1; then sudo docker-php-ext-install mysqli; else sudo DEBIAN_FRONTEND=noninteractive apt-get install -y php-mysql; fi
+fi
+php -m | grep -qi '^mysqli$' && echo "   mysqli OK" || echo "   !! mysqli install NAHI hua"
 
-echo "==> Starting MariaDB..."
-sudo service mariadb start || sudo service mysql start
-sleep 3
+bash "$(dirname "$0")/db-start.sh"
 
-echo "==> Creating database..."
+echo "==> Creating database user..."
 sudo mysql -e "CREATE DATABASE IF NOT EXISTS brilliant_directory CHARACTER SET utf8mb4;
 CREATE USER IF NOT EXISTS 'bd'@'localhost' IDENTIFIED BY 'bd';
+CREATE USER IF NOT EXISTS 'bd'@'127.0.0.1' IDENTIFIED BY 'bd';
 GRANT ALL PRIVILEGES ON brilliant_directory.* TO 'bd'@'localhost';
-FLUSH PRIVILEGES;"
+GRANT ALL PRIVILEGES ON brilliant_directory.* TO 'bd'@'127.0.0.1';
+FLUSH PRIVILEGES;" && echo "   Database user OK"
 
-if [ "$(sudo mysql -N -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='brilliant_directory' AND table_name='users'")" = "0" ]; then
-  sudo mysql brilliant_directory < install.sql && echo "Database import OK"
-else
-  echo "Database pehle se maujood hai"
-fi
-
-mkdir -p uploads
-chmod -R 777 uploads
-
-echo "Setup complete."
+mkdir -p uploads && chmod -R 777 uploads
+echo "Setup complete. (Tables + demo data site pehli dafa khulne par khud ban jayenge)"

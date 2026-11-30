@@ -2,7 +2,7 @@
   "name": "Brilliant Directory (PHP + MySQL)",
   "image": "mcr.microsoft.com/devcontainers/php:8.3",
   "containerEnv": {
-    "DB_HOST": "localhost",
+    "DB_HOST": "127.0.0.1",
     "DB_USER": "bd",
     "DB_PASS": "bd",
     "DB_NAME": "brilliant_directory"

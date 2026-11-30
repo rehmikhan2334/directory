@@ -11,7 +11,13 @@ if (!function_exists('mysqli_connect')) {
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 
 try {
-    $conn = mysqli_connect(DB_HOST, DB_USER, DB_PASS);
+    try {
+        $conn = mysqli_connect(DB_HOST, DB_USER, DB_PASS);
+    } catch (mysqli_sql_exception $e) {
+        // "No such file or directory": socket nahi mila, TCP (127.0.0.1) se dobara koshish
+        if (DB_HOST === 'localhost') $conn = mysqli_connect('127.0.0.1', DB_USER, DB_PASS);
+        else throw $e;
+    }
     mysqli_set_charset($conn, 'utf8mb4');
     // Database na ho to banane ki koshish (agar user ko permission ho)
     try {
@@ -21,7 +27,10 @@ try {
         mysqli_select_db($conn, DB_NAME);
     }
 } catch (mysqli_sql_exception $e) {
-    die(DEBUG ? 'Database connection failed: ' . $e->getMessage() : 'Database connection failed.');
+    $hint = stripos($e->getMessage(), 'No such file') !== false || stripos($e->getMessage(), 'refused') !== false
+        ? '<br><br><b>MySQL server chal nahi raha.</b> Codespace terminal mein chalayein: <code>bash .devcontainer/setup.sh &amp;&amp; bash .devcontainer/start.sh</code>'
+        : (stripos($e->getMessage(), 'Access denied') !== false ? '<br><br><b>config.php</b> mein DB_USER / DB_PASS check karein.' : '');
+    die(DEBUG ? 'Database connection failed: ' . htmlspecialchars($e->getMessage()) . $hint : 'Database connection failed.');
 }
 
 // Auto-install: agar tables nahi hain to install.sql (tables + demo data) khud import ho jaye
