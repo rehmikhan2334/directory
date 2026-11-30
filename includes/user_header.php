@@ -16,6 +16,8 @@ $is = fn($c) => $c ? ' class="active"' : '';
       <nav class="acct-nav">
         <a href="index.php"<?= $is($cur === 'index.php') ?>><i class="fa-solid fa-house"></i> My Account</a>
         <a href="saved.php"<?= $is($cur === 'saved.php') ?>><i class="fa-regular fa-heart"></i> Saved Providers <span class="count"><?= $favCount ?></span></a>
+        <a href="searches.php"<?= $is($cur === 'searches.php') ?>><i class="fa-regular fa-bookmark"></i> Saved Searches</a>
+        <a href="notifications.php"<?= $is($cur === 'notifications.php') ?>><i class="fa-regular fa-bell"></i> Notifications <?php if ($notifCount): ?><span class="count hot"><?= $notifCount ?></span><?php endif; ?></a>
         <a href="enquiries.php"<?= $is($cur === 'enquiries.php') ?>><i class="fa-regular fa-paper-plane"></i> My Enquiries <span class="count"><?= $enqCount ?></span></a>
         <a href="reviews.php"<?= $is($cur === 'reviews.php') ?>><i class="fa-regular fa-star"></i> My Reviews <span class="count"><?= $revCount ?></span></a>
         <div class="acct-sep"></div>

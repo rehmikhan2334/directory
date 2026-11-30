@@ -28,7 +28,7 @@ require 'includes/header.php';
   <div class="res-quick reveal-stagger">
     <a href="<?= url('treatments.php') ?>"><i class="fa-solid fa-notes-medical"></i><b>Conditions</b><span>What's approved, what's off-label</span></a>
     <a href="<?= url('glossary.php') ?>"><i class="fa-solid fa-spell-check"></i><b>Glossary</b><span>Terms explained simply</span></a>
-    <a href="<?= url('page.php?slug=faq') ?>"><i class="fa-regular fa-circle-question"></i><b>FAQ</b><span>Common questions</span></a>
+    <a href="<?= url('faq.php') ?>"><i class="fa-regular fa-circle-question"></i><b>FAQ</b><span>Common questions</span></a>
     <a href="<?= url('page.php?slug=resources') ?>"><i class="fa-solid fa-life-ring"></i><b>Trusted links &amp; crisis help</b><span>988, SAMHSA, NIMH and more</span></a>
   </div>
 

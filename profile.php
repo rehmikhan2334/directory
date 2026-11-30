@@ -26,11 +26,13 @@ if (is_post()) {
     $email = post('email');
 
     if ($name === '' || !valid_email($email)) {
-        flash('error', 'Naam aur sahi email zaroori hain.');
+        flash('error', 'Please enter your name and a valid email address.');
     } elseif (post('action') === 'contact') {
         $leadId = db_exec("INSERT INTO leads (name, email, phone, message, source, user_id) VALUES (?, ?, ?, ?, 'profile', ?)",
             [$name, $email, post('phone'), post('message'), current_user()['id'] ?? null]);
         db_exec("INSERT INTO lead_matches (lead_id, member_id) VALUES (?, ?)", [$leadId, (int)$m['uid']]);
+        bump_stat($m['uid'], 'enquiries');
+        notify($m['uid'], 'New enquiry from ' . $name, mb_strimwidth(post('message'), 0, 120, '…'), 'account/leads.php', 'fa-solid fa-inbox');
         send_email($m['email'], 'new_lead', ['name' => $m['owner'], 'company' => $m['company'], 'lead_name' => $name, 'lead_email' => $email,
             'lead_phone' => post('phone'), 'lead_message' => post('message')]);
         flash('success', 'Your message has been sent. The business will contact you soon.');
@@ -39,12 +41,21 @@ if (is_post()) {
         $status = setting('auto_approve_reviews') === '1' ? 'approved' : 'pending';
         db_exec("INSERT INTO reviews (member_id, name, email, rating, comment, status, user_id) VALUES (?, ?, ?, ?, ?, ?, ?)",
             [(int)$m['uid'], $name, $email, $rating, post('comment'), $status, current_user()['id'] ?? null]);
+        notify($m['uid'], 'New ' . $rating . '-star review from ' . $name, $status === 'approved' ? 'It is live on your profile.' : 'It is waiting for moderation.', 'account/reviews.php', 'fa-regular fa-star');
         flash('success', $status === 'approved' ? 'Thank you for your review!' : 'Thank you! Your review will appear after approval.');
+    } elseif (post('action') === 'report') {
+        $reasons = ['inaccurate' => 'Inaccurate information', 'closed' => 'Practice closed or moved', 'credentials' => 'Credential concern', 'claims' => 'Misleading medical claims', 'spam' => 'Spam or fake listing', 'other' => 'Other'];
+        $reason = isset($reasons[post('reason')]) ? post('reason') : 'other';
+        db_exec("INSERT INTO listing_reports (member_id, user_id, reason, details, email) VALUES (?, ?, ?, ?, ?)", [(int)$m['uid'], current_user()['id'] ?? null, $reason, mb_substr(post('details'), 0, 2000), $email]);
+        log_activity('Listing reported', $m['company'] . ' — ' . $reasons[$reason]);
+        flash('success', 'Thank you. Our team will review this listing.');
     }
     redirect('profile.php?slug=' . urlencode($slug));
 }
 
 db_exec("UPDATE member_profiles SET views = views + 1 WHERE user_id = ?", [(int)$m['uid']]);
+bump_stat($m['uid'], 'views');
+if (($cu = current_user()) && $cu['role'] === 'user') db_exec("INSERT INTO recently_viewed (user_id, member_id) VALUES (?, ?) ON DUPLICATE KEY UPDATE viewed_at = NOW()", [(int)$cu['id'], (int)$m['uid']]);
 
 $cats = db_all("SELECT c.* FROM categories c JOIN member_categories mc ON mc.category_id = c.id WHERE mc.user_id = ? ORDER BY c.parent_id IS NOT NULL, c.name", [(int)$m['uid']]);
 $photos = db_all("SELECT * FROM member_photos WHERE user_id = ? ORDER BY id", [(int)$m['uid']]);
@@ -56,7 +67,7 @@ foreach ($reviews as $r) $dist[(int)$r['rating']]++;
 
 $similar = [];
 if ($cats) {
-    require 'includes/search_query.php';
+    require_once 'includes/search_query.php';
     $similar = db_all(member_select_sql() . " WHERE u.role='member' AND u.status='active' AND u.id <> ?
         AND EXISTS (SELECT 1 FROM member_categories x WHERE x.user_id = u.id AND x.category_id = ?) ORDER BY pl.search_priority DESC LIMIT 3",
         [(int)$m['uid'], (int)$cats[0]['id']]);
@@ -289,6 +300,18 @@ $verified = !empty($m['verified']);
           <p class="small muted" style="margin-top:8px">Your message goes only to this provider. In a crisis, call or text 988 or dial 911.</p>
         </form>
       </div>
+      <details class="card report-box">
+        <summary><i class="fa-regular fa-flag"></i> Report this listing</summary>
+        <form method="post" class="form" style="margin-top:12px">
+          <?= csrf_field() ?><input type="hidden" name="action" value="report">
+          <label>Reason</label>
+          <select name="reason"><option value="inaccurate">Inaccurate information</option><option value="closed">Practice closed or moved</option><option value="credentials">Credential concern</option><option value="claims">Misleading medical claims</option><option value="spam">Spam or fake listing</option><option value="other">Other</option></select>
+          <label>Details</label><textarea name="details" rows="3" placeholder="What should our team check?"></textarea>
+          <input type="hidden" name="name" value="<?= e(current_user()['name'] ?? 'Visitor') ?>">
+          <label>Your email</label><input type="email" name="email" value="<?= e(current_user()['email'] ?? '') ?>" required>
+          <button class="btn btn-light btn-block" type="submit">Send report</button>
+        </form>
+      </details>
       <?= show_ad('profile_sidebar') ?>
     </div>
   </aside>
@@ -372,4 +395,8 @@ document.querySelectorAll('[data-fav]').forEach(function(b){
   paint();
 });
 </script>
+<div class="m-cta" aria-label="Contact this provider">
+  <?php if ($showContact && $L['phone']): ?><a class="btn btn-light" href="tel:<?= e(preg_replace('/[^0-9+]/', '', $L['phone'])) ?>"><i class="fa-solid fa-phone"></i> Call</a><?php endif; ?>
+  <a class="btn" href="<?= e($L['booking_url'] ?: '#contact') ?>" <?= $L['booking_url'] ? 'target="_blank" rel="nofollow noopener"' : '' ?>><i class="fa-regular fa-calendar-check"></i> <?= $L['booking_url'] ? 'Book consultation' : 'Request info' ?></a>
+</div>
 <?php require 'includes/footer.php'; ?>

@@ -15,7 +15,7 @@ $is = fn($c) => $c ? ' class="active"' : '';
       <div class="acct-name"><?= e($myProfile['company'] ?? $me['name']) ?></div>
       <div class="acct-avatar"><img src="<?= img_url($myProfile['logo'] ?? '') ?>" alt=""></div>
       <div class="acct-id">
-        <b>Member ID #<?= (int)$me['id'] ?></b>
+        <b>Member ID #<?= (int)$me['id'] ?><?php if (!empty($myProfile['verified'])): ?> <i class="fa-solid fa-circle-check" style="color:var(--primary)" title="Verified"></i><?php endif; ?></b>
         <span>Plan: <?= e($myPlan['name'] ?? 'Free') ?></span>
         <?php if ($myProfile): ?><a href="<?= url('profile.php?slug=' . urlencode($myProfile['slug'])) ?>" target="_blank"><i class="fa-solid fa-arrow-up-right-from-square"></i> View my listing</a><?php endif; ?>
       </div>
@@ -38,6 +38,9 @@ $is = fn($c) => $c ? ' class="active"' : '';
         <?php endforeach; ?>
 
         <div class="acct-sep"></div>
+        <a href="analytics.php"<?= $is($cur === 'analytics.php') ?>><i class="fa-solid fa-chart-line"></i> Analytics</a>
+        <a href="notifications.php"<?= $is($cur === 'notifications.php') ?>><i class="fa-regular fa-bell"></i> Notifications <?php $__nc = (int)db_val("SELECT COUNT(*) FROM notifications WHERE user_id = ? AND read_at IS NULL", [(int)$me['id']]); if ($__nc): ?><span class="count hot"><?= $__nc ?></span><?php endif; ?></a>
+        <a href="verify.php"<?= $is($cur === 'verify.php') ?>><i class="fa-solid fa-shield-halved"></i> Verification <?php if (!empty($myProfile['verified'])): ?><span class="count" style="background:#ecfdf5;color:#047857">✓</span><?php endif; ?></a>
         <a href="messages.php"<?= $is($cur === 'messages.php') ?>><i class="fa-regular fa-comments"></i> Messages <?php if ($unreadChats): ?><span class="count hot"><?= $unreadChats ?></span><?php endif; ?></a>
         <a href="leads.php"<?= $is($cur === 'leads.php') ?>><i class="fa-solid fa-inbox"></i> Leads <?php if ($unreadLeads): ?><span class="count hot"><?= $unreadLeads ?></span><?php endif; ?></a>
         <a href="reviews.php"<?= $is($cur === 'reviews.php') ?>><i class="fa-regular fa-star"></i> Reviews</a>

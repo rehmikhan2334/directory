@@ -1,7 +1,7 @@
 <?php
 // Single condition / treatment info page + providers who list it
 require 'includes/init.php';
-require 'includes/search_query.php';
+require_once 'includes/search_query.php';
 $t = db_one("SELECT * FROM treatments WHERE slug = ?", [get('slug')]);
 if (!$t) { http_response_code(404); $pageTitle = 'Not found'; require 'includes/header.php'; echo '<div class="container section"><div class="card empty"><h3>Page not found</h3><a class="btn" href="' . url('treatments.php') . '">All treatments</a></div></div>'; require 'includes/footer.php'; exit; }
 [$providers, $total] = search_members(['treatment' => $t['slug']], 6, 0);

@@ -121,3 +121,44 @@ function search_members($filters, $limit = 12, $offset = 0)
     $rows = db_all($sql, array_merge($distParams, $params, [(int)$limit, (int)$offset]));
     return [$rows, $total];
 }
+
+/**
+ * Natural-language search: "PTSD clinic in Austin with telehealth that takes insurance"
+ * -> treatment=ptsd, category=Clinics, city=Austin, telehealth=1, insurance=1. Uses only real DB values.
+ * Wapas: [filters array, leftover keyword text, human summary]
+ */
+function parse_natural_query($q)
+{
+    $text = ' ' . mb_strtolower(trim($q)) . ' ';
+    $f = [];
+    $found = [];
+    $take = function ($phrase) use (&$text) { $text = preg_replace('/\b' . preg_quote($phrase, '/') . '\b/u', ' ', $text, 1); };
+    // Flags
+    foreach (['telehealth' => ['telehealth', 'telemedicine', 'online', 'virtual', 'video'], 'insurance' => ['takes insurance', 'accepts insurance', 'insurance', 'insured'],
+              'accepting' => ['accepting new patients', 'new patients', 'accepting'], 'verified' => ['verified', 'licensed']] as $k => $words) {
+        foreach ($words as $w) if (preg_match('/\b' . preg_quote($w, '/') . '\b/u', $text)) { $f[$k] = true; $take($w); $found[] = ucfirst($k === 'accepting' ? 'accepting new patients' : $k); break; }
+    }
+    if (preg_match('/\bnear me\b|\bnearby\b|\bclose to me\b/u', $text, $m)) { $f['near'] = true; $take($m[0]); }
+    // Treatments (longest names first; also common aliases)
+    $aliases = ['trd' => 'treatment-resistant-depression', 'treatment resistant depression' => 'treatment-resistant-depression', 'post-traumatic stress' => 'ptsd', 'post traumatic stress' => 'ptsd', 'pain' => 'chronic-pain', 'ppd' => 'postpartum-depression', 'addiction' => 'substance-use-support'];
+    $tr = db_all("SELECT name, slug FROM treatments ORDER BY CHAR_LENGTH(name) DESC");
+    foreach ($tr as $t) if (preg_match('/\b' . preg_quote(mb_strtolower($t['name']), '/') . '\b/u', $text)) { $f['treatment'] = $t['slug']; $take(mb_strtolower($t['name'])); $found[] = $t['name']; break; }
+    if (empty($f['treatment'])) foreach ($aliases as $a => $slug) if (preg_match('/\b' . preg_quote($a, '/') . '\b/u', $text)) { $f['treatment'] = $slug; $take($a); $found[] = db_val("SELECT name FROM treatments WHERE slug = ?", [$slug]) ?: $a; break; }
+    // Provider type (singular or plural)
+    foreach (db_all("SELECT id, name FROM categories WHERE parent_id IS NULL ORDER BY CHAR_LENGTH(name) DESC") as $c) {
+        $n = mb_strtolower($c['name']); $sing = preg_replace('/(?<=[cs]h)es$|s$/', '', $n);
+        if (preg_match('/\b(' . preg_quote($n, '/') . '|' . preg_quote($sing, '/') . ')\b/u', $text, $m)) { $f['category_id'] = (int)$c['id']; $take($m[0]); $found[] = $c['name']; break; }
+    }
+    // Location: ZIP, then "in/near <place>", then any known city/state name
+    if (preg_match('/\b(\d{5})\b/', $text, $m)) { $f['zip'] = $m[1]; $take($m[1]); $found[] = 'ZIP ' . $m[1]; }
+    else {
+        foreach (db_all("SELECT id, name, state_code FROM cities ORDER BY CHAR_LENGTH(name) DESC") as $c)
+            if (preg_match('/\b' . preg_quote(mb_strtolower($c['name']), '/') . '\b/u', $text)) { $f['city_id'] = (int)$c['id']; $take(mb_strtolower($c['name'])); $found[] = $c['name']; break; }
+        if (empty($f['city_id'])) foreach (db_all("SELECT code, name FROM states ORDER BY CHAR_LENGTH(name) DESC") as $s)
+            if (preg_match('/\b' . preg_quote(mb_strtolower($s['name']), '/') . '\b/u', $text)) { $f['state'] = $s['code']; $take(mb_strtolower($s['name'])); $found[] = $s['name']; break; }
+    }
+    // Drop filler words; whatever is left stays a keyword search
+    $left = preg_replace('/\b(in|near|at|for|with|and|that|who|which|a|an|the|me|my|i|need|looking|find|want|provider|providers|doctor|doctors|ketamine|therapy|treatment|takes|accept|accepts|offers?|clinic\'?s?|around|of|to|someone|best|care|help|support|options|services|center|centre|place|places|good|top|nearest|closest)\b/u', ' ', $text);
+    $left = trim(preg_replace('/[^\p{L}\p{N}\s\'-]+|\s+/u', ' ', $left));
+    return [$f, $left, $found];
+}

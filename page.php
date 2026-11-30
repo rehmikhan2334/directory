@@ -2,6 +2,9 @@
 // CMS pages (admin > Pages): About, Terms, Privacy, FAQ...
 require 'includes/init.php';
 
+// Designed pages replace these CMS slugs
+$designed = ['about-us' => 'about.php', 'faq' => 'faq.php', 'how-it-works' => 'how-it-works.php', 'resources' => null];
+if (isset($designed[get('slug')]) && $designed[get('slug')]) { header('Location: ' . url($designed[get('slug')]), true, 301); exit; }
 $page = db_one("SELECT * FROM pages WHERE slug = ? AND (status = 'published' OR ?)", [get('slug'), is_admin() ? 1 : 0]);
 if (!$page) {
     http_response_code(404);

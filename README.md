@@ -45,6 +45,19 @@ Brilliant Directories jaisa directory / membership platform, plain PHP aur MySQL
 
 Demo staff login: `editor@example.com` / `editor123`
 
+## v8 — Modern redesign + platform features
+- **Brand:** original CareCompass logo set in `assets/brand/` (SVG + PNG, light/dark, icon, favicon). Design system: `/brand.php`
+- **Header:** sticky glass header, dropdown menus (Find Providers, Treatments, Resources), mobile drawer, notification bell,
+  logged-in user menu (photo, "Welcome back", status, plan, dashboard, quick links, logout)
+- **Homepage:** "studio" hero (live provider card, animated map, counters), conditions grid, FAQ, newsletter
+- **Motion:** scroll reveals, staggered grids, hover effects, page-load bar — all disabled for reduced-motion users
+- **Search:** natural-language queries ("PTSD care in Austin with telehealth"), Grid / List views, filter chips, saved searches, recent searches
+- **Locations:** interactive US map (states shaded by provider count + city pins), top states, cities, A–Z
+- **Pages:** About, How It Works (patients/providers), FAQ (searchable, FAQPage schema), Contact, Treatments + condition pages, Resource library, Glossary
+- **Patients:** notifications, saved searches, recently viewed, recommendations from real data
+- **Providers:** analytics (views/enquiries chart, completeness checklist), verification request workflow, notifications, report-listing on profiles, mobile sticky CTA
+- **Admin:** overview stats, Verifications, Listing Reports, Glossary, Newsletter subscribers (CSV), treatment page editor
+
 ## Healthcare directory (v6) — naye features
 
 - **Patients / users:** free account (`register.php?type=user`), saved providers, My Enquiries, My Reviews (edit/delete), account delete

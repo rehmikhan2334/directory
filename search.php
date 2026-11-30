@@ -1,9 +1,20 @@
 <?php
 // Search results: filters + list + map (ketamineadvisor style)
 require 'includes/init.php';
-require 'includes/search_query.php';
+require_once 'includes/search_query.php';
 
 if (get('state_slug') !== '' && ($sc = db_val("SELECT code FROM states WHERE slug = ?", [get('state_slug')]))) $_GET['state'] = $sc;
+// Natural-language query -> structured filters (only when the sentence names something we know)
+$nlSummary = [];
+if (get('q') !== '' && count(preg_split('/\s+/', trim(get('q')))) >= 2 && get('nl') !== '0') {
+    [$nf, $left, $nlSummary] = parse_natural_query(get('q'));
+    if ($nlSummary) {
+        $map = ['treatment' => 'treatment', 'category_id' => 'category', 'city_id' => 'city', 'state' => 'state', 'zip' => 'loc', 'telehealth' => 'telehealth', 'insurance' => 'insurance', 'accepting' => 'accepting', 'verified' => 'verified'];
+        foreach ($map as $k => $param) if (isset($nf[$k]) && get($param) === '') $_GET[$param] = $nf[$k] === true ? '1' : (string)$nf[$k];
+        $_GET['q'] = $left;
+        if (!empty($nf['near']) && get('lat') === '') $_GET['near'] = '1';
+    }
+}
 $loc = get('loc');
 $parsed = parse_location($loc);
 $lat = get('lat') !== '' ? max(-90, min(90, (float)get('lat'))) : null;
@@ -179,6 +190,7 @@ require 'includes/header.php';
     </div>
     <?php endif; ?>
 
+    <?php if ($nlSummary): ?><div class="nl-note-bar"><i class="fa-solid fa-wand-magic-sparkles"></i> We understood: <b><?= e(implode(' · ', $nlSummary)) ?></b><?= get('q') !== '' ? ' + keyword “' . e(get('q')) . '”' : '' ?>.</div><?php endif; ?>
     <?php if (!$members): ?>
       <div class="card empty"><i class="fa-solid fa-magnifying-glass"></i><h3>No providers found</h3><p>Try a nearby city, a wider distance, or remove some filters.</p><a class="btn" href="<?= url('search.php') ?>">Clear filters</a></div>
     <?php endif; ?>

@@ -2,7 +2,7 @@
 // Single post (blog article, event, job, deal, discussion). Blog: comments + sidebar.
 require 'includes/init.php';
 
-$sel = "SELECT p.*, u.role AS author_role, u.name AS author_name, mp.company, mp.slug AS member_slug, mp.logo, mp.tagline FROM posts p
+$sel = "SELECT p.*, u.role AS author_role, u.name AS author_name, u.bio AS author_bio, mp.company, mp.slug AS member_slug, mp.logo, mp.tagline FROM posts p
         JOIN users u ON u.id = p.user_id LEFT JOIN member_profiles mp ON mp.user_id = p.user_id
         WHERE p.status = 'published' AND u.status = 'active' AND ";
 $p = get('slug') !== '' ? db_one($sel . "p.slug = ?", [get('slug')]) : db_one($sel . "p.id = ?", [(int)get('id')]);
@@ -62,7 +62,7 @@ require 'includes/header.php';
       <article class="article">
         <?php if ($p['image']): ?><img class="article-img" src="<?= img_url($p['image']) ?>" alt=""><?php endif; ?>
         <div class="article-body">
-          <span class="tag"><?= e($types[$p['type']]) ?></span>
+          <span class="tag"><?= e($isBlog && !empty($p['category']) ? $p['category'] : $types[$p['type']]) ?></span>
           <h1 style="margin-top:12px"><?= e($p['title']) ?></h1>
           <div class="meta">
             <span><i class="fa-regular fa-user"></i> <?= e($author) ?></span>
@@ -90,6 +90,10 @@ require 'includes/header.php';
             <a target="_blank" rel="noopener" href="https://www.linkedin.com/sharing/share-offsite/?url=<?= urlencode($canonical) ?>" aria-label="Share on LinkedIn"><i class="fa-brands fa-linkedin-in"></i></a>
             <a href="mailto:?subject=<?= rawurlencode($p['title']) ?>&body=<?= rawurlencode($canonical) ?>" aria-label="Share by email"><i class="fa-regular fa-envelope"></i></a>
           </div>
+          <?php if ($isBlog && $byStaff): ?>
+          <div class="author-box"><span class="logo-mark" style="width:56px !important;height:56px !important"><?= brand_mark_svg(52) ?></span>
+            <div><div class="muted small">Written by</div><b style="color:var(--ink)"><?= e($author) ?></b><div class="muted small"><?= e($p['author_bio'] ?: 'Our editorial team writes general, plain-language guides. They are not medical advice.') ?></div></div></div>
+          <?php endif; ?>
           <?php if (!$byStaff && $p['member_slug']): ?>
           <a class="author-box" href="<?= url('profile.php?slug=' . urlencode((string)$p['member_slug'])) ?>" style="color:inherit">
             <img src="<?= img_url($p['logo']) ?>" alt="">

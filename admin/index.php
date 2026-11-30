@@ -2,14 +2,18 @@
 require '_init.php';
 
 $stats = [
-    ['fa-solid fa-users', db_val("SELECT COUNT(*) FROM users WHERE role='member'"), 'Total Members'],
-    ['fa-solid fa-user-clock', $pendingMembers, 'Pending Members'],
-    ['fa-solid fa-dollar-sign', money(db_val("SELECT COALESCE(SUM(amount),0) FROM invoices WHERE status='paid'")), 'Total Revenue'],
-    ['fa-solid fa-inbox', db_val("SELECT COUNT(*) FROM leads"), 'Total Leads'],
-    ['fa-solid fa-star', db_val("SELECT COUNT(*) FROM reviews"), 'Reviews'],
-    ['fa-solid fa-newspaper', db_val("SELECT COUNT(*) FROM posts"), 'Posts'],
-    ['fa-solid fa-folder-tree', db_val("SELECT COUNT(*) FROM categories"), 'Categories'],
-    ['fa-solid fa-file-invoice', $pendingInvoices, 'Pending Invoices'],
+    ['fa-solid fa-user-doctor', db_val("SELECT COUNT(*) FROM users WHERE role='member' AND status='active'"), 'Active Providers', 'members.php'],
+    ['fa-regular fa-user', db_val("SELECT COUNT(*) FROM users WHERE role='user'"), 'Patient Accounts', 'users.php'],
+    ['fa-solid fa-user-clock', $pendingMembers, 'Pending Approvals', 'members.php?status=pending'],
+    ['fa-solid fa-shield-halved', db_val("SELECT COUNT(*) FROM verification_requests WHERE status='pending'"), 'Verification Requests', 'verifications.php'],
+    ['fa-solid fa-arrows-rotate', db_val("SELECT COUNT(*) FROM users WHERE role='member' AND subscription_status='active' AND plan_id <> ?", [free_plan_id()]), 'Active Subscriptions', 'invoices.php'],
+    ['fa-solid fa-dollar-sign', money(db_val("SELECT COALESCE(SUM(amount),0) FROM invoices WHERE status='paid' AND paid_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)")), 'Revenue (30 days)', 'invoices.php?status=paid'],
+    ['fa-solid fa-inbox', db_val("SELECT COUNT(*) FROM leads WHERE created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)"), 'Enquiries (30 days)', 'leads.php'],
+    ['fa-solid fa-star', $pendingReviews, 'Reviews to Moderate', 'reviews.php'],
+    ['fa-regular fa-flag', db_val("SELECT COUNT(*) FROM listing_reports WHERE status='open'"), 'Open Listing Reports', 'listing_reports.php'],
+    ['fa-regular fa-comments', db_val("SELECT COUNT(*) FROM post_comments WHERE status='pending'"), 'Comments to Moderate', 'blog.php?tab=comments'],
+    ['fa-regular fa-envelope', db_val("SELECT COUNT(*) FROM subscribers WHERE status='active'"), 'Newsletter Subscribers', 'subscribers.php'],
+    ['fa-solid fa-file-invoice', $pendingInvoices, 'Pending Invoices', 'invoices.php?status=pending'],
 ];
 $newMembers = db_all("SELECT u.*, p.company, p.logo, pl.name AS plan_name FROM users u
                       LEFT JOIN member_profiles p ON p.user_id = u.id LEFT JOIN plans pl ON pl.id = u.plan_id
@@ -20,8 +24,8 @@ $pageTitle = 'Dashboard';
 require '../includes/dash_header.php';
 ?>
 <div class="grid grid-4 stats">
-  <?php foreach ($stats as [$icon, $val, $label]): ?>
-    <div class="card stat"><div class="stat-icon"><i class="<?= $icon ?>"></i></div><div><b><?= e($val) ?></b><span><?= e($label) ?></span></div></div>
+  <?php foreach ($stats as [$icon, $val, $label, $link]): ?>
+    <a class="card stat" href="<?= $link ?>" style="color:inherit"><div class="stat-icon"><i class="<?= $icon ?>"></i></div><div><b><?= e($val) ?></b><span><?= e($label) ?></span></div></a>
   <?php endforeach; ?>
 </div>
 

@@ -114,6 +114,7 @@ function activate_paid_plan($userId, $planId, $cycle, $periodEnd, $customerId, $
             ($periodEnd ? "Your plan is active until " . date('F j, Y', strtotime($periodEnd)) . " and renews automatically unless you cancel.\n" : '') .
             "\nManage your plan: {dashboard_url}\n\n" . setting('site_name'));
         log_activity('Payment received', $u['email'] . ' — ' . $plan['name'] . ' ' . money($amount));
+        notify($userId, 'Payment received — ' . $plan['name'] . ' plan active', money($amount) . ($periodEnd ? ' · renews ' . date('M j, Y', strtotime($periodEnd)) : ''), 'account/billing.php', 'fa-regular fa-credit-card');
     }
     return true;
 }

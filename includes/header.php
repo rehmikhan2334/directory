@@ -92,8 +92,8 @@ if ($__img !== '' && !preg_match('#^https?://#', $__img)) $__img = site_base_url
           'resources.php' => ['Learn', [
               ['resources.php', 'fa-solid fa-book-open', 'Resource library', 'Guides, articles and trusted links'],
               ['blog.php', 'fa-regular fa-newspaper', 'Blog', 'Plain-language guides'],
-              ['page.php?slug=how-it-works', 'fa-solid fa-route', 'How it works', 'For patients and providers'],
-              ['page.php?slug=faq', 'fa-regular fa-circle-question', 'FAQ', 'Common questions'],
+              ['how-it-works.php', 'fa-solid fa-route', 'How it works', 'For patients and providers'],
+              ['faq.php', 'fa-regular fa-circle-question', 'FAQ', 'Common questions'],
               ['glossary.php', 'fa-solid fa-spell-check', 'Glossary', 'Terms explained simply'],
           ]],
       ];

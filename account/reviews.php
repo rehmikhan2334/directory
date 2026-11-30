@@ -5,6 +5,8 @@ $id = (int)$me['id'];
 if (is_post()) {
     csrf_check();
     db_exec("UPDATE reviews SET reply = ? WHERE id = ? AND member_id = ?", [post('reply'), (int)post('id'), $id]);
+    $rv = db_one("SELECT user_id FROM reviews WHERE id = ? AND member_id = ?", [(int)post('id'), $id]);
+    if ($rv && $rv['user_id'] && post('reply') !== '') notify($rv['user_id'], ($myProfile['company'] ?? 'A provider') . ' replied to your review', mb_strimwidth(post('reply'), 0, 120, '…'), 'profile.php?slug=' . ($myProfile['slug'] ?? '') . '#reviews', 'fa-solid fa-reply');
     flash('success', 'Reply save ho gaya.');
     redirect('account/reviews.php');
 }

@@ -4,7 +4,7 @@
 // Har request par sirf ek chhoti query (db_version check) chalti hai.
 // =====================================================
 
-define('DB_VERSION', 7);
+define('DB_VERSION', 8);
 
 function column_exists($table, $column)
 {
@@ -45,6 +45,7 @@ function run_migrations()
     if ($version < 5) migrate_v5();
     if ($version < 6) migrate_v6();
     if ($version < 7) migrate_v7();
+    if ($version < 8) migrate_v8();
 
     mysqli_query($conn, "INSERT INTO settings (skey, svalue) VALUES ('db_version', '" . DB_VERSION . "')
                          ON DUPLICATE KEY UPDATE svalue = VALUES(svalue)");
@@ -436,4 +437,26 @@ function migrate_v7()
     }
     db_exec("UPDATE posts SET category = 'Guides' WHERE type = 'blog' AND category = ''");
     db_exec("UPDATE users SET bio = 'Articles are written by our editorial team for general information and reviewed for clarity. They are not medical advice.' WHERE role = 'admin' AND bio = ''");
+}
+
+/** v8: more starter guides (general information, original text) */
+function migrate_v8()
+{
+    require_once __DIR__ . '/functions.php';
+    $admin = (int)db_val("SELECT id FROM users WHERE role = 'admin' ORDER BY id LIMIT 1");
+    if (!$admin) return;
+    $B = BASE_URL;
+    $guides = [
+        ['Therapy and ketamine care: why integration matters', 'Therapy', 'https://picsum.photos/seed/guide-integration/1200/700',
+         "<p>Many providers who offer ketamine-based care also recommend talk therapy before, during or after treatment. Here is what that support usually looks like and why people find it helpful.</p>\n<h2>What \"integration\" means</h2>\n<p>Integration sessions are conversations with a therapist or counsellor that help you reflect on your experiences, notice changes in thinking or mood, and turn insights into everyday habits. They are a form of talk therapy, not a separate medical treatment.</p>\n<h2>Before treatment</h2>\n<ul><li>Talk through your goals and what you hope will change.</li><li>Agree on how you'll check in on mood and safety.</li><li>Plan practical support, such as a ride home and a calm space afterwards.</li></ul>\n<h2>After treatment</h2>\n<ul><li>Use sessions to make sense of the experience at your own pace.</li><li>Keep a short journal of mood, sleep and energy between visits.</li><li>Tell your care team promptly about anything that worries you.</li></ul>\n<h2>Questions to ask</h2>\n<ul><li>Do you offer integration sessions, or work with therapists who do?</li><li>How do you coordinate with my existing therapist or doctor?</li><li>What happens if I feel worse after a session?</li></ul>\n<p>You can filter our <a href=\"$B/search.php\">directory</a> for therapists as well as clinics.</p>"],
+        ['What to know about ketamine retreats', 'Retreats', 'https://picsum.photos/seed/guide-retreats/1200/700',
+         "<p>Some organisations offer multi-day retreats that combine wellness activities with ketamine-based sessions. Because retreats vary widely, it pays to ask careful questions before booking.</p>\n<h2>Medical oversight</h2>\n<p>Ask who prescribes and supervises any medicine, what their licence is, whether a clinician is on site during sessions, and how emergencies are handled. Ketamine should only be given with appropriate screening and monitoring.</p>\n<h2>Screening</h2>\n<p>A responsible retreat will review your medical and mental-health history first and will explain if it is not a good fit for you.</p>\n<h2>Location and legality</h2>\n<p>Rules for prescribing and administering medicines differ between states and countries. Ask how the retreat complies with local law.</p>\n<h2>Aftercare</h2>\n<p>Find out what support continues once you return home, and whether the retreat coordinates with your own clinicians.</p>\n<h2>Costs</h2>\n<p>Request a written breakdown of what is included, cancellation terms and any extra fees. Retreats are rarely covered by insurance.</p>"],
+        ['Preparing for your first ketamine appointment: a practical checklist', 'Guides', 'https://picsum.photos/seed/guide-checklist/1200/700',
+         "<p>Feeling prepared can make a first appointment less stressful. Use this checklist alongside the specific instructions your provider gives you — theirs always come first.</p>\n<h2>A week before</h2>\n<ul><li>Confirm the time, address and how long you should expect to stay.</li><li>Ask whether you need to stop eating or drinking for a period beforehand.</li><li>Share a full list of your medicines and supplements with the clinic.</li><li>Check costs and what your insurance may cover.</li></ul>\n<h2>The day of</h2>\n<ul><li>Arrange a trusted person to drive you home; many clinics require this.</li><li>Wear comfortable clothes and bring anything that helps you relax, such as headphones.</li><li>Leave time afterwards to rest rather than going back to work.</li></ul>\n<h2>Afterwards</h2>\n<ul><li>Follow the clinic's guidance about driving and alcohol.</li><li>Note how you feel over the next few days and share it at your follow-up.</li><li>Contact the clinic, or emergency services if needed, if anything feels wrong.</li></ul>\n<p>Have more questions? Read our <a href=\"$B/faq.php\">FAQ</a> or browse <a href=\"$B/treatments.php\">condition information</a>.</p>"],
+    ];
+    foreach ($guides as [$t, $cat, $img, $html]) {
+        if (db_val("SELECT COUNT(*) FROM posts WHERE title = ?", [$t])) continue;
+        $pid = db_exec("INSERT INTO posts (user_id, type, title, content, image, status, category) VALUES (?, 'blog', ?, ?, ?, 'published', ?)", [$admin, $t, $html, $img, $cat]);
+        db_exec("UPDATE posts SET slug = ? WHERE id = ?", [unique_slug('posts', $t, $pid), $pid]);
+    }
 }

@@ -1,7 +1,7 @@
 <?php
 // Homepage: saara content admin > Homepage Builder se aata hai
 require 'includes/init.php';
-require 'includes/search_query.php';
+require_once 'includes/search_query.php';
 
 $hp = homepage_config();
 $hero = $hp['hero'];
@@ -55,7 +55,7 @@ if ($hero['enabled']):
       <?php if ($hero['subtitle'] !== ''): ?><p class="hs-sub reveal"><?= e($hero['subtitle']) ?></p><?php endif; ?>
       <?php if ($hero['show_search']): ?>
       <form class="hs-search reveal" action="<?= url('search.php') ?>" method="get" role="search">
-        <div class="hs-field"><i class="fa-solid fa-magnifying-glass"></i><input type="text" name="q" placeholder="Try “PTSD clinic in Austin with telehealth”" autocomplete="off" data-suggest="q" aria-label="What are you looking for?"></div>
+        <div class="hs-field"><i class="fa-solid fa-magnifying-glass"></i><input type="text" name="q" placeholder="Try “PTSD care in Austin with telehealth”" autocomplete="off" data-suggest="q" aria-label="What are you looking for?"></div>
         <div class="hs-field hs-loc"><i class="fa-solid fa-location-dot"></i><input type="text" name="loc" placeholder="City, state or ZIP" autocomplete="off" data-suggest="loc" aria-label="Location"></div>
         <button class="btn btn-lg" type="submit"><span>Search</span> <i class="fa-solid fa-arrow-right"></i></button>
       </form>
@@ -260,7 +260,7 @@ foreach ($S as $key => $s):
                 ['Is ketamine FDA-approved for depression?', 'Esketamine nasal spray (Spravato) is FDA-approved for certain adults with depression, given in certified settings. Other uses of ketamine for mental health are off-label. See our condition pages for details.'],
                 ['Does it cost anything to search?', 'No. Searching, saving providers and sending enquiries are free for patients.'],
             ];
-            sec_head($s, 'page.php?slug=faq', 'All FAQs'); ?>
+            sec_head($s, 'faq.php', 'All FAQs'); ?>
             <div class="home-faq narrow-wide"><?php foreach ($faqs as $i => [$fq, $fa]): ?><details <?= $i === 0 ? 'open' : '' ?>><summary><?= e($fq) ?></summary><p><?= e($fa) ?></p></details><?php endforeach; ?></div>
             <?php break;
 

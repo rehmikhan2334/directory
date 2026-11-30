@@ -7,6 +7,10 @@ if (is_post()) {
     $action = post('action');
     if (in_array($action, ['approved', 'rejected', 'pending'], true)) {
         db_exec("UPDATE reviews SET status = ? WHERE id = ?", [$action, $rid]);
+        $rv = db_one("SELECT r.*, p.company, p.slug FROM reviews r JOIN member_profiles p ON p.user_id = r.member_id WHERE r.id = ?", [$rid]);
+        if ($rv && $rv['user_id'] && $action !== 'pending') notify($rv['user_id'], $action === 'approved' ? 'Your review of ' . $rv['company'] . ' is live' : 'Your review of ' . $rv['company'] . ' was not published',
+            $action === 'approved' ? 'Thanks for sharing your experience.' : 'Reviews must follow our guidelines (no private health details, spam or abuse).', $action === 'approved' ? 'profile.php?slug=' . $rv['slug'] . '#reviews' : 'user/reviews.php', 'fa-regular fa-star');
+        if ($rv && $action === 'approved') notify($rv['member_id'], 'A review is now live on your profile', $rv['rating'] . ' stars from ' . $rv['name'], 'account/reviews.php', 'fa-regular fa-star');
         flash('success', 'Review ' . $action . '.');
     } elseif ($action === 'delete') {
         db_exec("DELETE FROM reviews WHERE id = ?", [$rid]);

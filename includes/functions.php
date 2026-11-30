@@ -33,10 +33,12 @@ function pretty_path($path)
     $hash = '';
     if (($h = strpos($path, '#')) !== false) { $hash = substr($path, $h); $path = substr($path, 0, $h); }
     static $map = ['profile.php' => 'provider/', 'post.php' => 'blog/', 'page.php' => 'page/'];
-    static $plain = ['blog.php' => 'blog', 'locations.php' => 'locations', 'categories.php' => 'provider-types', 'join.php' => 'list-your-practice', 'search.php' => 'find-a-provider'];
+    static $plain = ['blog.php' => 'blog', 'locations.php' => 'locations', 'categories.php' => 'provider-types', 'join.php' => 'list-your-practice', 'search.php' => 'find-a-provider',
+                     'about.php' => 'about', 'faq.php' => 'faq', 'how-it-works.php' => 'how-it-works', 'contact.php' => 'contact', 'treatments.php' => 'treatments', 'resources.php' => 'resources', 'glossary.php' => 'glossary'];
     if (preg_match('#^(profile\.php|post\.php|page\.php)\?slug=([^&]+)$#', $path, $m)) return $map[$m[1]] . $m[2] . $hash;
     if (isset($plain[$path])) return $plain[$path] . $hash;
     if (preg_match('#^search\.php\?treatment=([a-z0-9-]+)$#', $path, $m)) return 'treatment/' . $m[1] . $hash;
+    if (preg_match('#^treatment\.php\?slug=([a-z0-9-]+)$#', $path, $m)) return 'treatments/' . $m[1] . $hash;
     return $path . $hash;
 }
 
@@ -305,7 +307,7 @@ function menu_defaults()
             ['label' => 'Find Providers', 'url' => 'search.php'],
             ['label' => 'Treatments', 'url' => 'treatments.php'],
             ['label' => 'Resources', 'url' => 'resources.php'],
-            ['label' => 'About', 'url' => 'page.php?slug=about-us'],
+            ['label' => 'About', 'url' => 'about.php'],
             ['label' => 'Contact', 'url' => 'contact.php'],
         ],
         'footer_explore' => [
@@ -313,14 +315,14 @@ function menu_defaults()
             ['label' => 'Browse Locations', 'url' => 'locations.php'],
             ['label' => 'Provider Types', 'url' => 'categories.php'],
             ['label' => 'Blog', 'url' => 'blog.php'],
-            ['label' => 'FAQ', 'url' => 'page.php?slug=faq'],
+            ['label' => 'FAQ', 'url' => 'faq.php'],
             ['label' => 'Resources', 'url' => 'page.php?slug=resources'],
         ],
         'footer_business' => [
             ['label' => 'List Your Practice', 'url' => 'join.php'],
             ['label' => 'Plans & Pricing', 'url' => 'plans.php'],
             ['label' => 'Provider Login', 'url' => 'login.php'],
-            ['label' => 'How It Works', 'url' => 'page.php?slug=how-it-works'],
+            ['label' => 'How It Works', 'url' => 'how-it-works.php'],
             ['label' => 'Contact Us', 'url' => 'contact.php'],
         ],
     ];
@@ -431,4 +433,25 @@ function time_ago($datetime)
     if ($diff < 86400) return floor($diff / 3600) . ' hours ago';
     if ($diff < 604800) return floor($diff / 86400) . ' days ago';
     return date('M d, Y', strtotime($datetime));
+}
+
+/* ---------- Notifications (bell in header) ---------- */
+function notify($userId, $title, $body = '', $link = '', $icon = 'fa-regular fa-bell')
+{
+    if (!$userId) return;
+    try {
+        db_exec("INSERT INTO notifications (user_id, icon, title, body, link) VALUES (?, ?, ?, ?, ?)",
+            [(int)$userId, $icon, mb_substr($title, 0, 200), mb_substr($body, 0, 500), $link]);
+    } catch (Throwable $e) {
+    }
+}
+
+/** Daily provider stats (views / enquiries / clicks) */
+function bump_stat($memberId, $field = 'views')
+{
+    if (!in_array($field, ['views', 'enquiries', 'clicks'], true) || !$memberId) return;
+    try {
+        db_exec("INSERT INTO profile_stats (member_id, day, $field) VALUES (?, CURDATE(), 1) ON DUPLICATE KEY UPDATE $field = $field + 1", [(int)$memberId]);
+    } catch (Throwable $e) {
+    }
 }
