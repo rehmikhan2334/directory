@@ -365,3 +365,7 @@ a.card.stat { color: inherit; }
 .state-link:hover { background: var(--primary-soft); color: var(--primary); }
 .state-link.off { color: #94a3b8; }
 @media (max-width: 520px) { .loc-search { flex-direction: column; } }
+@media (max-width: 992px) {
+  .split-view[data-view="split"] .result-map { display: none; }
+  .results-head { flex-wrap: wrap; gap: 10px; }
+}

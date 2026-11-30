@@ -45,6 +45,22 @@ Brilliant Directories jaisa directory / membership platform, plain PHP aur MySQL
 
 Demo staff login: `editor@example.com` / `editor123`
 
+## Healthcare directory (v6) — naye features
+
+- **Patients / users:** free account (`register.php?type=user`), saved providers, My Enquiries, My Reviews (edit/delete), account delete
+- **Auth:** forgot / reset password (1 ghanta link), email verification (Admin > Settings > Members & Features)
+- **Providers:** `join.php` landing, Services & Treatments (conditions, services, credentials, telehealth, insurance, accepting new patients), state + ZIP
+- **Verification:** sirf admin "Verified provider" tick kare to badge dikhta hai (Admin > Members > Edit)
+- **Stripe (test mode):** Admin > Settings > Payments mein `sk_test_...`, `pk_test_...`, `whsec_...` daalein. Webhook URL: `/stripe-webhook.php`
+  (events: checkout.session.completed, invoice.paid, invoice.payment_failed, customer.subscription.updated, customer.subscription.deleted).
+  Test card: 4242 4242 4242 4242. Keys na hon to manual invoices chalti hain.
+- **Search:** keyword, City/State/ZIP, near me (distance), condition, provider type, telehealth, insurance, rating, verified; autocomplete; mobile filter drawer
+- **Pages:** About, How It Works, FAQ, Resources, Privacy, Terms, Medical Disclaimer (Admin > Pages), Blog + comments (Admin > Blog), Locations, Provider Types
+- **SEO:** canonical, Open Graph, JSON-LD (MedicalBusiness, BlogPosting, Breadcrumb), sitemap.php, robots.txt,
+  SEO-friendly URLs (`/provider/name`, `/blog/title`, `/providers/texas`) — Admin > Settings > SEO. Apache: `.htaccess`, php -S: `router.php`.
+  Nginx: `try_files $uri $uri/ /router.php?$query_string;`
+- **Demo data:** saari listings fictional hain aur site par "Demo" label hai. Admin > System > **Demo Data** se ek click mein delete.
+
 ## Live preview (GitHub Codespaces, bina hosting ke)
 
 1. Repo page par green **Code** button → **Codespaces** tab → **Create codespace on main**
