@@ -19,12 +19,28 @@ if (setting('maintenance_mode') === '1' && !is_admin() && !in_array($currentPage
 <title><?= e(($pageTitle ?? '') ? $pageTitle . ' | ' . setting('site_name') : (setting('meta_title') ?: setting('site_name') . ' - ' . setting('site_tagline'))) ?></title>
 <meta name="description" content="<?= e($metaDesc ?? setting('site_tagline')) ?>">
 <?php if (!empty($noindex)): ?><meta name="robots" content="noindex, nofollow"><?php endif; ?>
+<?php
+$__title = ($pageTitle ?? '') ? $pageTitle . ' | ' . setting('site_name') : (setting('meta_title') ?: setting('site_name') . ' - ' . setting('site_tagline'));
+$__canon = $canonical ?? (site_base_url() . strtok($_SERVER['REQUEST_URI'] ?? '/', '?'));
+$__img = $ogImage ?? (setting('site_logo') ? img_url(setting('site_logo')) : '');
+if ($__img !== '' && !preg_match('#^https?://#', $__img)) $__img = site_base_url() . $__img;
+?>
+<link rel="canonical" href="<?= e($__canon) ?>">
+<meta property="og:site_name" content="<?= e(setting('site_name')) ?>">
+<meta property="og:title" content="<?= e($__title) ?>">
+<meta property="og:description" content="<?= e($metaDesc ?? setting('site_tagline')) ?>">
+<meta property="og:type" content="<?= e($ogType ?? 'website') ?>">
+<meta property="og:url" content="<?= e($__canon) ?>">
+<?php if ($__img): ?><meta property="og:image" content="<?= e($__img) ?>"><?php endif; ?>
+<meta name="twitter:card" content="<?= $__img ? 'summary_large_image' : 'summary' ?>">
+<?php foreach ((array)($jsonLd ?? []) as $__ld): ?><script type="application/ld+json"><?= json_encode($__ld, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?></script>
+<?php endforeach; ?>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-<link rel="stylesheet" href="<?= url('assets/css/style.css') ?>?v=4">
-<link rel="stylesheet" href="<?= url('assets/css/theme.css') ?>?v=4">
+<link rel="stylesheet" href="<?= url('assets/css/style.css') ?>?v=5">
+<link rel="stylesheet" href="<?= url('assets/css/theme.css') ?>?v=5">
 <style>:root{--primary:<?= e(setting('primary_color', '#0e5c63')) ?>;--accent:<?= e(setting('accent_color', '#f97316')) ?>;--dark:<?= e(setting('dark_color', '#1f2d41')) ?>;}</style>
 <?php if (setting('favicon')): ?><link rel="icon" href="<?= img_url(setting('favicon')) ?>"><?php endif; ?>
 <?php if (preg_match('/^G-[A-Z0-9]+$/', setting('google_analytics'))): ?>
@@ -35,6 +51,9 @@ if (setting('maintenance_mode') === '1' && !is_admin() && !in_array($currentPage
 <body>
 <?php if (!empty($_SESSION['impersonator_id'])): ?>
 <div class="impersonate-bar"><i class="fa-solid fa-user-secret"></i> Aap member ke taur par logged in hain. <a href="<?= url('admin/stop_impersonate.php') ?>">Admin par wapas jayein</a></div>
+<?php endif; ?>
+<?php if (setting('demo_mode') === '1'): ?>
+<div class="demo-bar"><i class="fa-solid fa-flask"></i> Demo site — provider listings, reviews and people shown here are fictional samples, not real healthcare providers.</div>
 <?php endif; ?>
 <div class="topbar">
   <div class="container">

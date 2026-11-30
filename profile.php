@@ -2,9 +2,9 @@
 require 'includes/init.php';
 
 $slug = get('slug');
-$m = db_one("SELECT p.*, u.id AS uid, u.name AS owner, u.email, u.status, u.plan_id, u.created_at AS joined, c.name AS city_name
+$m = db_one("SELECT p.*, u.id AS uid, u.name AS owner, u.email, u.status, u.plan_id, u.is_demo, u.created_at AS joined, c.name AS city_name, s.name AS state_name
              FROM member_profiles p JOIN users u ON u.id = p.user_id
-             LEFT JOIN cities c ON c.id = p.city_id
+             LEFT JOIN cities c ON c.id = p.city_id LEFT JOIN states s ON s.code = p.state_code
              WHERE p.slug = ? AND u.role = 'member'", [$slug]);
 
 if (!$m || ($m['status'] !== 'active' && !is_admin() && (current_user()['id'] ?? 0) != $m['uid'])) {
@@ -63,7 +63,29 @@ if ($cats) {
 }
 
 $pageTitle = $m['company'] . ($m['city_name'] ? ' - ' . $m['city_name'] : '');
+$treat = db_all("SELECT t.* FROM treatments t JOIN member_treatments mt ON mt.treatment_id = t.id WHERE mt.user_id = ? ORDER BY t.sort_order, t.name", [(int)$m['uid']]);
+$lines = fn($t) => array_values(array_filter(array_map('trim', preg_split('/\r?\n/', (string)$t))));
+$services = $lines($m['services'] ?? '');
+$credentials = $lines($m['credentials'] ?? '');
+$place = trim(($m['city_name'] ?? '') . (($m['state_code'] ?? '') ? ', ' . $m['state_code'] : ''), ', ');
 $metaDesc = $m['tagline'] ?: mb_strimwidth(strip_tags((string)$m['about']), 0, 150);
+$pageTitle = $m['company'] . ($place ? ' — ' . $place : '');
+$ogType = 'profile';
+if ($m['logo'] || $m['cover']) $ogImage = img_url($m['cover'] ?: $m['logo']);
+$canonical = site_base_url() . url('profile.php?slug=' . urlencode($m['slug']));
+$ld = ['@context' => 'https://schema.org', '@type' => 'MedicalBusiness', 'name' => $m['company'], 'url' => $canonical,
+       'description' => $metaDesc, 'address' => array_filter(['@type' => 'PostalAddress', 'streetAddress' => $m['address'], 'addressLocality' => $m['city_name'],
+       'addressRegion' => $m['state_code'] ?? '', 'postalCode' => $m['zip'] ?? '', 'addressCountry' => 'US'])];
+if ($m['logo']) $ld['image'] = preg_match('#^https?://#', $m['logo']) ? $m['logo'] : site_base_url() . img_url($m['logo']);
+if ($m['lat'] !== null) $ld['geo'] = ['@type' => 'GeoCoordinates', 'latitude' => (float)$m['lat'], 'longitude' => (float)$m['lng']];
+if ($treat) $ld['medicalSpecialty'] = array_column($treat, 'name');
+// Ratings structured data sirf real (non-demo) reviews par
+$realReviews = array_filter($reviews, fn($r) => empty($r['is_demo']));
+if (count($realReviews) >= 1) $ld['aggregateRating'] = ['@type' => 'AggregateRating', 'ratingValue' => round(array_sum(array_column($realReviews, 'rating')) / count($realReviews), 1), 'reviewCount' => count($realReviews)];
+$jsonLd = [$ld, ['@context' => 'https://schema.org', '@type' => 'BreadcrumbList', 'itemListElement' => [
+    ['@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => site_base_url() . url('')],
+    ['@type' => 'ListItem', 'position' => 2, 'name' => 'Find a Provider', 'item' => site_base_url() . url('search.php')],
+    ['@type' => 'ListItem', 'position' => 3, 'name' => $m['company']]]]];
 require 'includes/header.php';
 $showContact = $plan && $plan['show_contact'];
 $chatOn = setting('enable_chat', '1') === '1';
@@ -78,18 +100,31 @@ $verified = !empty($m['verified']);
     <img class="profile-logo" src="<?= img_url($m['logo']) ?>" alt="<?= e($m['company']) ?>">
     <div class="profile-title">
       <h1><?= e($m['company']) ?>
-        <?php if ($verified): ?><i class="fa-solid fa-circle-check" title="Verified"></i><?php endif; ?>
+        <?php if ($verified): ?><i class="fa-solid fa-circle-check" title="Verified by <?= e(setting('site_name')) ?>: licence details reviewed"></i><?php endif; ?>
+        <?php if (!empty($m['is_demo'])): ?><span class="badge badge-demo">Demo listing</span><?php endif; ?>
         <?php if ($plan && $plan['featured']): ?><span class="badge badge-featured"><i class="fa-solid fa-crown"></i> Featured</span><?php endif; ?>
       </h1>
       <?php if ($m['tagline']): ?><p class="muted" style="margin-bottom:8px"><?= e($m['tagline']) ?></p><?php endif; ?>
       <div class="meta">
         <?php if ($reviews): ?><span class="rating"><?= stars($avg) ?> <?= number_format($avg, 1) ?> <span class="muted">(<?= count($reviews) ?> reviews)</span></span><?php endif; ?>
-        <?php if ($m['city_name']): ?><span><i class="fa-solid fa-location-dot"></i> <?= e($m['city_name']) ?></span><?php endif; ?>
+        <?php if ($place): ?><span><i class="fa-solid fa-location-dot"></i> <?= e($place) ?></span><?php endif; ?>
+        <?php if (!empty($m['telehealth'])): ?><span><i class="fa-solid fa-video"></i> Telehealth</span><?php endif; ?>
+        <?php if (!empty($m['accepting_new'])): ?><span style="color:#059669"><i class="fa-solid fa-user-plus"></i> Accepting new patients</span><?php endif; ?>
         <span><i class="fa-regular fa-eye"></i> <?= number_format((int)$m['views']) ?> views</span>
       </div>
       <div class="tags"><?php foreach ($cats as $c): ?><a class="tag" href="<?= url('search.php?category=' . $c['id']) ?>"><i class="<?= e($c['icon']) ?>"></i> <?= e($c['name']) ?></a><?php endforeach; ?></div>
     </div>
     <div class="profile-actions">
+      <div class="share-wrap">
+        <button class="fav-btn" type="button" onclick="shareListing(this)" title="Share" aria-label="Share"><i class="fa-solid fa-share-nodes"></i></button>
+        <div class="share-menu" hidden>
+          <a target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u=<?= urlencode($canonical) ?>"><i class="fa-brands fa-facebook-f"></i> Facebook</a>
+          <a target="_blank" rel="noopener" href="https://twitter.com/intent/tweet?url=<?= urlencode($canonical) ?>&text=<?= urlencode($m['company']) ?>"><i class="fa-brands fa-x-twitter"></i> X</a>
+          <a target="_blank" rel="noopener" href="https://www.linkedin.com/sharing/share-offsite/?url=<?= urlencode($canonical) ?>"><i class="fa-brands fa-linkedin-in"></i> LinkedIn</a>
+          <a href="mailto:?subject=<?= rawurlencode($m['company']) ?>&body=<?= rawurlencode($canonical) ?>"><i class="fa-regular fa-envelope"></i> Email</a>
+          <button type="button" data-copy="<?= e($canonical) ?>"><i class="fa-regular fa-copy"></i> Copy link</button>
+        </div>
+      </div>
       <button class="fav-btn" type="button" data-fav="<?= e($m['slug']) ?>" title="Save to favourites" aria-label="Save"><i class="fa-regular fa-heart"></i></button>
       <a class="btn" href="<?= e($m['booking_url'] ?: '#contact') ?>" <?= $m['booking_url'] ? 'target="_blank" rel="nofollow noopener"' : '' ?>><i class="fa-regular fa-calendar-check"></i> Book a Consultation</a>
       <?php if ($chatOn): ?><button class="btn btn-light" type="button" onclick="openChat()"><i class="fa-regular fa-comments"></i> Chat Now</button><?php endif; ?>
@@ -99,6 +134,7 @@ $verified = !empty($m['verified']);
   </div>
   <nav class="profile-nav">
     <a href="#about">About</a>
+    <?php if ($treat || $services || $credentials): ?><a href="#services">Services</a><?php endif; ?>
     <?php if ($photos): ?><a href="#photos">Photos (<?= count($photos) ?>)</a><?php endif; ?>
     <a href="#reviews">Reviews (<?= count($reviews) ?>)</a>
     <a href="#location">Location</a>
@@ -115,9 +151,28 @@ $verified = !empty($m['verified']);
       <p style="font-size:16px;color:var(--ink)"><?= nl2br(e($m['about'] ?: 'No description yet.')) ?></p>
       <div class="meta" style="margin-top:16px">
         <span><i class="fa-regular fa-calendar"></i> Member since <?= date('M Y', strtotime($m['joined'])) ?></span>
-        <?php if ($plan): ?><span><i class="fa-solid fa-award"></i> <?= e($plan['name']) ?> Member</span><?php endif; ?>
       </div>
     </div>
+
+    <?php if ($treat || $services || $credentials): ?>
+    <div class="card" id="services">
+      <h2 class="card-title"><i class="fa-solid fa-notes-medical"></i> Services &amp; treatments</h2>
+      <?php if ($treat): ?>
+        <h3 class="sub-title">Conditions treated</h3>
+        <div class="tags"><?php foreach ($treat as $t): ?><a class="tag" href="<?= url('search.php?treatment=' . urlencode($t['slug'])) ?>"><?= e($t['name']) ?></a><?php endforeach; ?></div>
+      <?php endif; ?>
+      <div class="grid grid-2" style="margin-top:14px">
+        <?php if ($services): ?><div><h3 class="sub-title">Services offered</h3><ul class="check-list"><?php foreach ($services as $sv): ?><li><i class="fa-solid fa-check"></i> <?= e($sv) ?></li><?php endforeach; ?></ul></div><?php endif; ?>
+        <?php if ($credentials): ?><div><h3 class="sub-title">Credentials <span class="muted small" style="font-weight:400">(as provided by the practice)</span></h3><ul class="check-list"><?php foreach ($credentials as $cr): ?><li><i class="fa-solid fa-user-doctor"></i> <?= e($cr) ?></li><?php endforeach; ?></ul></div><?php endif; ?>
+      </div>
+      <div class="avail">
+        <span class="<?= !empty($m['accepting_new']) ? 'on' : '' ?>"><i class="fa-solid fa-<?= !empty($m['accepting_new']) ? 'check' : 'xmark' ?>"></i> Accepting new patients</span>
+        <span class="<?= !empty($m['telehealth']) ? 'on' : '' ?>"><i class="fa-solid fa-<?= !empty($m['telehealth']) ? 'check' : 'xmark' ?>"></i> Telehealth</span>
+        <span class="<?= !empty($m['accepts_insurance']) ? 'on' : '' ?>"><i class="fa-solid fa-<?= !empty($m['accepts_insurance']) ? 'check' : 'xmark' ?>"></i> Insurance accepted</span>
+      </div>
+      <p class="small muted" style="margin-top:12px"><?= $verified ? '<i class="fa-solid fa-circle-check" style="color:var(--primary)"></i> ' . e(setting('site_name')) . ' has reviewed this provider\'s licence details.' : 'This listing has not been verified by ' . e(setting('site_name')) . '. Please confirm credentials directly with the provider.' ?></p>
+    </div>
+    <?php endif; ?>
 
     <?php if ($photos): ?>
     <div class="card" id="photos">
@@ -140,7 +195,7 @@ $verified = !empty($m['verified']);
           </div>
         </div>
       <?php else: ?>
-        <p class="muted">No reviews yet. Be the first to review this business!</p>
+        <p class="muted">No reviews yet. Be the first to share your experience.</p>
       <?php endif; ?>
       <?php if ($reviews): ?>
       <h3 style="margin-top:22px">What customers are saying</h3>
@@ -149,7 +204,7 @@ $verified = !empty($m['verified']);
         <div class="slider-track review-track">
         <?php foreach ($reviews as $r): ?>
           <div class="quote-card">
-            <div class="quote-who"><div class="avatar"><?= e(mb_strtoupper(mb_substr($r['name'], 0, 1))) ?></div><div><b style="color:var(--ink)"><?= e($r['name']) ?></b><br><span class="badge" style="padding:2px 8px;font-size:11px;background:var(--primary-soft);color:var(--primary)"><i class="fa-solid fa-check"></i> Verified Review</span></div></div>
+            <div class="quote-who"><div class="avatar"><?= e(mb_strtoupper(mb_substr($r['name'], 0, 1))) ?></div><div><b style="color:var(--ink)"><?= e($r['name']) ?></b><br><?php if (!empty($r['is_demo'])): ?><span class="badge badge-demo">Demo review</span><?php else: ?><span class="muted small">Patient review</span><?php endif; ?></div></div>
             <div style="margin-top:12px"><?= stars($r['rating']) ?> <span class="muted small"><?= date('M d, Y', strtotime($r['created_at'])) ?></span></div>
             <p class="clamp4"><?= nl2br(e($r['comment'])) ?></p>
             <?php if ($r['reply']): ?><div class="reply"><b><i class="fa-solid fa-reply"></i> Owner</b><br><?= nl2br(e($r['reply'])) ?></div><?php endif; ?>
@@ -160,6 +215,7 @@ $verified = !empty($m['verified']);
       </div>
       <?php endif; ?>
 
+      <p class="small muted" style="margin-top:14px">Reviews describe individual experiences and are moderated before they appear. They are not medical advice and results vary from person to person.</p>
       <h3 style="margin-top:24px">Write a review</h3>
       <form method="post" class="form">
         <?= csrf_field() ?>
@@ -169,11 +225,11 @@ $verified = !empty($m['verified']);
           <?php for ($i = 5; $i >= 1; $i--): ?><input type="radio" id="star<?= $i ?>" name="rating" value="<?= $i ?>" <?= $i === 5 ? 'checked' : '' ?>><label for="star<?= $i ?>"><i class="fa-solid fa-star"></i></label><?php endfor; ?>
         </div>
         <div class="form-row">
-          <div><label>Name</label><input type="text" name="name" required></div>
-          <div><label>Email</label><input type="email" name="email" required></div>
+          <div><label>Name <span class="muted small">(first name or initials is fine)</span></label><input type="text" name="name" value="<?= e(current_user()['name'] ?? '') ?>" required></div>
+          <div><label>Email <span class="muted small">(never shown)</span></label><input type="email" name="email" value="<?= e(current_user()['email'] ?? '') ?>" required></div>
         </div>
         <label>Your experience</label>
-        <textarea name="comment" rows="4" required placeholder="Tell others about your experience..."></textarea>
+        <textarea name="comment" rows="4" required placeholder="Tell others about your experience. Please don't include private medical details."></textarea>
         <button class="btn" type="submit"><i class="fa-solid fa-paper-plane"></i> Submit Review</button>
       </form>
     </div>
@@ -207,10 +263,11 @@ $verified = !empty($m['verified']);
         <ul class="contact-list">
           <?php if ($showContact && $m['phone']): ?><li><span class="ci"><i class="fa-solid fa-phone"></i></span><div><small>Phone</small><a href="tel:<?= e(preg_replace('/[^0-9+]/', '', $m['phone'])) ?>"><?= e($m['phone']) ?></a></div></li><?php endif; ?>
           <?php if ($showContact && $m['website']): ?><li><span class="ci"><i class="fa-solid fa-globe"></i></span><div><small>Website</small><a href="<?= e($m['website']) ?>" target="_blank" rel="nofollow noopener"><?= e(preg_replace('#^https?://#', '', $m['website'])) ?></a></div></li><?php endif; ?>
-          <?php if ($m['address'] || $m['city_name']): ?><li><span class="ci"><i class="fa-solid fa-map-pin"></i></span><div><small>Address</small><?= e(trim($m['address'] . ($m['city_name'] ? ', ' . $m['city_name'] : ''), ', ')) ?></div></li><?php endif; ?>
+          <?php if ($showContact && !empty($m['public_email'])): ?><li><span class="ci"><i class="fa-regular fa-envelope"></i></span><div><small>Email</small><a href="mailto:<?= e($m['public_email']) ?>"><?= e($m['public_email']) ?></a></div></li><?php endif; ?>
+          <?php if ($m['address'] || $place): ?><li><span class="ci"><i class="fa-solid fa-map-pin"></i></span><div><small>Address</small><?= e(trim($m['address'] . ($place ? ', ' . $place : '') . (!empty($m['zip']) ? ' ' . $m['zip'] : ''), ', ')) ?></div></li><?php endif; ?>
           <?php if ($m['hours']): ?><li><span class="ci"><i class="fa-regular fa-clock"></i></span><div><small>Opening Hours</small><div class="hours"><?= e($m['hours']) ?></div></div></li><?php endif; ?>
         </ul>
-        <?php if (!$showContact): ?><div class="locked"><i class="fa-solid fa-lock"></i> Phone & website are available on paid plans. Send a message below to contact this business.</div><?php endif; ?>
+        <?php if (!$showContact): ?><div class="locked"><i class="fa-solid fa-lock"></i> Send a message below to contact this provider.</div><?php endif; ?>
         <div class="social">
           <?php foreach (['facebook' => 'fa-facebook-f', 'instagram' => 'fa-instagram', 'linkedin' => 'fa-linkedin-in'] as $k => $icon): ?>
             <?php if ($m[$k]): ?><a href="<?= e($m[$k]) ?>" target="_blank" rel="nofollow noopener"><i class="fa-brands <?= $icon ?>"></i></a><?php endif; ?>
@@ -224,11 +281,12 @@ $verified = !empty($m['verified']);
         <form method="post" class="form">
           <?= csrf_field() ?>
           <input type="hidden" name="action" value="contact">
-          <input type="text" name="name" placeholder="Your name" required style="margin-bottom:10px">
-          <input type="email" name="email" placeholder="Your email" required style="margin-bottom:10px">
+          <input type="text" name="name" placeholder="Your name" value="<?= e(current_user()['name'] ?? '') ?>" required style="margin-bottom:10px">
+          <input type="email" name="email" placeholder="Your email" value="<?= e(current_user()['email'] ?? '') ?>" required style="margin-bottom:10px">
           <input type="text" name="phone" placeholder="Phone (optional)" style="margin-bottom:10px">
-          <textarea name="message" rows="4" placeholder="How can they help you?" required></textarea>
+          <textarea name="message" rows="4" placeholder="Ask about availability, costs or insurance. Please avoid sharing detailed medical history here." required></textarea>
           <button class="btn btn-block" type="submit"><i class="fa-solid fa-paper-plane"></i> Send Message</button>
+          <p class="small muted" style="margin-top:8px">Your message goes only to this provider. In a crisis, call or text 988 or dial 911.</p>
         </form>
       </div>
       <?= show_ad('profile_sidebar') ?>
@@ -239,7 +297,7 @@ $verified = !empty($m['verified']);
 <?php if ($similar): ?>
 <section class="section section-white">
   <div class="container">
-    <div class="section-head"><div><h2>Similar businesses</h2><p>Other options you may like</p></div></div>
+    <div class="section-head"><div><h2>Related providers</h2><p>Other providers offering similar care</p></div></div>
     <div class="grid grid-3"><?php foreach ($similar as $m) include 'includes/member_card.php'; ?></div>
   </div>
 </section>
@@ -290,6 +348,16 @@ $verified = !empty($m['verified']);
 document.querySelectorAll('[data-slider]').forEach(function(sl){ var tr = sl.querySelector('.slider-track');
   sl.querySelector('.prev').onclick = function(){ tr.scrollBy({left: -tr.clientWidth * 0.9, behavior: 'smooth'}); };
   sl.querySelector('.next').onclick = function(){ tr.scrollBy({left: tr.clientWidth * 0.9, behavior: 'smooth'}); }; });
+function shareListing(btn){
+  var url = <?= json_encode($canonical) ?>, title = <?= json_encode($L['company']) ?>;
+  if (navigator.share && window.matchMedia('(max-width: 760px)').matches) { navigator.share({title: title, url: url}).catch(function(){}); return; }
+  var m = btn.parentNode.querySelector('.share-menu'); m.hidden = !m.hidden;
+}
+document.addEventListener('click', function(e){
+  var c = e.target.closest('[data-copy]');
+  if (c) { navigator.clipboard && navigator.clipboard.writeText(c.dataset.copy); c.innerHTML = '<i class="fa-solid fa-check"></i> Copied'; return; }
+  if (!e.target.closest('.share-wrap')) document.querySelectorAll('.share-menu').forEach(function(m){ m.hidden = true; });
+});
 document.querySelectorAll('[data-fav]').forEach(function(b){
   var key = 'bd_favs', slug = b.dataset.fav, server = <?= is_logged_in() ? 'true' : 'false' ?>, on = <?= (is_logged_in() && db_val("SELECT COUNT(*) FROM favorites WHERE user_id = ? AND member_id = ?", [(int)current_user()['id'], (int)$L['uid']])) ? 'true' : 'false' ?>;
   var get = function(){ try { return JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { return []; } };

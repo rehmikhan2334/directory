@@ -753,3 +753,6 @@ details.acc > .acc-body { padding: 0 20px 20px; border-top: 1px solid var(--bord
 .clamp4 { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; margin: 10px 0 0; color: var(--ink); }
 @media (max-width: 640px) { .review-track { grid-auto-columns: 90%; } }
 .layout-sidebar > *, .results-layout > *, .acct-wrap > *, .split-view > *, .grid > * { min-width: 0; }
+.media-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 16px; margin: 20px 0; }
+.media-item { padding: 12px; margin: 0; }
+.media-item img { width: 100% !important; height: 130px !important; object-fit: cover; border-radius: 8px; margin-bottom: 8px; }

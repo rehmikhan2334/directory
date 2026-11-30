@@ -6,6 +6,7 @@ $id = (int)$me['id'];
 $sections = [
     'basic'   => ['Basic Information', 'fa-solid fa-id-card'],
     'photo'   => ['Profile Photo & Cover', 'fa-solid fa-image'],
+    'care'    => ['Services & Treatments', 'fa-solid fa-notes-medical'],
     'details' => ['Additional Details', 'fa-solid fa-list-check'],
     'about'   => ['About Me', 'fa-solid fa-align-left'],
 ];
@@ -25,7 +26,7 @@ if (is_post()) {
     if ($section === 'basic') {
         $company = post('company');
         if ($company === '') {
-            flash('error', 'Business name zaroori hai.');
+            flash('error', 'Practice / business name is required.');
             redirect($back);
         }
         $website = post('website');
@@ -38,15 +39,19 @@ if (is_post()) {
             $cc = db_one("SELECT lat, lng FROM cities WHERE id = ?", [$cityId]);
             if ($cc && $cc['lat'] !== null) { $lat = $cc['lat']; $lng = $cc['lng']; }
         }
-        db_exec("UPDATE member_profiles SET company=?, slug=?, tagline=?, phone=?, website=?, address=?, city_id=?, lat=?, lng=? WHERE user_id=?",
-            [$company, unique_slug('member_profiles', $company, $id, 'user_id'), post('tagline'), post('phone'), $website, post('address'), $cityId, $lat, $lng, $id]);
+        $state = strtoupper(substr(post('state_code'), 0, 2));
+        if ($state === '' && $cityId) $state = (string)db_val("SELECT state_code FROM cities WHERE id = ?", [$cityId]);
+        $pubEmail = post('public_email');
+        if ($pubEmail !== '' && !valid_email($pubEmail)) $pubEmail = '';
+        db_exec("UPDATE member_profiles SET company=?, slug=?, tagline=?, phone=?, website=?, address=?, city_id=?, lat=?, lng=?, state_code=?, zip=?, public_email=? WHERE user_id=?",
+            [$company, unique_slug('member_profiles', $company, $id, 'user_id'), post('tagline'), post('phone'), $website, post('address'), $cityId, $lat, $lng, $state, substr(post('zip'), 0, 20), $pubEmail, $id]);
         db_exec("UPDATE users SET name = ? WHERE id = ?", [post('name') ?: $me['name'], $id]);
 
         $selected = array_slice(array_map('intval', $_POST['categories'] ?? []), 0, (int)$myPlan['max_categories']);
         db_exec("DELETE FROM member_categories WHERE user_id = ?", [$id]);
         foreach ($selected as $cid) db_exec("INSERT IGNORE INTO member_categories (user_id, category_id) VALUES (?, ?)", [$id, $cid]);
         if (count($_POST['categories'] ?? []) > (int)$myPlan['max_categories']) {
-            flash('info', 'Aapke plan mein sirf ' . (int)$myPlan['max_categories'] . ' categories allowed hain. Zyada ke liye upgrade karein.');
+            flash('info', 'Your plan allows ' . (int)$myPlan['max_categories'] . ' categories. Upgrade to add more.');
         }
     } elseif ($section === 'photo') {
         try {
@@ -60,6 +65,11 @@ if (is_post()) {
         if ($cover) { delete_upload($p['cover']); db_exec("UPDATE member_profiles SET cover = ? WHERE user_id = ?", [$cover, $id]); }
         if (post('remove_logo')) { delete_upload($p['logo']); db_exec("UPDATE member_profiles SET logo = '' WHERE user_id = ?", [$id]); }
         if (post('remove_cover')) { delete_upload($p['cover']); db_exec("UPDATE member_profiles SET cover = '' WHERE user_id = ?", [$id]); }
+    } elseif ($section === 'care') {
+        db_exec("UPDATE member_profiles SET services=?, credentials=?, accepts_insurance=?, telehealth=?, accepting_new=? WHERE user_id=?",
+            [post('services'), post('credentials'), post('accepts_insurance') ? 1 : 0, post('telehealth') ? 1 : 0, post('accepting_new') ? 1 : 0, $id]);
+        db_exec("DELETE FROM member_treatments WHERE user_id = ?", [$id]);
+        foreach (array_map('intval', $_POST['treatments'] ?? []) as $tid) db_exec("INSERT IGNORE INTO member_treatments (user_id, treatment_id) VALUES (?, ?)", [$id, $tid]);
     } elseif ($section === 'details') {
         $booking = post('booking_url');
         if ($booking !== '' && !preg_match('#^https?://#i', $booking)) $booking = 'https://' . $booking;
@@ -70,12 +80,15 @@ if (is_post()) {
     } elseif ($section === 'about') {
         db_exec("UPDATE member_profiles SET about = ? WHERE user_id = ?", [post('about'), $id]);
     }
-    flash('success', $sections[$section][0] . ' save ho gayi.');
+    flash('success', $sections[$section][0] . ' saved.');
     redirect($back);
 }
 
 $cities = db_all("SELECT * FROM cities ORDER BY name");
 $categories = db_all("SELECT * FROM categories ORDER BY COALESCE(parent_id, id), parent_id IS NOT NULL, name");
+$states = db_all("SELECT code, name FROM states ORDER BY name");
+$treatments = db_all("SELECT * FROM treatments ORDER BY sort_order, name");
+$myTreat = array_column(db_all("SELECT treatment_id FROM member_treatments WHERE user_id = ?", [$id]), 'treatment_id');
 $myCats = array_column(db_all("SELECT category_id FROM member_categories WHERE user_id = ?", [$id]), 'category_id');
 
 $pageTitle = $sections[$section][0];
@@ -90,12 +103,12 @@ require '../includes/account_header.php';
   <?= csrf_field() ?>
 
   <?php if ($section === 'basic'): ?>
-    <div class="panel"><div class="panel-head"><h2><i class="fa-solid fa-store"></i> Business</h2></div><div class="panel-body">
+    <div class="panel"><div class="panel-head"><h2><i class="fa-solid fa-house-medical"></i> Practice</h2></div><div class="panel-body">
       <div class="form-row">
-        <div><label>Business / Company Name *</label><input type="text" name="company" value="<?= e($p['company']) ?>" required></div>
+        <div><label>Practice / Business Name *</label><input type="text" name="company" value="<?= e($p['company']) ?>" required></div>
         <div><label>Contact Person</label><input type="text" name="name" value="<?= e($me['name']) ?>"></div>
       </div>
-      <label>Tagline <span class="muted small">(search results mein dikhti hai)</span></label>
+      <label>Tagline <span class="muted small">(shown in search results)</span></label>
       <input type="text" name="tagline" value="<?= e($p['tagline']) ?>" maxlength="255">
       <div class="form-row">
         <div><label>Phone</label><input type="text" name="phone" value="<?= e($p['phone']) ?>"></div>
@@ -104,8 +117,15 @@ require '../includes/account_header.php';
       <div class="form-row">
         <div><label>Street Address</label><input type="text" name="address" value="<?= e($p['address']) ?>"></div>
         <div><label>City</label>
-          <select name="city_id"><option value="">Select city</option><?php foreach ($cities as $c): ?><option value="<?= $c['id'] ?>" <?= $p['city_id'] == $c['id'] ? 'selected' : '' ?>><?= e($c['name']) ?></option><?php endforeach; ?></select></div>
+          <select name="city_id"><option value="">Select city</option><?php foreach ($cities as $c): ?><option value="<?= $c['id'] ?>" <?= $p['city_id'] == $c['id'] ? 'selected' : '' ?>><?= e($c['name']) ?><?= $c['state_code'] ? ', ' . e($c['state_code']) : '' ?></option><?php endforeach; ?></select></div>
       </div>
+      <div class="form-row">
+        <div><label>State</label>
+          <select name="state_code"><option value="">Select state</option><?php foreach ($states as $st): ?><option value="<?= $st['code'] ?>" <?= ($p['state_code'] ?? '') === $st['code'] ? 'selected' : '' ?>><?= e($st['name']) ?></option><?php endforeach; ?></select></div>
+        <div><label>ZIP code</label><input type="text" name="zip" value="<?= e($p['zip'] ?? '') ?>" maxlength="20" inputmode="numeric"></div>
+      </div>
+      <label>Public email <span class="muted small">(optional — shown on your profile; enquiries always reach your login email)</span></label>
+      <input type="email" name="public_email" value="<?= e($p['public_email'] ?? '') ?>">
     </div></div>
     <div class="panel"><div class="panel-head"><h2><i class="fa-solid fa-layer-group"></i> Categories <span class="muted small" style="font-weight:400">(max <?= (int)$myPlan['max_categories'] ?>)</span></h2></div><div class="panel-body">
       <div class="checks">
@@ -118,7 +138,7 @@ require '../includes/account_header.php';
       <div class="panel" style="margin:0"><div class="panel-head"><h2><i class="fa-solid fa-circle-user"></i> Logo / Profile Photo</h2></div><div class="panel-body center">
         <img src="<?= img_url($p['logo']) ?>" alt="" style="width:160px !important;height:160px !important;max-width:160px !important;border-radius:50%;object-fit:cover;margin:0 auto 16px;border:4px solid var(--primary-soft)">
         <input type="file" name="logo" accept="image/*">
-        <p class="help">Square image, kam az kam 300×300px (JPG/PNG/WEBP, max <?= MAX_UPLOAD_MB ?>MB)</p>
+        <p class="help">Square image, at least 300×300px (JPG/PNG/WEBP, max <?= MAX_UPLOAD_MB ?>MB)</p>
         <?php if ($p['logo']): ?><label class="check" style="justify-content:center"><input type="checkbox" name="remove_logo" value="1"> Remove photo</label><?php endif; ?>
       </div></div>
       <div class="panel" style="margin:0"><div class="panel-head"><h2><i class="fa-solid fa-panorama"></i> Cover Photo</h2></div><div class="panel-body">
@@ -128,6 +148,30 @@ require '../includes/account_header.php';
         <?php if ($p['cover']): ?><label class="check"><input type="checkbox" name="remove_cover" value="1"> Remove cover</label><?php endif; ?>
       </div></div>
     </div>
+
+  <?php elseif ($section === 'care'): ?>
+    <div class="panel"><div class="panel-head"><h2><i class="fa-solid fa-notes-medical"></i> Conditions &amp; treatments</h2></div><div class="panel-body">
+      <p class="muted small">Select the conditions you treat. Patients can filter search results by these.</p>
+      <div class="checks">
+        <?php foreach ($treatments as $t): ?><label class="check"><input type="checkbox" name="treatments[]" value="<?= $t['id'] ?>" <?= in_array($t['id'], $myTreat) ? 'checked' : '' ?>> <?= e($t['name']) ?></label><?php endforeach; ?>
+      </div>
+    </div></div>
+    <div class="grid grid-2">
+      <div class="panel" style="margin:0"><div class="panel-head"><h2><i class="fa-solid fa-list-ul"></i> Services offered</h2></div><div class="panel-body">
+        <label>One service per line</label>
+        <textarea name="services" rows="7" placeholder="IV ketamine infusions&#10;Esketamine (Spravato)&#10;Integration therapy"><?= e($p['services'] ?? '') ?></textarea>
+      </div></div>
+      <div class="panel" style="margin:0"><div class="panel-head"><h2><i class="fa-solid fa-user-doctor"></i> Credentials</h2></div><div class="panel-body">
+        <label>Licences, board certifications, memberships (one per line)</label>
+        <textarea name="credentials" rows="7" placeholder="MD, Board-certified anesthesiologist&#10;Licensed in Texas"><?= e($p['credentials'] ?? '') ?></textarea>
+        <p class="help">Only list credentials you can document. Our team may ask for proof before showing a verified badge.</p>
+      </div></div>
+    </div>
+    <div class="panel" style="margin-top:24px"><div class="panel-head"><h2><i class="fa-solid fa-circle-info"></i> Availability</h2></div><div class="panel-body">
+      <label class="check"><span class="switch"><input type="checkbox" name="accepting_new" value="1" <?= !empty($p['accepting_new']) ? 'checked' : '' ?>><span></span></span> Accepting new patients</label>
+      <label class="check"><span class="switch"><input type="checkbox" name="telehealth" value="1" <?= !empty($p['telehealth']) ? 'checked' : '' ?>><span></span></span> Telehealth consultations available</label>
+      <label class="check"><span class="switch"><input type="checkbox" name="accepts_insurance" value="1" <?= !empty($p['accepts_insurance']) ? 'checked' : '' ?>><span></span></span> Accepts insurance (for some services)</label>
+    </div></div>
 
   <?php elseif ($section === 'details'): ?>
     <div class="grid grid-2">
@@ -144,7 +188,7 @@ require '../includes/account_header.php';
       </div></div>
     </div>
     <div class="panel" style="margin-top:24px"><div class="panel-head"><h2><i class="fa-solid fa-map-pin"></i> Map Location</h2></div><div class="panel-body">
-      <p class="muted small">Map par click karke apni exact location set karein (search results ke map par pin yahin lagega).</p>
+      <p class="muted small">Click the map or drag the pin to set your exact location. This pin is used on search maps and for distance search.</p>
       <div id="pickMap" style="height:320px;border-radius:12px;border:1px solid var(--border)"></div>
       <div class="form-row">
         <div><label>Latitude</label><input type="text" name="lat" id="latIn" value="<?= e($p['lat']) ?>"></div>
@@ -167,9 +211,10 @@ require '../includes/account_header.php';
     </script>
 
   <?php else: ?>
-    <div class="panel"><div class="panel-head"><h2><i class="fa-solid fa-align-left"></i> About your business</h2></div><div class="panel-body">
-      <label>Description <span class="muted small">(profile page par "About" section)</span></label>
-      <textarea name="about" rows="12" placeholder="Apne business, services, experience aur kya cheez aapko alag banati hai, yahan likhein..."><?= e($p['about']) ?></textarea>
+    <div class="panel"><div class="panel-head"><h2><i class="fa-solid fa-align-left"></i> About your practice</h2></div><div class="panel-body">
+      <label>Description <span class="muted small">(the "About" section of your profile)</span></label>
+      <p class="help" style="margin-top:0">Describe your approach, team and patient experience. Please avoid promising outcomes or cures.</p>
+      <textarea name="about" rows="12" placeholder="Tell patients about your practice, your team and what to expect at a first visit..."><?= e($p['about']) ?></textarea>
       <p class="help"><span id="aboutCount"><?= mb_strlen((string)$p['about']) ?></span> characters</p>
     </div></div>
     <script>document.querySelector('textarea[name=about]').addEventListener('input',function(){document.getElementById('aboutCount').textContent=this.value.length;});</script>

@@ -4,7 +4,7 @@
 // Har request par sirf ek chhoti query (db_version check) chalti hai.
 // =====================================================
 
-define('DB_VERSION', 5);
+define('DB_VERSION', 6);
 
 function column_exists($table, $column)
 {
@@ -43,6 +43,7 @@ function run_migrations()
     if ($version < 3) migrate_v3();
     if ($version < 4) migrate_v4();
     if ($version < 5) migrate_v5();
+    if ($version < 6) migrate_v6();
 
     mysqli_query($conn, "INSERT INTO settings (skey, svalue) VALUES ('db_version', '" . DB_VERSION . "')
                          ON DUPLICATE KEY UPDATE svalue = VALUES(svalue)");
@@ -337,3 +338,43 @@ function migrate_v5()
     $q("INSERT IGNORE INTO settings (skey, svalue) VALUES ('niche', 'healthcare')");
 }
 
+
+/** v6: healthcare pages (About, How It Works, FAQ, Resources, Privacy, Terms, Medical Disclaimer) + starter blog guides */
+function migrate_v6()
+{
+    global $conn;
+    require_once __DIR__ . '/functions.php'; // setting(), unique_slug()
+    $pages = require __DIR__ . '/default_pages.php';
+    $site = setting('site_name', 'Our directory');
+    $email = setting('contact_email', 'hello@example.com');
+    foreach ($pages as $slug => [$title, $footer, $order, $html]) {
+        $html = str_replace(['{site}', '{email}'], [$site, $email], $html);
+        // relative links -> site base
+        $html = preg_replace('/href="(?!https?:|mailto:|#|\/)([^"]+)"/', 'href="' . BASE_URL . '/$1"', $html);
+        $ex = db_one("SELECT * FROM pages WHERE slug = ?", [$slug]);
+        if (!$ex) {
+            db_exec("INSERT INTO pages (title, slug, content, show_in_footer, sort_order, status) VALUES (?, ?, ?, ?, ?, 'published')", [$title, $slug, $html, $footer, $order]);
+        } elseif (strtotime($ex['updated_at']) - strtotime($ex['created_at']) < 5) {
+            // Admin ne kabhi edit nahi kiya: healthcare version se replace
+            db_exec("UPDATE pages SET title = ?, content = ?, sort_order = ? WHERE id = ?", [$title, $html, $order, (int)$ex['id']]);
+        }
+    }
+    db_exec("UPDATE pages SET show_in_footer = 0 WHERE slug IN ('privacy-policy', 'terms-of-service', 'medical-disclaimer')");
+
+    // Starter guides (general information, editable in Admin > Blog)
+    $admin = (int)db_val("SELECT id FROM users WHERE role = 'admin' ORDER BY id LIMIT 1");
+    if ($admin && !db_val("SELECT COUNT(*) FROM posts WHERE type = 'blog'")) {
+        $guides = [
+            ['How to choose a ketamine care provider', 'https://picsum.photos/seed/guide-choose/1200/700',
+             "<p>Choosing a provider is a personal decision. These questions can help you compare options and prepare for a first conversation.</p>\n<h2>1. Check who supervises treatment</h2>\n<p>Ask which licensed clinician oversees care, what their training is, and who is present during sessions. You can look up a clinician's licence with your state medical or nursing board.</p>\n<h2>2. Understand the screening process</h2>\n<p>A careful provider will review your medical and mental-health history before recommending any treatment, and will explain why a treatment may or may not be appropriate for you.</p>\n<h2>3. Ask about monitoring and safety</h2>\n<p>Ask how you will be monitored during and after a session and what the plan is if something unexpected happens.</p>\n<h2>4. Talk about costs early</h2>\n<p>Ask for a written estimate, what is included, and whether any part may be covered by insurance.</p>\n<h2>5. Coordination with your care team</h2>\n<p>Many people find it helpful when a provider communicates with their existing doctor or therapist.</p>\n<p>Use our <a href=\"" . BASE_URL . "/search.php\">provider search</a> to compare services, credentials and availability side by side.</p>"],
+            ['Questions to ask before your first consultation', 'https://picsum.photos/seed/guide-questions/1200/700',
+             "<p>A first consultation is a chance for you to ask questions, not only to answer them. Bring a list so you don't forget anything.</p>\n<ul>\n<li>What experience do you have treating people with my condition?</li>\n<li>What alternatives should I consider?</li>\n<li>What does a typical treatment plan look like, and how will we know if it is helping?</li>\n<li>What side effects should I watch for?</li>\n<li>Do I need someone to drive me home after a session?</li>\n<li>How do I reach the team between appointments?</li>\n<li>What will it cost in total?</li>\n</ul>\n<p>Write down the answers and take time to decide. A good provider will not pressure you.</p>"],
+            ['Telehealth or in-person: what to know', 'https://picsum.photos/seed/guide-telehealth/1200/700',
+             "<p>Some providers offer consultations by video, while some treatments must be given in a clinic. Here is how to think about the difference.</p>\n<h2>Telehealth</h2>\n<p>Video visits can make follow-ups and therapy sessions easier to fit into your week. Rules about what can be prescribed or provided remotely vary by state and change over time, so ask the provider what applies to you.</p>\n<h2>In-person care</h2>\n<p>In-person visits allow for physical examination and on-site monitoring. Ask how long you will need to stay after a session.</p>\n<p>In our directory you can filter for providers that offer telehealth consultations.</p>"],
+        ];
+        foreach ($guides as [$t, $img, $html]) {
+            $pid = db_exec("INSERT INTO posts (user_id, type, title, content, image, status) VALUES (?, 'blog', ?, ?, ?, 'published')", [$admin, $t, $html, $img]);
+            db_exec("UPDATE posts SET slug = ? WHERE id = ?", [unique_slug('posts', $t, $pid), $pid]);
+        }
+    }
+}

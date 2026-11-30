@@ -26,6 +26,7 @@ $is = fn($c) => $c ? ' class="active"' : '';
           <summary><i class="fa-solid fa-circle-user"></i> Manage Listing</summary>
           <a href="listing.php?section=basic"<?= $is($cur === 'listing.php' && $curSection === 'basic') ?>>Basic Information</a>
           <a href="listing.php?section=photo"<?= $is($cur === 'listing.php' && $curSection === 'photo') ?>>Profile Photo & Cover</a>
+          <a href="listing.php?section=care"<?= $is($cur === 'listing.php' && $curSection === 'care') ?>>Services &amp; Treatments</a>
           <a href="listing.php?section=details"<?= $is($cur === 'listing.php' && $curSection === 'details') ?>>Additional Details</a>
           <a href="listing.php?section=about"<?= $is($cur === 'listing.php' && $curSection === 'about') ?>>About Me</a>
           <a href="photos.php"<?= $is($cur === 'photos.php') ?>>Photo Gallery</a>

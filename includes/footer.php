@@ -16,7 +16,7 @@
       <?php foreach (menu('footer_explore') as $mi): ?><a href="<?= e(link_url($mi['url'])) ?>"><?= e($mi['label']) ?></a><?php endforeach; ?>
     </div>
     <div>
-      <h4>For Business</h4>
+      <h4>For Providers</h4>
       <?php foreach (menu('footer_business') as $mi): ?><a href="<?= e(link_url($mi['url'])) ?>"><?= e($mi['label']) ?></a><?php endforeach; ?>
     </div>
     <div>
@@ -26,9 +26,10 @@
       <p class="small" style="margin-top:14px"><i class="fa-regular fa-envelope"></i> <?= e(setting('contact_email')) ?></p>
     </div>
   </div>
+  <?php if (setting('medical_disclaimer')): ?><div class="container footer-disclaimer"><i class="fa-solid fa-circle-info"></i> <?= e(setting('medical_disclaimer')) ?> <a href="<?= url('page.php?slug=medical-disclaimer') ?>">Read the full medical disclaimer</a>.</div><?php endif; ?>
   <div class="container copyright">
     <span>&copy; <?= date('Y') ?> <?= e(setting('site_name')) ?>. All rights reserved.</span>
-    <span><a href="<?= url('page.php?slug=privacy-policy') ?>">Privacy</a><a href="<?= url('page.php?slug=terms-of-service') ?>">Terms</a><a href="<?= url('contact.php') ?>">Contact</a></span>
+    <span><a href="<?= url('page.php?slug=privacy-policy') ?>">Privacy</a><a href="<?= url('page.php?slug=terms-of-service') ?>">Terms</a><a href="<?= url('page.php?slug=medical-disclaimer') ?>">Medical Disclaimer</a><a href="<?= url('sitemap.php') ?>">Sitemap</a></span>
   </div>
 </footer>
 </body>

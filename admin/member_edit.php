@@ -46,6 +46,13 @@ if (is_post()) {
         db_exec("INSERT INTO member_profiles (company, slug, tagline, about, phone, website, address, city_id, user_id) VALUES (?,?,?,?,?,?,?,?,?)", array_merge($vals, [$id]));
     }
 
+    // Verification (sirf admin) — badge tabhi dikhta hai jab yahan tick ho
+    $wasVerified = (int)($profile['verified'] ?? 0);
+    db_exec("UPDATE member_profiles SET verified = ?, state_code = ?, zip = ? WHERE user_id = ?", [post('verified') ? 1 : 0, strtoupper(substr(post('state_code'), 0, 2)), substr(post('zip'), 0, 20), $id]);
+    if (post('verified') && !$wasVerified) log_activity('Provider verified', $company . ' (#' . $id . ')');
+    db_exec("DELETE FROM member_treatments WHERE user_id = ?", [$id]);
+    foreach (array_map('intval', $_POST['treatments'] ?? []) as $tid) db_exec("INSERT IGNORE INTO member_treatments (user_id, treatment_id) VALUES (?, ?)", [$id, $tid]);
+
     // Admin ke liye category limit nahi
     db_exec("DELETE FROM member_categories WHERE user_id = ?", [$id]);
     foreach (array_map('intval', $_POST['categories'] ?? []) as $cid) {
@@ -96,9 +103,23 @@ require '../includes/dash_header.php';
         <div><label>Website</label><input type="text" name="website" value="<?= e($p['website'] ?? '') ?>"></div>
       </div>
       <label>Address</label><input type="text" name="address" value="<?= e($p['address'] ?? '') ?>">
-      <label>City</label>
-      <select name="city_id"><option value="">Select</option><?php foreach ($cities as $c): ?><option value="<?= $c['id'] ?>" <?= ($p['city_id'] ?? '') == $c['id'] ? 'selected' : '' ?>><?= e($c['name']) ?></option><?php endforeach; ?></select>
+      <div class="form-row">
+        <div><label>City</label>
+          <select name="city_id"><option value="">Select</option><?php foreach ($cities as $c): ?><option value="<?= $c['id'] ?>" <?= ($p['city_id'] ?? '') == $c['id'] ? 'selected' : '' ?>><?= e($c['name']) ?></option><?php endforeach; ?></select></div>
+        <div><label>State</label>
+          <select name="state_code"><option value="">—</option><?php foreach (db_all("SELECT code, name FROM states ORDER BY name") as $st): ?><option value="<?= $st['code'] ?>" <?= ($p['state_code'] ?? '') === $st['code'] ? 'selected' : '' ?>><?= e($st['name']) ?></option><?php endforeach; ?></select></div>
+        <div><label>ZIP</label><input type="text" name="zip" value="<?= e($p['zip'] ?? '') ?>"></div>
+      </div>
+      <div class="verify-box">
+        <label class="check"><span class="switch"><input type="checkbox" name="verified" value="1" <?= !empty($p['verified']) ? 'checked' : '' ?>><span></span></span> <b>Verified provider</b></label>
+        <p class="help">Tick only after you have checked this provider's licence / credentials. The public "Verified" badge depends on this box, not on the plan.</p>
+      </div>
     </div>
+  </div>
+  <div class="card">
+    <h2>Conditions treated</h2>
+    <?php $myTreat = $id ? array_column(db_all("SELECT treatment_id FROM member_treatments WHERE user_id = ?", [$id]), 'treatment_id') : []; ?>
+    <div class="checks"><?php foreach (db_all("SELECT * FROM treatments ORDER BY sort_order, name") as $t): ?><label class="check"><input type="checkbox" name="treatments[]" value="<?= $t['id'] ?>" <?= in_array($t['id'], $myTreat) ? 'checked' : '' ?>> <?= e($t['name']) ?></label><?php endforeach; ?></div>
   </div>
   <div class="card">
     <h2>Categories</h2>

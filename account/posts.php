@@ -50,10 +50,11 @@ if (is_post()) {
              $img ?: ($existing['image'] ?? ''), post('status') === 'draft' ? 'draft' : 'published'];
     if ($existing) {
         db_exec("UPDATE posts SET type=?, title=?, content=?, event_date=?, location=?, price=?, image=?, status=? WHERE id=? AND user_id=?", array_merge($vals, [$postId, $id]));
-        flash('success', 'Post update ho gayi.');
+        flash('success', 'Post updated.');
     } else {
-        db_exec("INSERT INTO posts (type, title, content, event_date, location, price, image, status, user_id) VALUES (?,?,?,?,?,?,?,?,?)", array_merge($vals, [$id]));
-        flash('success', 'Post publish ho gayi.');
+        $newId = db_exec("INSERT INTO posts (type, title, content, event_date, location, price, image, status, user_id) VALUES (?,?,?,?,?,?,?,?,?)", array_merge($vals, [$id]));
+        db_exec("UPDATE posts SET slug = ? WHERE id = ?", [unique_slug('posts', post('title'), $newId), $newId]);
+        flash('success', 'Post published.');
     }
     redirect('account/posts.php?type=' . $ptype);
 }

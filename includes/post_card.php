@@ -1,5 +1,5 @@
 <?php // $p = post row (company optional) ?>
-<a class="post-card" href="<?= url('post.php?id=' . $p['id']) ?>">
+<a class="post-card" href="<?= url(!empty($p['slug']) ? 'post.php?slug=' . urlencode($p['slug']) : 'post.php?id=' . $p['id']) ?>">
   <div class="post-img">
     <?php if ($p['image']): ?><img src="<?= img_url($p['image']) ?>" alt="" loading="lazy"><?php endif; ?>
     <span class="tag"><?= e(post_types()[$p['type']]) ?></span>

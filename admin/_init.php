@@ -19,6 +19,8 @@ $adminPages = [
     'claims.php'         => ['fa-solid fa-hand', 'Claim Requests' . $badge($pendingClaims), 'members', 'Directory'],
     'categories.php'     => ['fa-solid fa-folder-tree', 'Categories', 'categories', 'Directory'],
     'cities.php'         => ['fa-solid fa-map-location-dot', 'Locations', 'categories', 'Directory'],
+    'treatments.php'     => ['fa-solid fa-notes-medical', 'Treatments', 'categories', 'Directory'],
+    'users.php'          => ['fa-regular fa-user', 'Users (patients)', 'members', 'Directory'],
     'posts.php'          => ['fa-solid fa-newspaper', 'Posts', 'posts', 'Directory'],
     'reviews.php'        => ['fa-solid fa-star', 'Reviews' . $badge($pendingReviews), 'reviews', 'Directory'],
     'leads.php'          => ['fa-solid fa-inbox', 'Leads', 'leads', 'Directory'],
@@ -27,6 +29,8 @@ $adminPages = [
     'discounts.php'      => ['fa-solid fa-ticket', 'Discount Codes', 'invoices', 'Finance'],
     'homepage.php'       => ['fa-solid fa-house-laptop', 'Homepage Builder', 'pages', 'Website'],
     'pages.php'          => ['fa-solid fa-file-lines', 'Pages', 'pages', 'Website'],
+    'blog.php'           => ['fa-solid fa-pen-nib', 'Blog', 'posts', 'Website'],
+    'media.php'          => ['fa-regular fa-images', 'Media Library', 'pages', 'Website'],
     'menus.php'          => ['fa-solid fa-bars-staggered', 'Menus', 'pages', 'Website'],
     'ads.php'            => ['fa-solid fa-rectangle-ad', 'Banner Ads', 'ads', 'Website'],
     'messages.php'       => ['fa-solid fa-envelope-open-text', 'Contact Messages' . $badge($unreadMessages), 'messages', 'Website'],
@@ -35,6 +39,7 @@ $adminPages = [
     'staff.php'          => ['fa-solid fa-user-shield', 'Staff & Admins', 'superadmin', 'System'],
     'activity.php'       => ['fa-solid fa-clock-rotate-left', 'Activity Log', 'superadmin', 'System'],
     'backup.php'         => ['fa-solid fa-database', 'Backup', 'superadmin', 'System'],
+    'demo.php'           => ['fa-solid fa-flask', 'Demo Data', 'superadmin', 'System'],
     'password.php'       => ['fa-solid fa-key', 'My Password', null, 'System'],
 ];
 // Sub-pages jo menu mein nahi hain, lekin permission chahiye
