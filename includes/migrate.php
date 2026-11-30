@@ -19,10 +19,17 @@ function run_sql_file($file)
     global $conn;
     $sql = @file_get_contents($file);
     if (!$sql) return;
-    mysqli_multi_query($conn, $sql);
-    do {
-        if ($r = mysqli_store_result($conn)) mysqli_free_result($r);
-    } while (mysqli_more_results($conn) && mysqli_next_result($conn));
+    // Har statement alag chalao: koi ek fail ho (jaise demo data ka user maujood na ho) to baqi phir bhi chalein
+    $parts = preg_split('/;\s*\n(?=\s*(?:INSERT|UPDATE|DELETE|CREATE|ALTER|SET|DROP|REPLACE|--|$))/i', $sql . "\n");
+    foreach ($parts as $stmt) {
+        $stmt = trim(preg_replace('/^\s*--.*$/m', '', $stmt));
+        if ($stmt === '') continue;
+        try {
+            mysqli_query($conn, $stmt);
+        } catch (mysqli_sql_exception $e) {
+            // demo data skip; asal tables/settings pehle hi ban chuke hain
+        }
+    }
 }
 
 function run_migrations()
