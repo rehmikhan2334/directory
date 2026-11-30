@@ -89,6 +89,7 @@ require 'includes/header.php';
       <p class="small" style="opacity:.9">Tell us what you need and get free quotes from local businesses.</p>
       <a class="btn btn-light btn-block" href="<?= url('quote.php') ?>">Get Free Quotes</a>
     </div>
+    <?= show_ad('sidebar') ?>
   </aside>
 
   <div>

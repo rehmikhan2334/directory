@@ -1,43 +1,102 @@
 <?php
 require '_init.php';
 
-$fields = [
-    'site_name'            => ['Site Name', 'text'],
-    'site_tagline'         => ['Tagline (homepage heading)', 'text'],
-    'primary_color'        => ['Primary Color', 'color'],
-    'currency'             => ['Currency Symbol', 'text'],
-    'contact_email'        => ['Contact Email', 'email'],
-    'per_page'             => ['Results per page', 'number'],
-    'quote_max_matches'    => ['Quote request kitne members ko jaye', 'number'],
-    'auto_approve_members' => ['Naye members auto-approve', 'bool'],
-    'auto_approve_reviews' => ['Reviews auto-approve', 'bool'],
+// group => [key => [label, type, help]]
+$groups = [
+    'general' => ['General', 'fa-solid fa-sliders', [
+        'site_name'     => ['Site name', 'text', ''],
+        'site_tagline'  => ['Tagline', 'text', 'Chhota sa slogan, title aur footer mein use hota hai'],
+        'currency'      => ['Currency symbol', 'text', 'Jaise $, Rs, AED'],
+        'per_page'      => ['Results per page', 'number', ''],
+        'footer_text'   => ['Footer text', 'textarea', ''],
+    ]],
+    'branding' => ['Branding', 'fa-solid fa-palette', [
+        'site_logo'     => ['Logo', 'image', 'PNG/SVG-like transparent logo, height ~40px par dikhta hai'],
+        'favicon'       => ['Favicon', 'image', 'Square image 64×64'],
+        'primary_color' => ['Primary color', 'color', 'Buttons, links aur highlights ka rang'],
+    ]],
+    'seo' => ['SEO', 'fa-solid fa-magnifying-glass-chart', [
+        'meta_title'       => ['Homepage meta title', 'text', ''],
+        'meta_description' => ['Homepage meta description', 'textarea', ''],
+        'google_analytics' => ['Google Analytics ID', 'text', 'Jaise G-XXXXXXX'],
+    ]],
+    'contact' => ['Contact & Social', 'fa-solid fa-address-book', [
+        'contact_email'   => ['Contact email', 'email', ''],
+        'contact_phone'   => ['Contact phone', 'text', ''],
+        'contact_address' => ['Address', 'text', ''],
+        'facebook_url'    => ['Facebook URL', 'text', ''],
+        'instagram_url'   => ['Instagram URL', 'text', ''],
+        'linkedin_url'    => ['LinkedIn URL', 'text', ''],
+        'twitter_url'     => ['X / Twitter URL', 'text', ''],
+        'youtube_url'     => ['YouTube URL', 'text', ''],
+    ]],
+    'features' => ['Members & Features', 'fa-solid fa-toggle-on', [
+        'allow_registration'   => ['Naye members signup kar sakte hain', 'bool', ''],
+        'auto_approve_members' => ['Naye members auto-approve', 'bool', ''],
+        'auto_approve_reviews' => ['Reviews auto-approve', 'bool', ''],
+        'enable_claims'        => ['"Claim this listing" on', 'bool', ''],
+        'enable_ads'           => ['Banner ads dikhayein', 'bool', ''],
+        'enable_chat'          => ['Listing par live chat on', 'bool', ''],
+        'quote_max_matches'    => ['Quote request kitne members ko jaye', 'number', ''],
+        'maintenance_mode'     => ['Maintenance mode (site visitors ke liye band)', 'bool', ''],
+    ]],
+    'maps' => ['Maps', 'fa-solid fa-map-location-dot', [
+        'google_maps_key' => ['Google Maps API key (optional)', 'text', 'Khali ho to results map OpenStreetMap (free) par chalega. Key ho to Google Maps.'],
+        'map_default_lat' => ['Default map latitude', 'text', 'Jaise 31.5204 (Lahore)'],
+        'map_default_lng' => ['Default map longitude', 'text', 'Jaise 74.3587'],
+    ]],
+    'email' => ['Email', 'fa-solid fa-envelope', [
+        'send_emails'     => ['Send real emails (server mail())', 'bool', 'Off ho to emails sirf Email Log mein save hoti hain'],
+        'email_from_name' => ['From name', 'text', ''],
+        'email_from'      => ['From email', 'email', 'Apni domain ki email (jaise no-reply@yourdomain.com)'],
+    ]],
 ];
+$tab = isset($groups[get('tab')]) ? get('tab') : 'general';
 
 if (is_post()) {
     csrf_check();
-    foreach ($fields as $key => [$label, $type]) {
-        $val = $type === 'bool' ? (post($key) ? '1' : '0') : post($key);
-        db_exec("INSERT INTO settings (skey, svalue) VALUES (?, ?) ON DUPLICATE KEY UPDATE svalue = VALUES(svalue)", [$key, $val]);
+    foreach ($groups[$tab][2] as $key => [$label, $type]) {
+        if ($type === 'image') {
+            try {
+                $img = upload_image($key . '_file', 'site');
+            } catch (Exception $ex) {
+                flash('error', $ex->getMessage());
+                redirect('admin/settings.php?tab=' . $tab);
+            }
+            if ($img) save_setting($key, $img);
+            elseif (post($key . '_remove')) save_setting($key, '');
+            continue;
+        }
+        save_setting($key, $type === 'bool' ? (post($key) ? '1' : '0') : post($key));
     }
-    flash('success', 'Settings save ho gayi.');
-    redirect('admin/settings.php');
+    flash('success', $groups[$tab][0] . ' settings save ho gayi.');
+    redirect('admin/settings.php?tab=' . $tab);
 }
 
 $pageTitle = 'Settings';
 require '../includes/dash_header.php';
 ?>
-<div class="card narrow-card">
-  <form method="post" class="form">
+<div class="tabs-nav">
+  <?php foreach ($groups as $k => [$name, $icon]): ?><a class="<?= $tab === $k ? 'active' : '' ?>" href="?tab=<?= $k ?>"><i class="<?= $icon ?>"></i> <?= e($name) ?></a><?php endforeach; ?>
+</div>
+<div class="card narrow-card" style="max-width:760px">
+  <form method="post" enctype="multipart/form-data" class="form">
     <?= csrf_field() ?>
-    <?php foreach ($fields as $key => [$label, $type]): ?>
+    <?php foreach ($groups[$tab][2] as $key => [$label, $type, $help]): ?>
       <?php if ($type === 'bool'): ?>
-        <label class="check"><input type="checkbox" name="<?= $key ?>" value="1" <?= setting($key) === '1' ? 'checked' : '' ?>> <?= e($label) ?></label>
-      <?php else: ?>
+        <label class="check" style="margin:12px 0 !important"><span class="switch"><input type="checkbox" name="<?= $key ?>" value="1" <?= setting($key) === '1' ? 'checked' : '' ?>><span></span></span> <?= e($label) ?></label>
+      <?php elseif ($type === 'image'): ?>
         <label><?= e($label) ?></label>
-        <input type="<?= $type ?>" name="<?= $key ?>" value="<?= e(setting($key)) ?>">
+        <?php if (setting($key)): ?><img src="<?= img_url(setting($key)) ?>" alt="" style="height:48px !important;width:auto !important;max-width:240px !important;margin-bottom:8px;border:1px solid var(--border);border-radius:8px;padding:4px;background:#fff"><label class="check"><input type="checkbox" name="<?= $key ?>_remove" value="1"> Remove</label><?php endif; ?>
+        <input type="file" name="<?= $key ?>_file" accept="image/*">
+      <?php elseif ($type === 'textarea'): ?>
+        <label><?= e($label) ?></label><textarea name="<?= $key ?>" rows="3"><?= e(setting($key)) ?></textarea>
+      <?php else: ?>
+        <label><?= e($label) ?></label><input type="<?= $type ?>" name="<?= $key ?>" value="<?= e(setting($key)) ?>">
       <?php endif; ?>
+      <?php if ($help): ?><div class="help"><?= e($help) ?></div><?php endif; ?>
     <?php endforeach; ?>
-    <button class="btn" type="submit">Save Settings</button>
+    <button class="btn" type="submit"><i class="fa-solid fa-floppy-disk"></i> Save <?= e($groups[$tab][0]) ?></button>
   </form>
 </div>
 <?php require '../includes/dash_footer.php'; ?>

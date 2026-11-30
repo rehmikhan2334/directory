@@ -36,6 +36,9 @@ if (is_post()) {
         $matches = db_all($sql, $params);
         foreach ($matches as $mm) {
             db_exec("INSERT INTO lead_matches (lead_id, member_id) VALUES (?, ?)", [$leadId, (int)$mm['id']]);
+            $mu = db_one("SELECT u.name, u.email, p.company FROM users u JOIN member_profiles p ON p.user_id = u.id WHERE u.id = ?", [(int)$mm['id']]);
+            if ($mu) send_email($mu['email'], 'new_lead', ['name' => $mu['name'], 'company' => $mu['company'], 'lead_name' => $name, 'lead_email' => $email,
+                'lead_phone' => post('phone'), 'lead_message' => post('message')]);
         }
         flash('success', count($matches)
             ? 'Shukriya! Aapki request ' . count($matches) . ' professionals ko bhej di gayi hai. Woh jald rabta karenge.'

@@ -31,11 +31,11 @@ if (is_post()) {
     }
 
     if ($id) {
-        db_exec("UPDATE users SET name=?, email=?, status=?, plan_id=? WHERE id=?", [$name, $email, $status, $planId, $id]);
+        db_exec("UPDATE users SET name=?, email=?, status=?, plan_id=?, notes=? WHERE id=?", [$name, $email, $status, $planId, post('notes'), $id]);
         if ($password !== '') db_exec("UPDATE users SET password=? WHERE id=?", [password_hash($password, PASSWORD_DEFAULT), $id]);
     } else {
-        $id = db_exec("INSERT INTO users (name, email, password, role, status, plan_id) VALUES (?, ?, ?, 'member', ?, ?)",
-            [$name, $email, password_hash($password, PASSWORD_DEFAULT), $status, $planId]);
+        $id = db_exec("INSERT INTO users (name, email, password, role, status, plan_id, notes) VALUES (?, ?, ?, 'member', ?, ?, ?)",
+            [$name, $email, password_hash($password, PASSWORD_DEFAULT), $status, $planId, post('notes')]);
     }
 
     $vals = [$company, unique_slug('member_profiles', $company, $id, 'user_id'), post('tagline'), post('about'),
@@ -79,6 +79,8 @@ require '../includes/dash_header.php';
           <select name="status"><?php foreach (['active', 'pending', 'suspended'] as $s): ?><option value="<?= $s ?>" <?= ($u['status'] ?? 'active') === $s ? 'selected' : '' ?>><?= ucfirst($s) ?></option><?php endforeach; ?></select>
         </div>
       </div>
+      <label>Admin notes <span class="muted small">(sirf admin ko dikhte hain)</span></label>
+      <textarea name="notes" rows="3"><?= e($u['notes'] ?? '') ?></textarea>
       <?php if ($user): ?>
         <p class="muted small">Joined: <?= e($user['created_at']) ?> · Last login: <?= e($user['last_login'] ?: 'never') ?></p>
         <a class="btn btn-sm btn-light" href="impersonate.php?id=<?= $user['id'] ?>&csrf=<?= csrf_token() ?>"><i class="fa-solid fa-right-to-bracket"></i> Login as this member</a>
@@ -108,4 +110,29 @@ require '../includes/dash_header.php';
   </div>
   <button class="btn" type="submit"><i class="fa-solid fa-floppy-disk"></i> Save Member</button>
 </form>
+<?php if ($user):
+    $sid = (int)$user['id'];
+    $mstats = [
+        ['fa-solid fa-eye', (int)($profile['views'] ?? 0), 'Profile views'],
+        ['fa-solid fa-inbox', (int)db_val("SELECT COUNT(*) FROM lead_matches WHERE member_id = ?", [$sid]), 'Leads'],
+        ['fa-solid fa-star', (int)db_val("SELECT COUNT(*) FROM reviews WHERE member_id = ?", [$sid]), 'Reviews'],
+        ['fa-solid fa-newspaper', (int)db_val("SELECT COUNT(*) FROM posts WHERE user_id = ?", [$sid]), 'Posts'],
+    ];
+    $minv = db_all("SELECT i.*, pl.name AS plan_name FROM invoices i LEFT JOIN plans pl ON pl.id = i.plan_id WHERE i.user_id = ? ORDER BY i.id DESC LIMIT 6", [$sid]);
+    $mphotos = db_all("SELECT * FROM member_photos WHERE user_id = ? LIMIT 12", [$sid]);
+?>
+  <h2 style="margin:32px 0 16px">Member overview</h2>
+  <div class="grid grid-4 stats"><?php foreach ($mstats as [$ic, $v, $l]): ?><div class="card stat"><div class="stat-icon"><i class="<?= $ic ?>"></i></div><div><b><?= $v ?></b><span><?= $l ?></span></div></div><?php endforeach; ?></div>
+  <div class="grid grid-2">
+    <div class="card table-wrap"><h3 class="card-title"><i class="fa-solid fa-file-invoice-dollar"></i> Invoices</h3>
+      <table class="table"><tr><th>Plan</th><th>Amount</th><th>Status</th><th>Date</th></tr>
+      <?php foreach ($minv as $i): ?><tr><td><?= e($i['plan_name']) ?></td><td><?= money($i['amount']) ?></td><td><span class="status s-<?= e($i['status']) ?>"><?= e($i['status']) ?></span></td><td class="small"><?= date('M d, Y', strtotime($i['created_at'])) ?></td></tr><?php endforeach; ?>
+      <?php if (!$minv): ?><tr><td colspan="4" class="muted">No invoices</td></tr><?php endif; ?></table>
+    </div>
+    <div class="card"><h3 class="card-title"><i class="fa-solid fa-images"></i> Photos</h3>
+      <div class="gallery"><?php foreach ($mphotos as $ph): ?><a href="<?= img_url($ph['file']) ?>" target="_blank"><img src="<?= img_url($ph['file']) ?>" alt=""></a><?php endforeach; ?></div>
+      <?php if (!$mphotos): ?><p class="muted">No photos</p><?php endif; ?>
+    </div>
+  </div>
+<?php endif; ?>
 <?php require '../includes/dash_footer.php'; ?>

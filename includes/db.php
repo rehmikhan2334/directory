@@ -38,6 +38,14 @@ if (mysqli_num_rows(mysqli_query($conn, "SHOW TABLES LIKE 'settings'")) === 0) {
     }
 }
 
+// Purani database ho to naye features ki tables/columns khud add ho jayen
+require_once __DIR__ . '/migrate.php';
+try {
+    run_migrations();
+} catch (mysqli_sql_exception $e) {
+    die(DEBUG ? 'Database upgrade failed: ' . $e->getMessage() : 'Database upgrade failed.');
+}
+
 /**
  * Query chalao. $params ki values ? ki jagah lagengi.
  * Example: db_query("SELECT * FROM users WHERE id = ?", [5]);

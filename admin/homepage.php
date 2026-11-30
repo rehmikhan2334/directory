@@ -1,0 +1,168 @@
+<?php
+// Homepage Builder: hero section aur har section admin se control hota hai
+require '_init.php';
+
+$cfg = homepage_config();
+$names = homepage_section_names();
+
+if (is_post()) {
+    csrf_check();
+
+    if (post('action') === 'reset') {
+        save_setting('homepage', '');
+        flash('success', 'Homepage default settings par reset ho gaya.');
+        redirect('admin/homepage.php');
+    }
+
+    $h = $_POST['hero'] ?? [];
+    $hero = [];
+    foreach (homepage_defaults()['hero'] as $k => $def) {
+        $hero[$k] = is_int($def) ? (int)!empty($h[$k]) : trim((string)($h[$k] ?? ''));
+    }
+    $hero['overlay'] = max(0, min(100, (int)($h['overlay'] ?? 70)));
+    try {
+        $img = upload_image('hero_bg', 'site');
+        if ($img) $hero['bg_image'] = $img;
+    } catch (Exception $ex) {
+        flash('error', $ex->getMessage());
+        redirect('admin/homepage.php');
+    }
+
+    $sections = [];
+    foreach (homepage_defaults()['sections'] as $k => $def) {
+        $in = $_POST['sec'][$k] ?? [];
+        $sec = [
+            'enabled'  => (int)!empty($in['enabled']),
+            'order'    => (int)($in['order'] ?? $def['order']),
+            'eyebrow'  => trim((string)($in['eyebrow'] ?? '')),
+            'title'    => trim((string)($in['title'] ?? '')),
+            'subtitle' => trim((string)($in['subtitle'] ?? '')),
+        ];
+        if (isset($def['limit'])) $sec['limit'] = max(1, min(24, (int)($in['limit'] ?? $def['limit'])));
+        if ($k === 'how') {
+            $sec['steps'] = [];
+            foreach (($in['steps'] ?? []) as $st) {
+                if (trim($st['title'] ?? '') === '') continue;
+                $sec['steps'][] = ['icon' => trim($st['icon'] ?? 'fa-solid fa-circle'), 'title' => trim($st['title']), 'text' => trim($st['text'] ?? '')];
+            }
+        }
+        if ($k === 'cta') {
+            foreach (['btn1_text', 'btn1_link', 'btn2_text', 'btn2_link'] as $b) $sec[$b] = trim((string)($in[$b] ?? ''));
+        }
+        $sections[$k] = $sec;
+    }
+
+    save_setting('homepage', json_encode(['hero' => $hero, 'sections' => $sections], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+    flash('success', 'Homepage save ho gaya. Website par changes live hain.');
+    redirect('admin/homepage.php');
+}
+
+$hero = $cfg['hero'];
+$pageTitle = 'Homepage Builder';
+require '../includes/dash_header.php';
+?>
+<form method="post" enctype="multipart/form-data" class="form">
+  <?= csrf_field() ?>
+  <div class="card welcome">
+    <div><h2>Homepage Builder</h2><p>Hero section, har section ka title, on/off aur order yahan se control karein.</p></div>
+    <div class="actions">
+      <a class="btn btn-light" href="<?= url('index.php') ?>" target="_blank"><i class="fa-solid fa-eye"></i> Preview</a>
+      <button class="btn btn-light" type="submit"><i class="fa-solid fa-floppy-disk"></i> Save Homepage</button>
+    </div>
+  </div>
+
+  <details class="acc" open>
+    <summary><i class="fa-solid fa-panorama" style="color:var(--primary)"></i> Hero Section
+      <label class="switch" style="margin-left:auto" onclick="event.stopPropagation()"><input type="checkbox" name="hero[enabled]" value="1" <?= $hero['enabled'] ? 'checked' : '' ?>><span></span></label>
+    </summary>
+    <div class="acc-body">
+      <div class="grid grid-2">
+        <div>
+          <label>Badge text <span class="muted small">({count} = total businesses)</span></label>
+          <input type="text" name="hero[badge]" value="<?= e($hero['badge']) ?>">
+          <label>Main heading</label>
+          <input type="text" name="hero[title]" value="<?= e($hero['title']) ?>">
+          <label>Highlighted words <span class="muted small">(heading ka hissa jo gradient color mein dikhe)</span></label>
+          <input type="text" name="hero[highlight]" value="<?= e($hero['highlight']) ?>">
+          <label>Sub heading</label>
+          <textarea name="hero[subtitle]" rows="3"><?= e($hero['subtitle']) ?></textarea>
+          <div class="form-row">
+            <div><label>Button 1 text</label><input type="text" name="hero[btn1_text]" value="<?= e($hero['btn1_text']) ?>" placeholder="(optional)"></div>
+            <div><label>Button 1 link</label><input type="text" name="hero[btn1_link]" value="<?= e($hero['btn1_link']) ?>" placeholder="plans.php"></div>
+          </div>
+          <div class="form-row">
+            <div><label>Button 2 text</label><input type="text" name="hero[btn2_text]" value="<?= e($hero['btn2_text']) ?>" placeholder="(optional)"></div>
+            <div><label>Button 2 link</label><input type="text" name="hero[btn2_link]" value="<?= e($hero['btn2_link']) ?>"></div>
+          </div>
+        </div>
+        <div>
+          <label>Background image</label>
+          <?php if ($hero['bg_image']): ?><img class="thumb-wide" src="<?= img_url($hero['bg_image']) ?>" alt=""><?php endif; ?>
+          <input type="file" name="hero_bg" accept="image/*">
+          <label>Ya image URL</label>
+          <input type="text" name="hero[bg_image]" value="<?= e($hero['bg_image']) ?>">
+          <label>Dark overlay: <b id="ovv"><?= (int)$hero['overlay'] ?>%</b></label>
+          <input type="range" name="hero[overlay]" min="0" max="100" value="<?= (int)$hero['overlay'] ?>" oninput="document.getElementById('ovv').textContent=this.value+'%'" style="width:100%">
+          <div class="checks" style="margin-top:16px">
+            <label class="check"><input type="checkbox" name="hero[show_search]" value="1" <?= $hero['show_search'] ? 'checked' : '' ?>> Search box dikhayein</label>
+            <label class="check"><input type="checkbox" name="hero[show_popular]" value="1" <?= $hero['show_popular'] ? 'checked' : '' ?>> Popular searches dikhayein</label>
+            <label class="check"><input type="checkbox" name="hero[show_stats]" value="1" <?= $hero['show_stats'] ? 'checked' : '' ?>> Stats (businesses, reviews...) dikhayein</label>
+          </div>
+        </div>
+      </div>
+    </div>
+  </details>
+
+  <h3 style="margin:28px 0 12px">Homepage Sections <span class="muted small" style="font-weight:400">· order number chhota = upar</span></h3>
+  <?php foreach ($cfg['sections'] as $k => $sec): ?>
+    <details class="acc">
+      <summary>
+        <span class="muted small" style="width:28px">#<?= (int)$sec['order'] ?></span>
+        <?= e($names[$k] ?? $k) ?>
+        <?php if (!$sec['enabled']): ?><span class="status s-hidden">hidden</span><?php endif; ?>
+        <label class="switch" style="margin-left:auto" onclick="event.stopPropagation()"><input type="checkbox" name="sec[<?= $k ?>][enabled]" value="1" <?= $sec['enabled'] ? 'checked' : '' ?>><span></span></label>
+      </summary>
+      <div class="acc-body">
+        <div class="form-row">
+          <div><label>Order</label><input type="number" name="sec[<?= $k ?>][order]" value="<?= (int)$sec['order'] ?>"></div>
+          <?php if (isset($sec['limit'])): ?><div><label>Kitne items dikhayein</label><input type="number" min="1" max="24" name="sec[<?= $k ?>][limit]" value="<?= (int)$sec['limit'] ?>"></div><?php endif; ?>
+          <div><label>Small label (eyebrow)</label><input type="text" name="sec[<?= $k ?>][eyebrow]" value="<?= e($sec['eyebrow']) ?>"></div>
+        </div>
+        <?php if ($k === 'ad'): ?>
+          <p class="muted small" style="margin-top:12px">Yeh section "Banner Ads" mein position <b>home_middle</b> wala active ad dikhata hai.</p>
+        <?php endif; ?>
+        <label>Title</label><input type="text" name="sec[<?= $k ?>][title]" value="<?= e($sec['title']) ?>">
+        <label>Subtitle</label><input type="text" name="sec[<?= $k ?>][subtitle]" value="<?= e($sec['subtitle']) ?>">
+        <?php if ($k === 'how'): ?>
+          <label>Steps</label>
+          <?php $steps = $sec['steps']; while (count($steps) < 4) $steps[] = ['icon' => '', 'title' => '', 'text' => '']; ?>
+          <?php foreach ($steps as $i => $st): ?>
+            <div class="form-row" style="margin-bottom:8px">
+              <input type="text" name="sec[how][steps][<?= $i ?>][icon]" value="<?= e($st['icon']) ?>" placeholder="Icon (fa-solid fa-star)">
+              <input type="text" name="sec[how][steps][<?= $i ?>][title]" value="<?= e($st['title']) ?>" placeholder="Step title">
+              <input type="text" name="sec[how][steps][<?= $i ?>][text]" value="<?= e($st['text']) ?>" placeholder="Short description">
+            </div>
+          <?php endforeach; ?>
+          <p class="help">Khali title wala step show nahi hoga. Icons: fontawesome.com/icons</p>
+        <?php endif; ?>
+        <?php if ($k === 'cta'): ?>
+          <div class="form-row">
+            <div><label>Button 1 text</label><input type="text" name="sec[cta][btn1_text]" value="<?= e($sec['btn1_text']) ?>"></div>
+            <div><label>Button 1 link</label><input type="text" name="sec[cta][btn1_link]" value="<?= e($sec['btn1_link']) ?>"></div>
+            <div><label>Button 2 text</label><input type="text" name="sec[cta][btn2_text]" value="<?= e($sec['btn2_text']) ?>"></div>
+            <div><label>Button 2 link</label><input type="text" name="sec[cta][btn2_link]" value="<?= e($sec['btn2_link']) ?>"></div>
+          </div>
+        <?php endif; ?>
+      </div>
+    </details>
+  <?php endforeach; ?>
+
+  <div class="actions" style="margin-top:20px">
+    <button class="btn btn-lg" type="submit"><i class="fa-solid fa-floppy-disk"></i> Save Homepage</button>
+  </div>
+</form>
+<form method="post" onsubmit="return confirm('Homepage ki saari settings default par reset karein?')" style="margin-top:14px">
+  <?= csrf_field() ?><input type="hidden" name="action" value="reset">
+  <button class="btn btn-sm btn-light" type="submit"><i class="fa-solid fa-rotate-left"></i> Reset to default</button>
+</form>
+<?php require '../includes/dash_footer.php'; ?>

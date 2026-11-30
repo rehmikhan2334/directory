@@ -23,11 +23,14 @@ $current = basename($_SERVER['SCRIPT_NAME']);
 <?php endif; ?>
 <div class="dash">
   <aside class="dash-side" id="dashSide">
-    <a class="logo" href="<?= url('index.php') ?>"><span class="logo-mark"><i class="fa-solid fa-location-dot"></i></span> <?= e(setting('site_name')) ?></a>
+    <?= site_logo_html('logo') ?>
     <div class="dash-area"><?= e($area) ?></div>
     <nav>
-      <?php foreach ($menu as $file => [$icon, $label]): ?>
-        <a class="<?= $current === $file ? 'active' : '' ?>" href="<?= e($file) ?>"><i class="<?= e($icon) ?>"></i> <?= e($label) ?></a>
+      <?php foreach (($menuGroups ?? ['' => $menu]) as $groupName => $items): ?>
+        <?php if ($groupName !== '' && $groupName !== 'Main'): ?><div class="nav-label"><?= e($groupName) ?></div><?php endif; ?>
+        <?php foreach ($items as $file => [$icon, $label]): ?>
+          <a class="<?= $current === $file ? 'active' : '' ?>" href="<?= e($file) ?>"><i class="<?= e($icon) ?>"></i> <?= e($label) ?></a>
+        <?php endforeach; ?>
       <?php endforeach; ?>
       <div class="nav-label">General</div>
       <a href="<?= url('index.php') ?>" target="_blank"><i class="fa-solid fa-arrow-up-right-from-square"></i> View Website</a>
@@ -42,6 +45,19 @@ $current = basename($_SERVER['SCRIPT_NAME']);
     <div class="dash-top">
       <button class="nav-toggle" onclick="document.getElementById('dashSide').classList.toggle('open')" aria-label="Menu"><i class="fa-solid fa-bars"></i></button>
       <h1><?= e($pageTitle ?? 'Dashboard') ?></h1>
+      <?php if (!empty($menuGroups)): $notif = ($pendingMembers ?? 0) + ($pendingReviews ?? 0) + ($pendingClaims ?? 0) + ($unreadMessages ?? 0) + ($pendingInvoices ?? 0); ?>
+        <div class="top-notif" tabindex="0">
+          <i class="fa-regular fa-bell"></i><?php if ($notif): ?><span class="notif-dot"><?= $notif ?></span><?php endif; ?>
+          <div class="notif-menu">
+            <b>Needs attention</b>
+            <a href="members.php?status=pending"><i class="fa-solid fa-user-clock"></i> Pending members <span><?= (int)$pendingMembers ?></span></a>
+            <a href="reviews.php"><i class="fa-solid fa-star"></i> Pending reviews <span><?= (int)$pendingReviews ?></span></a>
+            <a href="claims.php"><i class="fa-solid fa-hand"></i> Claim requests <span><?= (int)$pendingClaims ?></span></a>
+            <a href="invoices.php?status=pending"><i class="fa-solid fa-file-invoice"></i> Pending invoices <span><?= (int)$pendingInvoices ?></span></a>
+            <a href="messages.php"><i class="fa-solid fa-envelope"></i> Unread messages <span><?= (int)$unreadMessages ?></span></a>
+          </div>
+        </div>
+      <?php endif; ?>
       <a class="btn btn-sm btn-light" href="<?= url('index.php') ?>" target="_blank"><i class="fa-solid fa-globe"></i> <span>Website</span></a>
     </div>
     <div class="dash-content">

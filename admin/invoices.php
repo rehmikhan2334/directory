@@ -7,6 +7,9 @@ if (is_post()) {
     if ($inv && post('action') === 'paid' && $inv['status'] !== 'paid') {
         db_exec("UPDATE invoices SET status = 'paid', paid_at = NOW(), method = ? WHERE id = ?", [post('method') ?: 'manual', (int)$inv['id']]);
         if ($inv['plan_id']) db_exec("UPDATE users SET plan_id = ? WHERE id = ?", [(int)$inv['plan_id'], (int)$inv['user_id']]);
+        if ($inv['discount_code']) db_exec("UPDATE discount_codes SET used = used + 1 WHERE code = ?", [$inv['discount_code']]);
+        $iu = db_one("SELECT u.name, u.email, pl.name AS plan FROM users u LEFT JOIN plans pl ON pl.id = ? WHERE u.id = ?", [(int)$inv['plan_id'], (int)$inv['user_id']]);
+        if ($iu) send_email($iu['email'], 'invoice_paid', ['name' => $iu['name'], 'plan' => $iu['plan'], 'amount' => money($inv['amount'])]);
         flash('success', 'Invoice paid mark ho gayi aur member ka plan activate ho gaya.');
     } elseif ($inv && post('action') === 'cancelled') {
         db_exec("UPDATE invoices SET status = 'cancelled' WHERE id = ?", [(int)$inv['id']]);

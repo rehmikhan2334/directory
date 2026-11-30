@@ -22,9 +22,16 @@ if (is_post()) {
     } else {
         // NOTE: yahan Stripe / PayPal / JazzCash checkout lagaya ja sakta hai.
         // Abhi manual payment: invoice banti hai, admin "Mark Paid" karta hai to plan activate hota hai.
-        db_exec("INSERT INTO invoices (user_id, plan_id, amount, status, note) VALUES (?, ?, ?, 'pending', 'Upgrade request')",
-            [$id, (int)$plan['id'], $plan['price']]);
-        flash('success', 'Invoice ban gayi. Payment confirm hote hi aapka ' . $plan['name'] . ' plan activate ho jayega.');
+        [$disc, $derr, $drow] = check_discount(post('discount_code'), $plan);
+        if ($derr) {
+            flash('error', $derr);
+            redirect('account/billing.php');
+        }
+        $amount = max(0, $plan['price'] - $disc);
+        db_exec("INSERT INTO invoices (user_id, plan_id, amount, discount_code, discount, status, note) VALUES (?, ?, ?, ?, ?, 'pending', 'Upgrade request')",
+            [$id, (int)$plan['id'], $amount, $drow['code'] ?? '', $disc]);
+        send_email($me['email'], 'invoice_created', ['name' => $me['name'], 'plan' => $plan['name'], 'amount' => money($amount), 'invoice_id' => '']);
+        flash('success', 'Invoice ban gayi' . ($disc ? ' (' . money($disc) . ' discount ke saath)' : '') . '. Payment confirm hote hi aapka ' . $plan['name'] . ' plan activate ho jayega.');
     }
     redirect('account/billing.php');
 }
@@ -55,6 +62,7 @@ require '../includes/dash_header.php';
         <button class="btn btn-block btn-light" disabled>Current Plan</button>
       <?php else: ?>
         <form method="post"><?= csrf_field() ?><input type="hidden" name="plan_id" value="<?= $p['id'] ?>">
+          <?php if ($p['price'] > 0): ?><input type="text" name="discount_code" placeholder="Discount code (optional)" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:10px;margin-bottom:6px;font-family:inherit;text-transform:uppercase"><?php endif; ?>
           <button class="btn btn-block" type="submit"><?= $p['price'] > $myPlan['price'] ? 'Upgrade' : 'Switch' ?></button>
         </form>
       <?php endif; ?>

@@ -9,6 +9,7 @@ $intro = [
     'event'  => 'Workshops, classes and meetups happening near you',
     'job'    => 'Latest job openings at local businesses',
     'coupon' => 'Exclusive deals and discounts from local businesses',
+    'discussion' => 'Questions and conversations from the community',
 ];
 
 $perPage = max(1, (int)setting('per_page', 12));

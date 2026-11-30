@@ -23,10 +23,38 @@ function is_logged_in()
     return current_user() !== null;
 }
 
+/** Admin panel access: super admin ya staff */
 function is_admin()
 {
     $u = current_user();
+    return $u && in_array($u['role'], ['admin', 'staff'], true);
+}
+
+function is_super_admin()
+{
+    $u = current_user();
     return $u && $u['role'] === 'admin';
+}
+
+/** Staff permissions (admin ke paas sab kuch) */
+function staff_permissions()
+{
+    return [
+        'members' => 'Members & Claims', 'plans' => 'Membership Plans', 'invoices' => 'Invoices & Discounts',
+        'categories' => 'Categories & Locations', 'posts' => 'Posts', 'reviews' => 'Reviews', 'leads' => 'Leads',
+        'messages' => 'Contact Messages', 'pages' => 'Pages, Homepage & Menus', 'ads' => 'Banner Ads',
+        'emails' => 'Emails', 'reports' => 'Reports', 'settings' => 'Settings',
+    ];
+}
+
+function admin_can($perm)
+{
+    $u = current_user();
+    if (!$u) return false;
+    if ($u['role'] === 'admin') return true;
+    if ($u['role'] !== 'staff') return false;
+    $perms = json_decode((string)$u['permissions'], true) ?: [];
+    return in_array($perm, $perms, true);
 }
 
 function login_user($user)

@@ -1,44 +1,34 @@
 </main>
+<?php $footerPages = db_all("SELECT title, slug FROM pages WHERE status = 'published' AND show_in_footer = 1 ORDER BY sort_order, title"); ?>
 <footer class="site-footer">
   <div class="container footer-grid">
     <div>
-      <a class="logo" href="<?= url('index.php') ?>"><span class="logo-mark"><i class="fa-solid fa-location-dot"></i></span> <?= e(setting('site_name')) ?></a>
-      <p><?= e(setting('site_tagline')) ?>. Find trusted professionals, read genuine reviews and connect directly.</p>
+      <?= site_logo_html() ?>
+      <p><?= e(setting('footer_text', setting('site_tagline'))) ?></p>
       <div class="footer-social">
-        <a href="#" aria-label="Facebook"><i class="fa-brands fa-facebook-f"></i></a>
-        <a href="#" aria-label="Instagram"><i class="fa-brands fa-instagram"></i></a>
-        <a href="#" aria-label="LinkedIn"><i class="fa-brands fa-linkedin-in"></i></a>
-        <a href="#" aria-label="X"><i class="fa-brands fa-x-twitter"></i></a>
+        <?php foreach (['facebook_url' => 'fa-facebook-f', 'instagram_url' => 'fa-instagram', 'linkedin_url' => 'fa-linkedin-in', 'twitter_url' => 'fa-x-twitter', 'youtube_url' => 'fa-youtube'] as $k => $icon): ?>
+          <?php if (setting($k)): ?><a href="<?= e(setting($k)) ?>" target="_blank" rel="noopener" aria-label="<?= e($k) ?>"><i class="fa-brands <?= $icon ?>"></i></a><?php endif; ?>
+        <?php endforeach; ?>
       </div>
     </div>
     <div>
       <h4>Explore</h4>
-      <a href="<?= url('search.php') ?>">All Listings</a>
-      <a href="<?= url('posts.php?type=event') ?>">Events</a>
-      <a href="<?= url('posts.php?type=coupon') ?>">Deals & Coupons</a>
-      <a href="<?= url('posts.php?type=job') ?>">Jobs</a>
-      <a href="<?= url('posts.php?type=blog') ?>">Blog</a>
+      <?php foreach (menu('footer_explore') as $mi): ?><a href="<?= e(link_url($mi['url'])) ?>"><?= e($mi['label']) ?></a><?php endforeach; ?>
     </div>
     <div>
       <h4>For Business</h4>
-      <a href="<?= url('plans.php') ?>">Pricing</a>
-      <a href="<?= url('plans.php') ?>">List Your Business</a>
-      <a href="<?= url('login.php') ?>">Member Login</a>
-      <a href="<?= url('quote.php') ?>">Get Quotes</a>
+      <?php foreach (menu('footer_business') as $mi): ?><a href="<?= e(link_url($mi['url'])) ?>"><?= e($mi['label']) ?></a><?php endforeach; ?>
     </div>
     <div>
-      <h4>Stay Updated</h4>
-      <p class="small">New businesses, events and deals in your inbox.</p>
-      <form class="newsletter" onsubmit="this.innerHTML='<p class=small>Thanks for subscribing!</p>';return false;">
-        <input type="email" placeholder="Your email" required>
-        <button class="btn btn-sm" type="submit">Join</button>
-      </form>
+      <h4>Company</h4>
+      <?php foreach ($footerPages as $fp): ?><a href="<?= url('page.php?slug=' . urlencode($fp['slug'])) ?>"><?= e($fp['title']) ?></a><?php endforeach; ?>
+      <a href="<?= url('contact.php') ?>">Contact</a>
       <p class="small" style="margin-top:14px"><i class="fa-regular fa-envelope"></i> <?= e(setting('contact_email')) ?></p>
     </div>
   </div>
   <div class="container copyright">
     <span>&copy; <?= date('Y') ?> <?= e(setting('site_name')) ?>. All rights reserved.</span>
-    <span><a href="<?= url('plans.php') ?>">Pricing</a><a href="mailto:<?= e(setting('contact_email')) ?>">Contact</a></span>
+    <span><a href="<?= url('page.php?slug=privacy-policy') ?>">Privacy</a><a href="<?= url('page.php?slug=terms-of-service') ?>">Terms</a><a href="<?= url('contact.php') ?>">Contact</a></span>
   </div>
 </footer>
 </body>

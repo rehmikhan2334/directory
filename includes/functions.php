@@ -91,10 +91,10 @@ function unique_slug($table, $text, $ignoreId = 0, $idCol = 'id')
 }
 
 /* ---------- Settings ---------- */
-function setting($key, $default = '')
+function setting($key, $default = '', $refresh = false)
 {
     static $cache = null;
-    if ($cache === null) {
+    if ($cache === null || $refresh) {
         $cache = [];
         foreach (db_all("SELECT skey, svalue FROM settings") as $r) $cache[$r['skey']] = $r['svalue'];
     }
@@ -181,10 +181,203 @@ function stars($rating)
 
 function post_types()
 {
-    return ['blog' => 'Articles', 'event' => 'Events', 'job' => 'Jobs', 'coupon' => 'Coupons'];
+    return ['blog' => 'Articles', 'event' => 'Events', 'discussion' => 'Discussions', 'job' => 'Jobs', 'coupon' => 'Deals'];
 }
 
 function valid_email($email)
 {
     return filter_var($email, FILTER_VALIDATE_EMAIL) !== false;
+}
+
+
+function save_setting($key, $value)
+{
+    db_exec("INSERT INTO settings (skey, svalue) VALUES (?, ?) ON DUPLICATE KEY UPDATE svalue = VALUES(svalue)", [$key, (string)$value]);
+    setting($key, '', true);
+}
+
+function setting_json($key, $default = [])
+{
+    $v = json_decode(setting($key, ''), true);
+    return is_array($v) ? $v : $default;
+}
+
+/* ---------- Homepage builder config (admin > Homepage) ---------- */
+function homepage_defaults()
+{
+    return [
+        'hero' => [
+            'enabled' => 1, 'badge' => '{count}+ verified businesses listed',
+            'title' => 'Find the best local businesses you can trust', 'highlight' => 'best local businesses',
+            'subtitle' => 'Compare reviews, explore services and connect with top-rated professionals in seconds.',
+            'bg_image' => 'https://picsum.photos/seed/city-skyline/1920/1080', 'overlay' => 70,
+            'show_search' => 1, 'show_popular' => 1, 'show_stats' => 1,
+            'btn1_text' => '', 'btn1_link' => '', 'btn2_text' => '', 'btn2_link' => '',
+        ],
+        'sections' => [
+            'categories'   => ['enabled' => 1, 'order' => 1, 'eyebrow' => 'Categories', 'title' => 'Explore by category', 'subtitle' => 'Browse the most popular business categories', 'limit' => 10],
+            'featured'     => ['enabled' => 1, 'order' => 2, 'eyebrow' => 'Featured', 'title' => 'Top-rated businesses', 'subtitle' => 'Hand-picked premium members near you', 'limit' => 6],
+            'how'          => ['enabled' => 1, 'order' => 3, 'eyebrow' => 'How it works', 'title' => 'Find the right pro in 3 easy steps', 'subtitle' => '',
+                               'steps' => [
+                                   ['icon' => 'fa-solid fa-magnifying-glass', 'title' => 'Search', 'text' => 'Search by service, category or city to find businesses near you.'],
+                                   ['icon' => 'fa-solid fa-star-half-stroke', 'title' => 'Compare', 'text' => 'Check photos, services and genuine customer reviews side by side.'],
+                                   ['icon' => 'fa-solid fa-handshake', 'title' => 'Connect', 'text' => 'Call, message or request free quotes directly from the business.'],
+                               ]],
+            'cities'       => ['enabled' => 1, 'order' => 4, 'eyebrow' => 'Locations', 'title' => 'Popular cities', 'subtitle' => 'Discover businesses in top cities', 'limit' => 5],
+            'ad'           => ['enabled' => 1, 'order' => 5, 'eyebrow' => '', 'title' => '', 'subtitle' => ''],
+            'events'       => ['enabled' => 1, 'order' => 6, 'eyebrow' => 'Events', 'title' => 'Upcoming events', 'subtitle' => 'Workshops, classes and meetups from local businesses', 'limit' => 3],
+            'deals'        => ['enabled' => 1, 'order' => 7, 'eyebrow' => 'Deals', 'title' => 'Hot deals & coupons', 'subtitle' => 'Save money at your favourite local spots', 'limit' => 4],
+            'testimonials' => ['enabled' => 1, 'order' => 8, 'eyebrow' => 'Reviews', 'title' => 'What customers are saying', 'subtitle' => '', 'limit' => 3],
+            'cta'          => ['enabled' => 1, 'order' => 9, 'eyebrow' => '', 'title' => 'Grow your business with us', 'subtitle' => 'Get discovered by thousands of customers every month. Create your listing in minutes and start receiving leads today.',
+                               'btn1_text' => 'List Your Business', 'btn1_link' => 'plans.php', 'btn2_text' => 'View Pricing', 'btn2_link' => 'plans.php'],
+            'recent'       => ['enabled' => 1, 'order' => 10, 'eyebrow' => 'New', 'title' => 'Recently added', 'subtitle' => 'The newest businesses to join our directory', 'limit' => 4],
+            'blog'         => ['enabled' => 1, 'order' => 11, 'eyebrow' => 'Blog', 'title' => 'Latest articles & tips', 'subtitle' => 'Expert advice from our member businesses', 'limit' => 3],
+        ],
+    ];
+}
+
+function homepage_section_names()
+{
+    return ['categories' => 'Categories', 'featured' => 'Featured Listings', 'how' => 'How It Works', 'cities' => 'Popular Cities',
+            'ad' => 'Banner Ad', 'events' => 'Upcoming Events', 'deals' => 'Deals & Coupons', 'testimonials' => 'Customer Reviews',
+            'cta' => 'Call To Action', 'recent' => 'Recently Added', 'blog' => 'Blog Articles'];
+}
+
+function homepage_config()
+{
+    $d = homepage_defaults();
+    $saved = setting_json('homepage');
+    $cfg = $d;
+    if (!empty($saved['hero'])) $cfg['hero'] = array_merge($d['hero'], $saved['hero']);
+    foreach ($d['sections'] as $k => $sec) {
+        if (!empty($saved['sections'][$k])) $cfg['sections'][$k] = array_merge($sec, $saved['sections'][$k]);
+    }
+    uasort($cfg['sections'], fn($a, $b) => (int)$a['order'] <=> (int)$b['order']);
+    return $cfg;
+}
+
+/* ---------- Menus (admin > Menus) ---------- */
+function menu_defaults()
+{
+    return [
+        'header' => [
+            ['label' => 'Explore', 'url' => 'search.php'],
+            ['label' => 'Events', 'url' => 'posts.php?type=event'],
+            ['label' => 'Deals', 'url' => 'posts.php?type=coupon'],
+            ['label' => 'Jobs', 'url' => 'posts.php?type=job'],
+            ['label' => 'Blog', 'url' => 'posts.php?type=blog'],
+            ['label' => 'Get Quotes', 'url' => 'quote.php'],
+        ],
+        'footer_explore' => [
+            ['label' => 'All Listings', 'url' => 'search.php'],
+            ['label' => 'Events', 'url' => 'posts.php?type=event'],
+            ['label' => 'Deals & Coupons', 'url' => 'posts.php?type=coupon'],
+            ['label' => 'Jobs', 'url' => 'posts.php?type=job'],
+            ['label' => 'Discussions', 'url' => 'posts.php?type=discussion'],
+        ],
+        'footer_business' => [
+            ['label' => 'Pricing', 'url' => 'plans.php'],
+            ['label' => 'List Your Business', 'url' => 'plans.php'],
+            ['label' => 'Member Login', 'url' => 'login.php'],
+            ['label' => 'Get Quotes', 'url' => 'quote.php'],
+            ['label' => 'Contact Us', 'url' => 'contact.php'],
+        ],
+    ];
+}
+
+function menu($key)
+{
+    $saved = setting_json('menus');
+    return $saved[$key] ?? menu_defaults()[$key] ?? [];
+}
+
+/** Menu link: relative (page.php) ya full URL dono chalte hain */
+function link_url($u)
+{
+    return preg_match('#^(https?:|mailto:|tel:|\#)#i', $u) ? $u : url($u);
+}
+
+function site_logo_html($class = 'logo')
+{
+    $logo = setting('site_logo');
+    $inner = $logo
+        ? '<img src="' . img_url($logo) . '" alt="' . e(setting('site_name')) . '" style="height:40px !important;width:auto !important;max-width:200px !important">'
+        : '<span class="logo-mark"><i class="fa-solid fa-location-dot"></i></span> ' . e(setting('site_name'));
+    return '<a class="' . $class . '" href="' . url('index.php') . '">' . $inner . '</a>';
+}
+
+/* ---------- Activity log ---------- */
+function log_activity($action, $details = '')
+{
+    $u = function_exists('current_user') ? current_user() : null;
+    try {
+        db_exec("INSERT INTO activity_log (user_id, user_name, action, details, ip) VALUES (?, ?, ?, ?, ?)",
+            [$u['id'] ?? null, $u['name'] ?? 'Guest', mb_substr($action, 0, 100), mb_substr($details, 0, 500), $_SERVER['REMOTE_ADDR'] ?? '']);
+    } catch (Exception $e) {
+    }
+}
+
+/* ---------- Emails (templates + log) ---------- */
+function send_email($to, $tkey, $vars = [], $subject = null, $body = null)
+{
+    if ($tkey !== 'custom') {
+        $t = db_one("SELECT * FROM email_templates WHERE tkey = ?", [$tkey]);
+        if (!$t) return false;
+        $subject = $t['subject'];
+        $body = $t['body'];
+    }
+    $vars += [
+        'site_name' => setting('site_name'), 'contact_email' => setting('contact_email'),
+        'dashboard_url' => (isset($_SERVER['HTTP_HOST']) ? (empty($_SERVER['HTTPS']) ? 'http://' : 'https://') . $_SERVER['HTTP_HOST'] : '') . url('account/index.php'),
+    ];
+    foreach ($vars as $k => $v) {
+        $subject = str_replace('{' . $k . '}', (string)$v, $subject);
+        $body = str_replace('{' . $k . '}', (string)$v, $body);
+    }
+    $status = 'logged';
+    if (setting('send_emails') === '1' && valid_email($to)) {
+        $from = setting('email_from', setting('contact_email'));
+        $headers = 'From: ' . setting('email_from_name', setting('site_name')) . ' <' . $from . ">\r\nContent-Type: text/plain; charset=UTF-8";
+        $status = @mail($to, $subject, $body, $headers) ? 'sent' : 'failed';
+    }
+    db_exec("INSERT INTO email_log (to_email, subject, body, template, status) VALUES (?, ?, ?, ?, ?)", [$to, $subject, $body, $tkey, $status]);
+    return $status !== 'failed';
+}
+
+/* ---------- Banner ads ---------- */
+function show_ad($position, $class = '')
+{
+    if (setting('enable_ads', '1') !== '1') return '';
+    $ad = db_one("SELECT * FROM ads WHERE position = ? AND status = 'active'
+                  AND (start_date IS NULL OR start_date <= CURDATE()) AND (end_date IS NULL OR end_date >= CURDATE())
+                  ORDER BY RAND() LIMIT 1", [$position]);
+    if (!$ad) return '';
+    db_exec("UPDATE ads SET impressions = impressions + 1 WHERE id = ?", [(int)$ad['id']]);
+    return '<a class="ad-banner ad-' . e($position) . ' ' . e($class) . '" href="' . url('ad.php?id=' . $ad['id']) . '" target="_blank" rel="sponsored noopener">'
+        . '<span class="ad-label">Ad</span><img src="' . img_url($ad['image']) . '" alt="' . e($ad['title']) . '" loading="lazy"></a>';
+}
+
+/* ---------- Discount codes ---------- */
+/** Wapas: [discountAmount, errorMessage|null, codeRow] */
+function check_discount($code, $plan)
+{
+    $code = strtoupper(trim($code));
+    if ($code === '') return [0, null, null];
+    $d = db_one("SELECT * FROM discount_codes WHERE code = ?", [$code]);
+    if (!$d || $d['status'] !== 'active') return [0, 'Discount code sahi nahi hai.', null];
+    if ($d['expires_at'] && $d['expires_at'] < date('Y-m-d')) return [0, 'Yeh discount code expire ho chuka hai.', null];
+    if ($d['max_uses'] > 0 && $d['used'] >= $d['max_uses']) return [0, 'Is code ki limit poori ho chuki hai.', null];
+    if ($d['plan_id'] && $d['plan_id'] != $plan['id']) return [0, 'Yeh code is plan par apply nahi hota.', null];
+    $amount = $d['type'] === 'percent' ? $plan['price'] * $d['value'] / 100 : $d['value'];
+    return [round(min($amount, $plan['price']), 2), null, $d];
+}
+
+function time_ago($datetime)
+{
+    $diff = time() - strtotime($datetime);
+    if ($diff < 60) return 'just now';
+    if ($diff < 3600) return floor($diff / 60) . ' min ago';
+    if ($diff < 86400) return floor($diff / 3600) . ' hours ago';
+    if ($diff < 604800) return floor($diff / 86400) . ' days ago';
+    return date('M d, Y', strtotime($datetime));
 }

@@ -1,6 +1,10 @@
 <?php
 require 'includes/init.php';
 if (is_logged_in()) redirect('account/index.php');
+if (setting('allow_registration', '1') !== '1') {
+    flash('info', 'New registrations are currently closed.');
+    redirect('index.php');
+}
 
 $plans = db_all("SELECT * FROM plans WHERE status = 'active' ORDER BY sort_order, price");
 $cities = db_all("SELECT * FROM cities ORDER BY name");
@@ -38,6 +42,8 @@ if (is_post()) {
                 [$uid, $plan['id'], $plan['price']]);
         }
 
+        send_email($email, 'welcome', ['name' => $name, 'company' => $company]);
+        if ($plan['price'] > 0) send_email($email, 'invoice_created', ['name' => $name, 'plan' => $plan['name'], 'amount' => money($plan['price']), 'invoice_id' => '']);
         login_user(['id' => $uid]);
         flash('success', 'Welcome! Aapka account ban gaya hai. Ab apni profile complete karein.');
         if ($plan['price'] > 0) flash('info', $plan['name'] . ' plan ki invoice ban gayi hai. Payment ke baad plan activate ho jayega.');

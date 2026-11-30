@@ -30,6 +30,8 @@ if (is_post()) {
         $leadId = db_exec("INSERT INTO leads (name, email, phone, message, source) VALUES (?, ?, ?, ?, 'profile')",
             [$name, $email, post('phone'), post('message')]);
         db_exec("INSERT INTO lead_matches (lead_id, member_id) VALUES (?, ?)", [$leadId, (int)$m['uid']]);
+        send_email($m['email'], 'new_lead', ['name' => $m['owner'], 'company' => $m['company'], 'lead_name' => $name, 'lead_email' => $email,
+            'lead_phone' => post('phone'), 'lead_message' => post('message')]);
         flash('success', 'Your message has been sent. The business will contact you soon.');
     } elseif (post('action') === 'review') {
         $rating = max(1, min(5, (int)post('rating')));
@@ -96,6 +98,7 @@ $showContact = $plan && $plan['show_contact'];
     <a href="#reviews">Reviews (<?= count($reviews) ?>)</a>
     <?php if ($posts): ?><a href="#posts">Posts</a><?php endif; ?>
     <a href="#contact">Contact</a>
+    <?php if (empty($m['claimed']) && setting('enable_claims', '1') === '1'): ?><a href="<?= url('claim.php?slug=' . urlencode($m['slug'])) ?>" style="margin-left:auto;color:var(--primary)"><i class="fa-solid fa-hand"></i> Claim this listing</a><?php endif; ?>
   </nav>
 </div>
 
@@ -203,6 +206,7 @@ $showContact = $plan && $plan['show_contact'];
           <button class="btn btn-block" type="submit"><i class="fa-solid fa-paper-plane"></i> Send Message</button>
         </form>
       </div>
+      <?= show_ad('profile_sidebar') ?>
     </div>
   </aside>
 </div>
