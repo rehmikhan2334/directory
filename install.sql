@@ -642,7 +642,7 @@ INSERT INTO lead_matches (lead_id, member_id, is_read) VALUES
 INSERT INTO settings (skey, svalue) VALUES
 ('site_name', 'Brilliant Directory'),
 ('site_tagline', 'Discover the best local businesses near you'),
-('primary_color', '#4f46e5'),
+('primary_color', '#0e5c63'),
 ('currency', '$'),
 ('contact_email', 'admin@example.com'),
 ('auto_approve_members', '1'),

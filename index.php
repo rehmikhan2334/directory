@@ -123,18 +123,25 @@ foreach ($S as $key => $s):
                     WHERE cc.id = c.id OR cc.parent_id = c.id) AS total FROM categories c WHERE c.parent_id IS NULL ORDER BY total DESC, c.name LIMIT ?", [$lim($key)]);
             if (!$rows) break;
             sec_head($s, 'search.php', 'View all'); ?>
-            <div class="grid grid-5 grid-cats">
+            <div class="slider" data-slider>
+              <button class="slide-btn prev" type="button" aria-label="Previous"><i class="fa-solid fa-chevron-left"></i></button>
+              <div class="slider-track cat-track">
               <?php foreach ($rows as $c): ?>
-                <a class="cat-card" href="<?= url('search.php?category=' . $c['id']) ?>"><div class="cat-icon"><i class="<?= e($c['icon']) ?>"></i></div><div><h3><?= e($c['name']) ?></h3><span><?= (int)$c['total'] ?> listings</span></div></a>
+                <a class="cat-photo" href="<?= url('search.php?category=' . $c['id']) ?>">
+                  <img src="<?= img_url($c['image'] ?? '') ?>" alt="<?= e($c['name']) ?>" loading="lazy">
+                  <div class="cp-body"><div><h3><?= e($c['name']) ?></h3><span><?= (int)$c['total'] ?> businesses</span></div><span class="cp-go"><i class="fa-solid fa-arrow-right"></i></span></div>
+                </a>
               <?php endforeach; ?>
+              </div>
+              <button class="slide-btn next" type="button" aria-label="Next"><i class="fa-solid fa-chevron-right"></i></button>
             </div>
             <?php break;
 
         case 'featured':
-            $rows = db_all(member_select_sql() . " WHERE $active AND pl.featured = 1 ORDER BY RAND() LIMIT ?", [$lim($key)]);
+            $rows = db_all(member_select_sql() . " WHERE $active AND (pl.featured = 1 OR p.verified = 1) ORDER BY pl.featured DESC, RAND() LIMIT ?", [$lim($key)]);
             if (!$rows) break;
-            sec_head($s, 'search.php', 'See all listings'); ?>
-            <div class="grid grid-3"><?php foreach ($rows as $m) include 'includes/member_card.php'; ?></div>
+            sec_head($s, 'search.php', 'View all businesses'); ?>
+            <div class="grid grid-4"><?php foreach ($rows as $m) include 'includes/pro_card.php'; ?></div>
             <?php break;
 
         case 'how':
@@ -142,7 +149,7 @@ foreach ($S as $key => $s):
             sec_head($s, '', '', true); ?>
             <div class="grid grid-<?= min(4, count($s['steps'])) ?> steps">
               <?php foreach ($s['steps'] as $i => $st): ?>
-                <div class="step"><div class="step-icon"><i class="<?= e($st['icon']) ?>"></i></div><h3><?= e($st['title']) ?></h3><p class="muted"><?= e($st['text']) ?></p>
+                <div class="step"><div class="step-icon"><i class="<?= e($st['icon']) ?>"></i></div><div><h3><?= e($st['title']) ?></h3><p class="muted"><?= e($st['text']) ?></p></div>
                   <?php if ($i < count($s['steps']) - 1): ?><i class="fa-solid fa-arrow-right-long step-arrow"></i><?php endif; ?></div>
               <?php endforeach; ?>
             </div>
@@ -199,7 +206,7 @@ foreach ($S as $key => $s):
 
         case 'cta': ?>
             <div class="cta">
-              <div><h2><?= e($s['title']) ?></h2><p><?= e($s['subtitle']) ?></p></div>
+              <div class="cta-left"><div class="cta-icon"><i class="fa-regular fa-compass"></i></div><div><h2><?= e($s['title']) ?></h2><p><?= e($s['subtitle']) ?></p></div></div>
               <div class="cta-actions">
                 <?php if ($s['btn1_text']): ?><a class="btn btn-lg btn-white" href="<?= e(link_url($s['btn1_link'])) ?>"><?= e($s['btn1_text']) ?></a><?php endif; ?>
                 <?php if ($s['btn2_text']): ?><a class="btn btn-lg btn-ghost" href="<?= e(link_url($s['btn2_link'])) ?>"><?= e($s['btn2_text']) ?></a><?php endif; ?>

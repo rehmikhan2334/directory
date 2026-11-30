@@ -14,15 +14,22 @@ if (is_post()) {
     $cid = (int)post('id');
     $parent = (int)post('parent_id') ?: null;
     if ($parent === $cid) $parent = null;
+    try {
+        $catImg = upload_image('image_file', 'categories');
+    } catch (Exception $ex) {
+        flash('error', $ex->getMessage());
+        redirect('admin/categories.php');
+    }
+    $catImage = $catImg ?: post('image');
     if ($name === '') {
         flash('error', 'Name zaroori hai.');
     } elseif ($cid) {
-        db_exec("UPDATE categories SET name=?, slug=?, parent_id=?, icon=? WHERE id=?",
-            [$name, unique_slug('categories', post('slug') ?: $name, $cid), $parent, post('icon') ?: 'fa-solid fa-folder', $cid]);
+        db_exec("UPDATE categories SET name=?, slug=?, parent_id=?, icon=?, image=? WHERE id=?",
+            [$name, unique_slug('categories', post('slug') ?: $name, $cid), $parent, post('icon') ?: 'fa-solid fa-folder', $catImage, $cid]);
         flash('success', 'Category update ho gayi.');
     } else {
-        db_exec("INSERT INTO categories (name, slug, parent_id, icon) VALUES (?, ?, ?, ?)",
-            [$name, unique_slug('categories', post('slug') ?: $name), $parent, post('icon') ?: 'fa-solid fa-folder']);
+        db_exec("INSERT INTO categories (name, slug, parent_id, icon, image) VALUES (?, ?, ?, ?, ?)",
+            [$name, unique_slug('categories', post('slug') ?: $name), $parent, post('icon') ?: 'fa-solid fa-folder', $catImage]);
         flash('success', 'Category add ho gayi.');
     }
     redirect('admin/categories.php');
@@ -56,7 +63,7 @@ require '../includes/dash_header.php';
   </div>
   <div class="card">
     <h2><?= $edit ? 'Edit Category' : 'Add Category' ?></h2>
-    <form method="post" class="form">
+    <form method="post" class="form" enctype="multipart/form-data">
       <?= csrf_field() ?>
       <input type="hidden" name="id" value="<?= (int)($f['id'] ?? 0) ?>">
       <label>Name</label><input type="text" name="name" value="<?= e($f['name'] ?? '') ?>" required>
@@ -67,6 +74,10 @@ require '../includes/dash_header.php';
       </select>
       <label>Icon class <small class="muted">(Font Awesome, e.g. fa-solid fa-tooth)</small></label>
       <input type="text" name="icon" value="<?= e($f['icon'] ?? 'fa-solid fa-folder') ?>">
+      <label>Photo <span class="muted small">(homepage "Browse by category" card)</span></label>
+      <?php if (!empty($f['image'])): ?><img class="thumb" src="<?= img_url($f['image']) ?>" alt=""><?php endif; ?>
+      <input type="file" name="image_file" accept="image/*">
+      <input type="text" name="image" value="<?= e($f['image'] ?? '') ?>" placeholder="ya image URL" style="margin-top:6px">
       <button class="btn" type="submit"><?= $edit ? 'Update' : 'Add' ?></button>
       <?php if ($edit): ?><a class="btn btn-light" href="categories.php">Cancel</a><?php endif; ?>
     </form>

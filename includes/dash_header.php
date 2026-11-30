@@ -12,10 +12,11 @@ $current = basename($_SERVER['SCRIPT_NAME']);
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-<link rel="stylesheet" href="<?= url('assets/css/style.css') ?>?v=2">
-<style>:root{--primary:<?= e(setting('primary_color', '#4f46e5')) ?>;}</style>
+<link rel="stylesheet" href="<?= url('assets/css/style.css') ?>?v=4">
+<link rel="stylesheet" href="<?= url('assets/css/theme.css') ?>?v=4">
+<style>:root{--primary:<?= e(setting('primary_color', '#0e5c63')) ?>;--accent:<?= e(setting('accent_color', '#f97316')) ?>;--dark:<?= e(setting('dark_color', '#1f2d41')) ?>;}</style>
 </head>
 <body class="dash-body">
 <?php if (!empty($_SESSION['impersonator_id'])): ?>

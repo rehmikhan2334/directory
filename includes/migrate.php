@@ -4,7 +4,7 @@
 // Har request par sirf ek chhoti query (db_version check) chalti hai.
 // =====================================================
 
-define('DB_VERSION', 3);
+define('DB_VERSION', 4);
 
 function column_exists($table, $column)
 {
@@ -41,6 +41,7 @@ function run_migrations()
 
     if ($version < 2) migrate_v2();
     if ($version < 3) migrate_v3();
+    if ($version < 4) migrate_v4();
 
     mysqli_query($conn, "INSERT INTO settings (skey, svalue) VALUES ('db_version', '" . DB_VERSION . "')
                          ON DUPLICATE KEY UPDATE svalue = VALUES(svalue)");
@@ -200,4 +201,16 @@ function migrate_v3()
 
     $hasChats = mysqli_fetch_row(mysqli_query($conn, "SELECT COUNT(*) FROM conversations"))[0];
     if (!$hasChats) run_sql_file(__DIR__ . '/../database/demo_v3.sql');
+}
+
+function migrate_v4()
+{
+    global $conn;
+    $q = fn($sql) => mysqli_query($conn, $sql);
+    // Naya theme (teal + orange). Sirf tab badlo jab purana default color laga ho.
+    $q("UPDATE settings SET svalue = '#0e5c63' WHERE skey = 'primary_color' AND LOWER(svalue) IN ('#4f46e5', '')");
+    $q("INSERT IGNORE INTO settings (skey, svalue) VALUES ('accent_color', '#f97316'), ('dark_color', '#1f2d41')");
+    // Category photos (homepage "Browse by category")
+    if (!column_exists('categories', 'image')) $q("ALTER TABLE categories ADD image VARCHAR(255) DEFAULT ''");
+    $q("UPDATE categories SET image = CONCAT('https://picsum.photos/seed/cat-', slug, '/600/700') WHERE image = '' OR image IS NULL");
 }

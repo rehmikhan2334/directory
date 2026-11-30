@@ -20,10 +20,11 @@ if (setting('maintenance_mode') === '1' && !is_admin() && !in_array($currentPage
 <meta name="description" content="<?= e($metaDesc ?? setting('site_tagline')) ?>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-<link rel="stylesheet" href="<?= url('assets/css/style.css') ?>?v=2">
-<style>:root{--primary:<?= e(setting('primary_color', '#4f46e5')) ?>;}</style>
+<link rel="stylesheet" href="<?= url('assets/css/style.css') ?>?v=4">
+<link rel="stylesheet" href="<?= url('assets/css/theme.css') ?>?v=4">
+<style>:root{--primary:<?= e(setting('primary_color', '#0e5c63')) ?>;--accent:<?= e(setting('accent_color', '#f97316')) ?>;--dark:<?= e(setting('dark_color', '#1f2d41')) ?>;}</style>
 <?php if (setting('favicon')): ?><link rel="icon" href="<?= img_url(setting('favicon')) ?>"><?php endif; ?>
 <?php if (preg_match('/^G-[A-Z0-9]+$/', setting('google_analytics'))): ?>
 <script async src="https://www.googletagmanager.com/gtag/js?id=<?= e(setting('google_analytics')) ?>"></script>
@@ -34,6 +35,15 @@ if (setting('maintenance_mode') === '1' && !is_admin() && !in_array($currentPage
 <?php if (!empty($_SESSION['impersonator_id'])): ?>
 <div class="impersonate-bar"><i class="fa-solid fa-user-secret"></i> Aap member ke taur par logged in hain. <a href="<?= url('admin/stop_impersonate.php') ?>">Admin par wapas jayein</a></div>
 <?php endif; ?>
+<div class="topbar">
+  <div class="container">
+    <div class="tb-left"><i class="fa-regular fa-envelope"></i> <?= e(setting('contact_email')) ?><?php if (setting('contact_phone')): ?> &nbsp;·&nbsp; <i class="fa-solid fa-phone"></i> <?= e(setting('contact_phone')) ?><?php endif; ?></div>
+    <div class="tb-links">
+      <?php foreach (['facebook_url' => 'fa-facebook-f', 'instagram_url' => 'fa-instagram', 'linkedin_url' => 'fa-linkedin-in', 'twitter_url' => 'fa-x-twitter'] as $k => $ic): if (setting($k)): ?><a href="<?= e(setting($k)) ?>" target="_blank" rel="noopener" aria-label="<?= e($k) ?>"><i class="fa-brands <?= $ic ?>"></i></a><?php endif; endforeach; ?>
+      <a href="<?= url('contact.php') ?>">Contact</a>
+    </div>
+  </div>
+</div>
 <header class="site-header">
   <div class="container nav-wrap">
     <?= site_logo_html() ?>
@@ -47,7 +57,7 @@ if (setting('maintenance_mode') === '1' && !is_admin() && !in_array($currentPage
         <a href="<?= url('logout.php') ?>">Logout</a>
         <a class="btn" href="<?= url(in_array($u['role'], ['admin', 'staff'], true) ? 'admin/index.php' : 'account/index.php') ?>"><i class="fa-solid fa-gauge"></i> Dashboard</a>
       <?php else: ?>
-        <a href="<?= url('login.php') ?>"<?= $navActive('login.php') ?>>Sign In</a>
+        <a class="nav-login" href="<?= url('login.php') ?>"<?= $navActive('login.php') ?>><i class="fa-solid fa-right-to-bracket"></i> Login</a>
         <?php if (setting('allow_registration', '1') === '1'): ?><a class="btn" href="<?= url('plans.php') ?>"><i class="fa-solid fa-plus"></i> List Your Business</a><?php endif; ?>
       <?php endif; ?>
     </nav>

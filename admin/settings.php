@@ -13,7 +13,10 @@ $groups = [
     'branding' => ['Branding', 'fa-solid fa-palette', [
         'site_logo'     => ['Logo', 'image', 'PNG/SVG-like transparent logo, height ~40px par dikhta hai'],
         'favicon'       => ['Favicon', 'image', 'Square image 64×64'],
-        'primary_color' => ['Primary color', 'color', 'Buttons, links aur highlights ka rang'],
+        'logo_tagline'  => ['Logo tagline', 'text', 'Logo ke neeche chhota text (jab logo image na ho)'],
+        'primary_color' => ['Primary color (teal)', 'color', 'Headings, links, footer aur icons ka rang'],
+        'accent_color'  => ['Accent color (orange)', 'color', 'Buttons aur highlights ka rang'],
+        'dark_color'    => ['Dark color (navy)', 'color', 'Top bar, CTA box aur admin sidebar'],
     ]],
     'seo' => ['SEO', 'fa-solid fa-magnifying-glass-chart', [
         'meta_title'       => ['Homepage meta title', 'text', ''],
