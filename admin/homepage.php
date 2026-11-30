@@ -94,6 +94,7 @@ require '../includes/dash_header.php';
         <div>
           <label>Hero layout</label>
           <select name="hero[layout]">
+            <option value="studio" <?= $hero['layout'] === 'studio' ? 'selected' : '' ?>>Studio: animated map + live provider card (recommended)</option>
             <option value="split" <?= $hero['layout'] === 'split' ? 'selected' : '' ?>>Split: text left, photo right</option>
             <option value="background" <?= $hero['layout'] === 'background' ? 'selected' : '' ?>>Full background image</option>
           </select>

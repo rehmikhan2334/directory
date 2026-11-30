@@ -233,13 +233,13 @@ function homepage_defaults()
 {
     return [
         'hero' => [
-            'enabled' => 1, 'layout' => 'background', 'side_image' => 'https://picsum.photos/seed/hero-people/900/1000',
+            'enabled' => 1, 'layout' => 'studio', 'side_image' => 'https://picsum.photos/seed/hero-people/900/1000',
             'badge' => '{count}+ providers listed',
             'title' => 'Find trusted ketamine care near you', 'highlight' => 'ketamine care',
             'subtitle' => 'Compare clinics, clinicians and therapists by location, conditions treated, telehealth and insurance options.',
             'bg_image' => 'https://picsum.photos/seed/hero-consult/1920/1080', 'overlay' => 65,
             'show_search' => 1, 'show_popular' => 0, 'show_stats' => 0,
-            'btn1_text' => '', 'btn1_link' => '', 'btn2_text' => '', 'btn2_link' => '',
+            'btn1_text' => 'Browse all providers', 'btn1_link' => 'search.php', 'btn2_text' => 'Are you a provider? List your practice', 'btn2_link' => 'join.php',
         ],
         'sections' => [
             'trust'        => ['enabled' => 1, 'order' => 0, 'eyebrow' => '', 'title' => '', 'subtitle' => '',
@@ -266,10 +266,13 @@ function homepage_defaults()
                                'subtitle' => 'Create a clear, trustworthy profile and connect with people who are actively looking for care.',
                                'bullets' => "Apply for a verified badge\nShow services & conditions treated\nReceive enquiries & live chats\nCollect moderated reviews",
                                'btn_text' => 'List Your Practice', 'btn_link' => 'join.php', 'image' => 'https://picsum.photos/seed/clinic-team/900/700'],
-            'cta'          => ['enabled' => 1, 'order' => 13, 'eyebrow' => '', 'title' => 'Ready to find the right care?', 'subtitle' => 'Search providers near you, compare options and reach out when you are ready.',
+            'cta'          => ['enabled' => 1, 'order' => 14, 'eyebrow' => '', 'title' => 'Ready to find the right care?', 'subtitle' => 'Search providers near you, compare options and reach out when you are ready.',
                                'btn1_text' => 'Find a Provider', 'btn1_link' => 'search.php', 'btn2_text' => 'List Your Practice', 'btn2_link' => 'join.php'],
             'recent'       => ['enabled' => 0, 'order' => 12, 'eyebrow' => 'New', 'title' => 'Recently added', 'subtitle' => 'The newest providers in the directory', 'limit' => 4],
-            'blog'         => ['enabled' => 1, 'order' => 11, 'eyebrow' => '', 'title' => 'Guides & articles', 'subtitle' => '', 'limit' => 4],
+            'blog'         => ['enabled' => 1, 'order' => 11, 'eyebrow' => 'Learn', 'title' => 'Guides & articles', 'subtitle' => 'Plain-language guides to help you prepare.', 'limit' => 3],
+            'treatments'   => ['enabled' => 1, 'order' => 3, 'eyebrow' => 'Explore', 'title' => 'Explore conditions & treatment options', 'subtitle' => 'Learn the basics — what is FDA-approved, what is off-label, and what to ask.', 'limit' => 6],
+            'faq'          => ['enabled' => 1, 'order' => 12, 'eyebrow' => 'Good to know', 'title' => 'Questions people ask', 'subtitle' => '', 'limit' => 4],
+            'newsletter'   => ['enabled' => 1, 'order' => 13, 'eyebrow' => 'Stay informed', 'title' => 'Get new guides in your inbox', 'subtitle' => 'Occasional, plain-language updates on finding safe, trusted care.', 'limit' => 1],
         ],
     ];
 }
@@ -278,7 +281,7 @@ function homepage_section_names()
 {
     return ['trust' => 'Trust Bar (4 points)', 'providers' => 'For Providers (join section)', 'categories' => 'Categories', 'featured' => 'Featured Listings', 'how' => 'How It Works', 'cities' => 'Popular Cities',
             'ad' => 'Banner Ad', 'events' => 'Upcoming Events', 'deals' => 'Deals & Coupons', 'testimonials' => 'Customer Reviews',
-            'cta' => 'Call To Action', 'recent' => 'Recently Added', 'blog' => 'Blog Articles'];
+            'cta' => 'Call To Action', 'recent' => 'Recently Added', 'blog' => 'Blog Articles', 'treatments' => 'Conditions & Treatments', 'faq' => 'FAQ', 'newsletter' => 'Newsletter'];
 }
 
 function homepage_config()
@@ -299,11 +302,11 @@ function menu_defaults()
 {
     return [
         'header' => [
-            ['label' => 'Find a Provider', 'url' => 'search.php'],
-            ['label' => 'Locations', 'url' => 'locations.php'],
-            ['label' => 'How It Works', 'url' => 'page.php?slug=how-it-works'],
-            ['label' => 'Resources', 'url' => 'page.php?slug=resources'],
-            ['label' => 'Blog', 'url' => 'blog.php'],
+            ['label' => 'Find Providers', 'url' => 'search.php'],
+            ['label' => 'Treatments', 'url' => 'treatments.php'],
+            ['label' => 'Resources', 'url' => 'resources.php'],
+            ['label' => 'About', 'url' => 'page.php?slug=about-us'],
+            ['label' => 'Contact', 'url' => 'contact.php'],
         ],
         'footer_explore' => [
             ['label' => 'Find a Provider', 'url' => 'search.php'],

@@ -4,7 +4,7 @@
 // Har request par sirf ek chhoti query (db_version check) chalti hai.
 // =====================================================
 
-define('DB_VERSION', 6);
+define('DB_VERSION', 7);
 
 function column_exists($table, $column)
 {
@@ -44,6 +44,7 @@ function run_migrations()
     if ($version < 4) migrate_v4();
     if ($version < 5) migrate_v5();
     if ($version < 6) migrate_v6();
+    if ($version < 7) migrate_v7();
 
     mysqli_query($conn, "INSERT INTO settings (skey, svalue) VALUES ('db_version', '" . DB_VERSION . "')
                          ON DUPLICATE KEY UPDATE svalue = VALUES(svalue)");
@@ -377,4 +378,62 @@ function migrate_v6()
             db_exec("UPDATE posts SET slug = ? WHERE id = ?", [unique_slug('posts', $t, $pid), $pid]);
         }
     }
+}
+
+/** v7: notifications, saved searches, reports, verification requests, daily stats, newsletter, glossary, treatment info */
+function migrate_v7()
+{
+    global $conn;
+    require_once __DIR__ . '/functions.php';
+    $q = function ($sql) use ($conn) { try { mysqli_query($conn, $sql); } catch (mysqli_sql_exception $e) { } };
+    $add = function ($t, $c, $def) use ($q) { if (!column_exists($t, $c)) $q("ALTER TABLE `$t` ADD `$c` $def"); };
+
+    $q("CREATE TABLE IF NOT EXISTS notifications (
+        id INT AUTO_INCREMENT PRIMARY KEY, user_id INT NOT NULL, icon VARCHAR(60) DEFAULT 'fa-regular fa-bell',
+        title VARCHAR(200) NOT NULL, body VARCHAR(500) DEFAULT '', link VARCHAR(255) DEFAULT '', read_at DATETIME NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, INDEX (user_id, read_at),
+        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    $q("CREATE TABLE IF NOT EXISTS saved_searches (
+        id INT AUTO_INCREMENT PRIMARY KEY, user_id INT NOT NULL, label VARCHAR(200) NOT NULL, query VARCHAR(1000) NOT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    $q("CREATE TABLE IF NOT EXISTS recently_viewed (
+        user_id INT NOT NULL, member_id INT NOT NULL, viewed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        PRIMARY KEY (user_id, member_id), FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+        FOREIGN KEY (member_id) REFERENCES users(id) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    $q("CREATE TABLE IF NOT EXISTS listing_reports (
+        id INT AUTO_INCREMENT PRIMARY KEY, member_id INT NOT NULL, user_id INT NULL, reason VARCHAR(60) NOT NULL, details TEXT,
+        email VARCHAR(190) DEFAULT '', status ENUM('open','resolved','dismissed') NOT NULL DEFAULT 'open', admin_note VARCHAR(500) DEFAULT '',
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, FOREIGN KEY (member_id) REFERENCES users(id) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    $q("CREATE TABLE IF NOT EXISTS verification_requests (
+        id INT AUTO_INCREMENT PRIMARY KEY, member_id INT NOT NULL, licence_type VARCHAR(120) NOT NULL, licence_number VARCHAR(120) NOT NULL,
+        licence_state VARCHAR(2) DEFAULT '', clinician_name VARCHAR(190) NOT NULL, lookup_url VARCHAR(255) DEFAULT '', notes TEXT,
+        status ENUM('pending','approved','rejected') NOT NULL DEFAULT 'pending', admin_note VARCHAR(500) DEFAULT '', reviewed_at DATETIME NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, FOREIGN KEY (member_id) REFERENCES users(id) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    $q("CREATE TABLE IF NOT EXISTS profile_stats (
+        member_id INT NOT NULL, day DATE NOT NULL, views INT NOT NULL DEFAULT 0, enquiries INT NOT NULL DEFAULT 0, clicks INT NOT NULL DEFAULT 0,
+        PRIMARY KEY (member_id, day), FOREIGN KEY (member_id) REFERENCES users(id) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    $q("CREATE TABLE IF NOT EXISTS subscribers (
+        id INT AUTO_INCREMENT PRIMARY KEY, email VARCHAR(190) NOT NULL UNIQUE, token VARCHAR(64) NOT NULL, status ENUM('active','unsubscribed') NOT NULL DEFAULT 'active',
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    $q("CREATE TABLE IF NOT EXISTS glossary (
+        id INT AUTO_INCREMENT PRIMARY KEY, term VARCHAR(150) NOT NULL, slug VARCHAR(170) NOT NULL UNIQUE, definition TEXT NOT NULL, source_url VARCHAR(255) DEFAULT '') ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    $add('users', 'notify_email', 'TINYINT(1) NOT NULL DEFAULT 1');
+    $add('users', 'bio', "VARCHAR(500) DEFAULT ''");
+    $add('treatments', 'icon', "VARCHAR(60) DEFAULT 'fa-solid fa-notes-medical'");
+    $add('treatments', 'summary', "VARCHAR(400) DEFAULT ''");
+    $add('treatments', 'content', 'TEXT');
+    $add('posts', 'category', "VARCHAR(60) DEFAULT ''");
+
+    // Backfill stats from existing totals so charts are not empty
+    $q("INSERT IGNORE INTO profile_stats (member_id, day, views) SELECT user_id, CURDATE(), views FROM member_profiles WHERE views > 0");
+
+    $info = require __DIR__ . '/default_treatments.php';
+    foreach ($info as $slug => [$icon, $summary, $content]) {
+        db_exec("UPDATE treatments SET icon = ?, summary = ?, content = ? WHERE slug = ? AND (content IS NULL OR content = '')", [$icon, $summary, $content, $slug]);
+    }
+    if (!db_val("SELECT COUNT(*) FROM glossary")) {
+        foreach (require __DIR__ . '/default_glossary.php' as [$t, $d, $src]) db_exec("INSERT INTO glossary (term, slug, definition, source_url) VALUES (?, ?, ?, ?)", [$t, slugify($t), $d, $src]);
+    }
+    db_exec("UPDATE posts SET category = 'Guides' WHERE type = 'blog' AND category = ''");
+    db_exec("UPDATE users SET bio = 'Articles are written by our editorial team for general information and reviewed for clarity. They are not medical advice.' WHERE role = 'admin' AND bio = ''");
 }

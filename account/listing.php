@@ -195,8 +195,8 @@ require '../includes/account_header.php';
         <div><label>Longitude</label><input type="text" name="lng" id="lngIn" value="<?= e($p['lng']) ?>"></div>
       </div>
     </div></div>
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <link rel="stylesheet" href="<?= url('assets/vendor/leaflet/leaflet.css') ?>">
+    <script src="<?= url('assets/vendor/leaflet/leaflet.js') ?>"></script>
     <script>
     (function(){
       var lat = parseFloat(document.getElementById('latIn').value) || <?= (float)setting('map_default_lat', '31.5204') ?>;

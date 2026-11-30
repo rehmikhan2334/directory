@@ -40,6 +40,63 @@ if ($hero['enabled']):
         $title = str_ireplace(e($hero['highlight']), '<span>' . e($hero['highlight']) . '</span>', $title);
     }
 ?>
+<?php if ($hero['layout'] === 'studio'):
+    $spot = db_one(member_select_sql() . " WHERE u.role = 'member' AND u.status = 'active' AND p.logo <> '' ORDER BY pl.featured DESC, p.verified DESC, u.id LIMIT 1");
+    $spotTreat = $spot ? db_all("SELECT t.name FROM treatments t JOIN member_treatments mt ON mt.treatment_id = t.id WHERE mt.user_id = ? ORDER BY t.sort_order LIMIT 3", [(int)$spot['id']]) : [];
+    $topStates = db_all("SELECT p.state_code, COUNT(*) n FROM member_profiles p JOIN users u ON u.id = p.user_id AND u.status = 'active' AND u.role = 'member' WHERE p.state_code <> '' GROUP BY p.state_code ORDER BY n DESC LIMIT 3");
+    $popular = db_all("SELECT t.name, t.slug, COUNT(mt.user_id) n FROM treatments t JOIN member_treatments mt ON mt.treatment_id = t.id GROUP BY t.id ORDER BY n DESC LIMIT 4");
+?>
+<section class="hero-studio">
+  <div class="hs-bg" aria-hidden="true"><span class="orb o1"></span><span class="orb o2"></span><span class="orb o3"></span><span class="hs-grid"></span></div>
+  <div class="container hs-wrap">
+    <div class="hs-copy">
+      <?php if ($hero['badge'] !== ''): ?><div class="hs-badge reveal"><span class="pulse"></span> <?= e(str_replace('{count}', number_format($stats['listings']), $hero['badge'])) ?></div><?php endif; ?>
+      <h1 class="reveal"><?= $title ?></h1>
+      <?php if ($hero['subtitle'] !== ''): ?><p class="hs-sub reveal"><?= e($hero['subtitle']) ?></p><?php endif; ?>
+      <?php if ($hero['show_search']): ?>
+      <form class="hs-search reveal" action="<?= url('search.php') ?>" method="get" role="search">
+        <div class="hs-field"><i class="fa-solid fa-magnifying-glass"></i><input type="text" name="q" placeholder="Try “PTSD clinic in Austin with telehealth”" autocomplete="off" data-suggest="q" aria-label="What are you looking for?"></div>
+        <div class="hs-field hs-loc"><i class="fa-solid fa-location-dot"></i><input type="text" name="loc" placeholder="City, state or ZIP" autocomplete="off" data-suggest="loc" aria-label="Location"></div>
+        <button class="btn btn-lg" type="submit"><span>Search</span> <i class="fa-solid fa-arrow-right"></i></button>
+      </form>
+      <?php endif; ?>
+      <?php if ($popular): ?>
+      <div class="hs-popular reveal"><span>Popular:</span><?php foreach ($popular as $pp): ?><a href="<?= url('search.php?treatment=' . urlencode($pp['slug'])) ?>"><?= e($pp['name']) ?></a><?php endforeach; ?></div>
+      <?php endif; ?>
+      <div class="hs-ctas reveal">
+        <a class="link-light" href="<?= url($hero['btn1_link'] ?: 'search.php') ?>"><?= e($hero['btn1_text'] ?: 'Browse all providers') ?> <i class="fa-solid fa-arrow-right"></i></a>
+        <a class="link-light muted-light" href="<?= url($hero['btn2_link'] ?: 'join.php') ?>"><?= e($hero['btn2_text'] ?: 'Are you a provider? List your practice') ?></a>
+      </div>
+    </div>
+    <div class="hs-visual" aria-hidden="true">
+      <div class="hs-map float-a">
+        <svg viewBox="0 0 360 260" class="hs-map-svg"><defs><linearGradient id="mg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E6F2F1"/><stop offset="1" stop-color="#d4ebe8"/></linearGradient></defs>
+          <rect width="360" height="260" rx="22" fill="url(#mg)"/>
+          <path d="M-10 190 C60 150 110 210 170 170 S280 120 380 150" stroke="#fff" stroke-width="14" fill="none" opacity=".9"/>
+          <path d="M60 -10 C90 60 70 120 120 160 S160 240 150 280" stroke="#fff" stroke-width="9" fill="none" opacity=".8"/>
+          <path d="M250 -10 C240 50 280 90 260 140 S300 220 330 270" stroke="#fff" stroke-width="7" fill="none" opacity=".7"/>
+          <g transform="translate(-55 45)"><circle cx="205" cy="118" r="46" fill="#0E5C63" opacity=".08"/><circle cx="205" cy="118" r="26" fill="#0E5C63" opacity=".12"/>
+          <g class="pin p1"><path d="M205 118c-11 0-19-8-19-18 0-14 19-30 19-30s19 16 19 30c0 10-8 18-19 18z" fill="#F26B3A"/><circle cx="205" cy="99" r="6" fill="#fff"/></g></g>
+          <g class="pin p2"><path d="M98 160c-8 0-14-6-14-13 0-10 14-22 14-22s14 12 14 22c0 7-6 13-14 13z" fill="#0E5C63"/><circle cx="98" cy="146" r="4.5" fill="#fff"/></g>
+          <g class="pin p3"><path d="M292 196c-8 0-14-6-14-13 0-10 14-22 14-22s14 12 14 22c0 7-6 13-14 13z" fill="#0E5C63"/><circle cx="292" cy="182" r="4.5" fill="#fff"/></g>
+        </svg>
+        <?php if ($topStates): ?><div class="hs-map-chip"><i class="fa-solid fa-location-crosshairs"></i> <?= implode(' · ', array_map(fn($r) => e($r['state_code']) . ' ' . (int)$r['n'], $topStates)) ?></div><?php endif; ?>
+      </div>
+      <?php if ($spot): ?>
+      <a class="hs-card float-b" href="<?= url('profile.php?slug=' . urlencode($spot['slug'])) ?>" tabindex="-1">
+        <img src="<?= img_url($spot['logo']) ?>" alt="" loading="lazy">
+        <div><b><?= e($spot['company']) ?></b><span><i class="fa-solid fa-location-dot"></i> <?= e($spot['city_name']) ?><?= $spot['state_code'] ? ', ' . e($spot['state_code']) : '' ?></span>
+          <?php if ($spot['review_count']): ?><span class="r"><i class="fa-solid fa-star"></i> <?= number_format((float)$spot['avg_rating'], 1) ?> · <?= (int)$spot['review_count'] ?> reviews</span><?php endif; ?></div>
+        <?php if ($spotTreat): ?><div class="hs-tags"><?php foreach ($spotTreat as $st): ?><em><?= e($st['name']) ?></em><?php endforeach; ?></div><?php endif; ?>
+      </a>
+      <?php endif; ?>
+      <div class="hs-chip c1 float-c"><i class="fa-solid fa-shield-halved"></i> Verification labels you can trust</div>
+      <div class="hs-chip c2 float-a"><i class="fa-solid fa-video"></i> Filter by telehealth</div>
+      <div class="hs-stat float-b"><b data-count="<?= (int)$stats['listings'] ?>"><?= (int)$stats['listings'] ?></b><span>providers</span><b data-count="<?= (int)$stats['reviews'] ?>"><?= (int)$stats['reviews'] ?></b><span>reviews</span></div>
+    </div>
+  </div>
+</section>
+<?php else: ?>
 <section class="hero <?= $hero['layout'] === 'split' ? 'hero-split' : '' ?>" style="--overlay:<?= (int)$hero['overlay'] / 100 ?>">
   <?php if ($hero['bg_image']): ?><div class="hero-bg" style="background-image:url('<?= img_url($hero['bg_image']) ?>')"></div><?php endif; ?>
   <?php if ($hero['layout'] === 'split' && $hero['side_image']): ?><div class="hero-photo"><img src="<?= img_url($hero['side_image']) ?>" alt=""></div><?php endif; ?>
@@ -80,6 +137,7 @@ if ($hero['enabled']):
     <?php endif; ?>
   </div>
 </section>
+<?php endif; ?>
 <?php endif;
 
 // Top banner ad (Banner Ads > home_top)
@@ -179,8 +237,44 @@ foreach ($S as $key => $s):
                             WHERE p.type = ? AND p.status = 'published' AND u.status = 'active'
                             ORDER BY " . ($type === 'event' ? 'p.event_date' : 'p.id DESC') . " LIMIT ?", [$type, $lim($key)]);
             if (!$rows) break;
-            sec_head($s, 'posts.php?type=' . $type, 'View all'); ?>
+            sec_head($s, $type === 'blog' ? 'resources.php' : 'posts.php?type=' . $type, $type === 'blog' ? 'Resource library' : 'View all'); ?>
             <div class="grid grid-<?= min(4, max(2, count($rows))) ?>"><?php foreach ($rows as $p) include 'includes/post_card.php'; ?></div>
+            <?php break;
+
+        case 'treatments':
+            $rows = db_all("SELECT t.*, (SELECT COUNT(*) FROM member_treatments mt JOIN users u ON u.id = mt.user_id AND u.status = 'active' WHERE mt.treatment_id = t.id) AS n FROM treatments t ORDER BY t.sort_order LIMIT ?", [$lim($key)]);
+            if (!$rows) break;
+            sec_head($s, 'treatments.php', 'All conditions'); ?>
+            <div class="treat-grid">
+              <?php foreach ($rows as $t): ?>
+                <a class="treat-card" href="<?= url('treatment.php?slug=' . urlencode($t['slug'])) ?>"><span class="tc-ic"><i class="<?= e($t['icon'] ?: 'fa-solid fa-notes-medical') ?>"></i></span><h3><?= e($t['name']) ?></h3><p><?= e($t['summary']) ?></p>
+                  <span class="tc-foot"><span><?= (int)$t['n'] ?> providers</span><span class="tc-go">Learn more <i class="fa-solid fa-arrow-right"></i></span></span></a>
+              <?php endforeach; ?>
+            </div>
+            <?php break;
+
+        case 'faq':
+            $faqs = [
+                ['Is ' . setting('site_name') . ' a healthcare provider?', 'No. We are an independent directory. We do not provide care, diagnose conditions or recommend treatments. Always talk to a qualified clinician.'],
+                ['What does the "Verified" label mean?', 'It means our team has reviewed the provider\'s licence details. It is not an endorsement of any treatment or outcome.'],
+                ['Is ketamine FDA-approved for depression?', 'Esketamine nasal spray (Spravato) is FDA-approved for certain adults with depression, given in certified settings. Other uses of ketamine for mental health are off-label. See our condition pages for details.'],
+                ['Does it cost anything to search?', 'No. Searching, saving providers and sending enquiries are free for patients.'],
+            ];
+            sec_head($s, 'page.php?slug=faq', 'All FAQs'); ?>
+            <div class="home-faq narrow-wide"><?php foreach ($faqs as $i => [$fq, $fa]): ?><details <?= $i === 0 ? 'open' : '' ?>><summary><?= e($fq) ?></summary><p><?= e($fa) ?></p></details><?php endforeach; ?></div>
+            <?php break;
+
+        case 'newsletter': ?>
+            <div class="newsletter">
+              <div><span class="eyebrow" style="color:var(--seafoam)"><?= e($s['eyebrow']) ?></span><h2><?= e($s['title']) ?></h2><p><?= e($s['subtitle']) ?></p></div>
+              <div data-nl>
+                <form class="nl-form" action="<?= url('subscribe.php') ?>" method="post">
+                  <?= csrf_field() ?><input type="text" name="website_hp" value="" style="display:none" tabindex="-1" autocomplete="off">
+                  <input type="email" name="email" placeholder="Your email address" required aria-label="Email address"><button class="btn" type="submit">Subscribe</button>
+                </form>
+                <div class="nl-note">One email a month at most. Unsubscribe any time. We never share your address.</div>
+              </div>
+            </div>
             <?php break;
 
         case 'testimonials':

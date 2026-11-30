@@ -61,14 +61,6 @@ $keep = function ($except = []) {
     return $out;
 };
 
-// Map pins
-$pins = [];
-foreach ($members as $m) {
-    if ($m['lat'] === null || $m['lng'] === null) continue;
-    $pins[] = ['lat' => (float)$m['lat'], 'lng' => (float)$m['lng'], 'name' => $m['company'], 'city' => $m['city_name'],
-               'url' => url('profile.php?slug=' . urlencode($m['slug'])), 'logo' => html_entity_decode(img_url($m['logo'])),
-               'rating' => $m['review_count'] ? number_format((float)$m['avg_rating'], 1) : null, 'id' => (int)$m['id']];
-}
 
 require 'includes/header.php';
 ?>
@@ -80,14 +72,7 @@ require 'includes/header.php';
   </div>
 </section>
 
-<?php if ($featured): ?>
-<section class="section-sm" style="padding-bottom:0">
-  <div class="container">
-    <div class="section-head center" style="justify-content:center;text-align:center;margin-bottom:22px"><div><span class="eyebrow">Featured</span><h2>Featured <?= e($cat['name'] ?? 'Providers') ?></h2></div></div>
-    <div class="grid grid-3"><?php foreach ($featured as $m) include 'includes/member_card.php'; ?></div>
-  </div>
-</section>
-<?php endif; ?>
+
 
 <div class="container results-layout">
   <aside class="filters" id="filtersPanel">
@@ -140,91 +125,108 @@ require 'includes/header.php';
   <div class="drawer-backdrop" onclick="toggleFilters(false)"></div>
 
   <div class="results-main">
-    <div class="results-head">
-      <button type="button" class="btn btn-light btn-sm filter-open" onclick="toggleFilters(true)"><i class="fa-solid fa-sliders"></i> Filters<?= $hasFilters ? ' •' : '' ?></button>
-      <div class="view-toggle">
-        <button type="button" class="active" data-view="split"><i class="fa-solid fa-table-columns"></i> <span>List + Map</span></button>
-        <button type="button" data-view="list"><i class="fa-solid fa-list"></i> <span>List</span></button>
-        <button type="button" data-view="map"><i class="fa-solid fa-map"></i> <span>Map</span></button>
+    <?php
+    // Treatments + categories for all cards in one query each
+    $ids = array_map(fn($r) => (int)$r['id'], $members) ?: [0];
+    $in = implode(',', $ids);
+    $tmap = $cmap = [];
+    foreach (db_all("SELECT mt.user_id, t.name FROM member_treatments mt JOIN treatments t ON t.id = mt.treatment_id WHERE mt.user_id IN ($in) ORDER BY t.sort_order") as $r) $tmap[$r['user_id']][] = $r['name'];
+    foreach (db_all("SELECT mc.user_id, c.name FROM member_categories mc JOIN categories c ON c.id = mc.category_id WHERE mc.user_id IN ($in) ORDER BY c.parent_id IS NULL DESC") as $r) $cmap[$r['user_id']][] = $r['name'];
+    // Active filter chips
+    $chips = [];
+    $drop = function (...$keys) { $q = $_GET; foreach ($keys as $k) unset($q[$k]); unset($q['page']); return url('search.php' . ($q ? '?' . http_build_query($q) : '')); };
+    if ($filters['q'] !== '') $chips[] = ['"' . $filters['q'] . '"', $drop('q')];
+    if ($loc !== '') $chips[] = [$parsed['label'] ?? $loc, $drop('loc')];
+    if ($cityRow && get('city')) $chips[] = [$cityRow['name'], $drop('city')];
+    if ($stateName && get('state')) $chips[] = [$stateName, $drop('state', 'state_slug')];
+    if ($treat) $chips[] = [$treat['name'], $drop('treatment')];
+    if ($cat) $chips[] = [$cat['name'], $drop('category')];
+    if ($lat !== null) $chips[] = ['Near me' . ($radius ? ' · ' . $radius . ' mi' : ''), $drop('lat', 'lng', 'radius', 'sort')];
+    foreach (['telehealth' => 'Telehealth', 'insurance' => 'Insurance', 'accepting' => 'New patients', 'verified' => 'Verified'] as $k => $l) if ($filters[$k]) $chips[] = [$l, $drop($k)];
+    if ($filters['rating']) $chips[] = [$filters['rating'] . '+ stars', $drop('rating')];
+    ?>
+    <div class="results-bar">
+      <div class="rb-left">
+        <button type="button" class="btn btn-light btn-sm filter-open" onclick="toggleFilters(true)"><i class="fa-solid fa-sliders"></i> Filters<?= $chips ? ' (' . count($chips) . ')' : '' ?></button>
+        <div class="rb-count"><b><?= number_format($total) ?></b> provider<?= $total === 1 ? '' : 's' ?> found</div>
       </div>
-      <form method="get">
-        <?= $keep(['sort']) ?>
-        <select name="sort" onchange="this.form.submit()" aria-label="Sort results">
-          <option value="">Sort: Recommended</option>
-          <?php if ($lat !== null): ?><option value="distance" <?= $filters['sort'] === 'distance' ? 'selected' : '' ?>>Nearest first</option><?php endif; ?>
-          <option value="rating" <?= $filters['sort'] === 'rating' ? 'selected' : '' ?>>Highest Rated</option>
-          <option value="reviews" <?= $filters['sort'] === 'reviews' ? 'selected' : '' ?>>Most Reviews</option>
-          <option value="name" <?= $filters['sort'] === 'name' ? 'selected' : '' ?>>Name A-Z</option>
-          <option value="newest" <?= $filters['sort'] === 'newest' ? 'selected' : '' ?>>Newest</option>
-        </select>
-      </form>
+      <div class="rb-right">
+        <form method="get" class="rb-sort">
+          <?= $keep(['sort']) ?>
+          <label for="sortSel" class="sr-only">Sort</label>
+          <select id="sortSel" name="sort" onchange="this.form.submit()">
+            <option value="">Recommended</option>
+            <?php if ($lat !== null): ?><option value="distance" <?= $filters['sort'] === 'distance' ? 'selected' : '' ?>>Nearest first</option><?php endif; ?>
+            <option value="rating" <?= $filters['sort'] === 'rating' ? 'selected' : '' ?>>Highest rated</option>
+            <option value="reviews" <?= $filters['sort'] === 'reviews' ? 'selected' : '' ?>>Most reviews</option>
+            <option value="name" <?= $filters['sort'] === 'name' ? 'selected' : '' ?>>Name A–Z</option>
+            <option value="newest" <?= $filters['sort'] === 'newest' ? 'selected' : '' ?>>Newest</option>
+          </select>
+        </form>
+        <div class="vt" role="group" aria-label="Layout">
+          <button type="button" data-layout="grid" class="active" aria-label="Grid view" title="Grid view"><i class="fa-solid fa-grip"></i><span>Grid</span></button>
+          <button type="button" data-layout="list" aria-label="List view" title="List view"><i class="fa-solid fa-list-ul"></i><span>List</span></button>
+        </div>
+      </div>
     </div>
+    <?php if ($chips): ?>
+    <div class="active-chips">
+      <?php foreach ($chips as [$lbl, $href]): ?><a class="chip on" href="<?= e($href) ?>"><?= e($lbl) ?> <i class="fa-solid fa-xmark"></i></a><?php endforeach; ?>
+      <a class="clear-all" href="<?= url('search.php') ?>">Clear all</a>
+      <?php if (is_logged_in() && current_user()['role'] === 'user'): ?>
+        <form method="post" action="<?= url('user/searches.php') ?>" class="save-search"><?= csrf_field() ?><input type="hidden" name="action" value="save"><input type="hidden" name="query" value="<?= e(http_build_query(array_diff_key($_GET, ['page' => 1]))) ?>"><input type="hidden" name="label" value="<?= e($pageTitle) ?>"><button type="submit"><i class="fa-regular fa-bookmark"></i> Save this search</button></form>
+      <?php endif; ?>
+    </div>
+    <?php endif; ?>
 
-    <div class="split-view" id="splitView" data-view="split">
-      <div class="result-list">
-        <?php if (!$members): ?>
-          <div class="card empty"><i class="fa-solid fa-magnifying-glass"></i><h3>No providers found</h3><p>Try a nearby city, a wider distance, or remove some filters.</p><a class="btn" href="<?= url('search.php') ?>">Clear filters</a></div>
-        <?php endif; ?>
-        <?php foreach ($members as $m):
-            $mcats = db_all("SELECT c.name FROM categories c JOIN member_categories mc ON mc.category_id = c.id WHERE mc.user_id = ? ORDER BY c.parent_id IS NULL, c.name LIMIT 3", [(int)$m['id']]); ?>
-          <article class="result-card" data-pin="<?= (int)$m['id'] ?>">
-            <a href="<?= url('profile.php?slug=' . urlencode($m['slug'])) ?>" class="rc-logo"><img src="<?= img_url($m['logo']) ?>" alt="<?= e($m['company']) ?>" loading="lazy"></a>
-            <div class="rc-body">
-              <div class="rc-top">
-                <h3><a href="<?= url('profile.php?slug=' . urlencode($m['slug'])) ?>"><?= e($m['company']) ?></a></h3>
-                <?php if ($m['featured']): ?><span class="badge badge-featured"><i class="fa-solid fa-crown"></i> Featured</span><?php elseif ($m['verified']): ?><span class="badge" style="background:var(--primary-soft);color:var(--primary)"><i class="fa-solid fa-circle-check"></i> Verified</span><?php endif; ?>
+    <?php if (!$members): ?>
+      <div class="card empty"><i class="fa-solid fa-magnifying-glass"></i><h3>No providers found</h3><p>Try a nearby city, a wider distance, or remove some filters.</p><a class="btn" href="<?= url('search.php') ?>">Clear filters</a></div>
+    <?php endif; ?>
+
+    <div class="dir-results" id="dirResults" data-layout="grid">
+      <?php foreach ($members as $m):
+          $purl = url('profile.php?slug=' . urlencode($m['slug']));
+          $tr = array_slice($tmap[$m['id']] ?? [], 0, 3);
+          $more = max(0, count($tmap[$m['id']] ?? []) - 3); ?>
+        <article class="dir-card">
+          <a class="dc-cover" href="<?= $purl ?>" tabindex="-1" aria-hidden="true">
+            <?php if ($m['cover']): ?><img src="<?= img_url($m['cover']) ?>" alt="" loading="lazy"><?php endif; ?>
+            <span class="dc-type"><?= e($cmap[$m['id']][0] ?? 'Provider') ?></span>
+            <?php if ($m['featured']): ?><span class="dc-flag feat"><i class="fa-solid fa-crown"></i> Featured</span><?php endif; ?>
+          </a>
+          <div class="dc-body">
+            <div class="dc-head">
+              <a class="dc-logo" href="<?= $purl ?>"><img src="<?= img_url($m['logo']) ?>" alt="<?= e($m['company']) ?>" loading="lazy"></a>
+              <div class="dc-title">
+                <h3><a href="<?= $purl ?>"><?= e($m['company']) ?></a><?php if ($m['verified']): ?> <i class="fa-solid fa-circle-check dc-ver" title="Verified: licence details reviewed"></i><?php endif; ?></h3>
+                <div class="dc-meta">
+                  <?php if ($m['city_name']): ?><span><i class="fa-solid fa-location-dot"></i> <?= e($m['city_name']) ?><?= $m['state_code'] ? ', ' . e($m['state_code']) : '' ?></span><?php endif; ?>
+                  <?php if ($m['distance'] !== null): ?><span><i class="fa-solid fa-route"></i> <?= $m['distance'] < 10 ? number_format((float)$m['distance'], 1) : round((float)$m['distance']) ?> mi</span><?php endif; ?>
+                </div>
               </div>
-              <div class="meta">
-                <?php if ($m['city_name']): ?><span><i class="fa-solid fa-location-dot"></i> <?= e($m['city_name']) ?><?= $m['state_code'] ? ', ' . e($m['state_code']) : '' ?></span><?php endif; ?>
-                <?php if ($m['distance'] !== null): ?><span><i class="fa-solid fa-route"></i> <?= $m['distance'] < 10 ? number_format((float)$m['distance'], 1) : round((float)$m['distance']) ?> mi</span><?php endif; ?>
-                <span class="rating"><?php if ($m['review_count']): ?><i class="fa-solid fa-star" style="color:var(--star)"></i> <?= number_format((float)$m['avg_rating'], 1) ?> <span class="muted">(<?= (int)$m['review_count'] ?>)</span><?php else: ?><span class="muted" style="font-weight:400">No rating</span><?php endif; ?></span>
-              </div>
-              <div class="tags"><?php foreach ($mcats as $mc): ?><span class="tag"><?= e($mc['name']) ?></span><?php endforeach; ?></div>
-              <p class="rc-about"><?= e(mb_strimwidth($m['tagline'] ?: strip_tags((string)$m['about']), 0, 140, '...')) ?></p>
-              <div class="rc-flags">
-                <?php if ($m['telehealth']): ?><span><i class="fa-solid fa-video"></i> Telehealth</span><?php endif; ?>
-                <?php if ($m['accepts_insurance']): ?><span><i class="fa-solid fa-file-invoice-dollar"></i> Insurance</span><?php endif; ?>
-                <?php if ($m['accepting_new']): ?><span><i class="fa-solid fa-user-plus"></i> New patients</span><?php endif; ?>
-                <?php if ($m['is_demo']): ?><span class="badge-demo">Demo</span><?php endif; ?>
-              </div>
-              <a class="btn btn-sm" href="<?= url('profile.php?slug=' . urlencode($m['slug'])) ?>">View Profile <i class="fa-solid fa-arrow-right"></i></a>
+              <div class="dc-rate"><?php if ($m['review_count']): ?><b><i class="fa-solid fa-star"></i> <?= number_format((float)$m['avg_rating'], 1) ?></b><small><?= (int)$m['review_count'] ?> review<?= $m['review_count'] == 1 ? '' : 's' ?></small><?php else: ?><small>No reviews yet</small><?php endif; ?></div>
             </div>
-          </article>
-        <?php endforeach; ?>
-        <?= paginate($total, $perPage, $page) ?>
-      </div>
-      <div class="result-map"><div id="resultsMap"></div></div>
+            <p class="dc-about"><?= e(mb_strimwidth($m['tagline'] ?: strip_tags((string)$m['about']), 0, 150, '…')) ?></p>
+            <?php if ($tr): ?><div class="dc-tags"><?php foreach ($tr as $t): ?><span><?= e($t) ?></span><?php endforeach; ?><?php if ($more): ?><span class="more">+<?= $more ?></span><?php endif; ?></div><?php endif; ?>
+            <div class="dc-flags">
+              <?php if ($m['telehealth']): ?><span><i class="fa-solid fa-video"></i> Telehealth</span><?php endif; ?>
+              <?php if ($m['accepts_insurance']): ?><span><i class="fa-solid fa-file-invoice-dollar"></i> Insurance</span><?php endif; ?>
+              <?php if ($m['accepting_new']): ?><span><i class="fa-solid fa-user-plus"></i> New patients</span><?php endif; ?>
+              <?php if ($m['is_demo']): ?><span class="badge-demo">Demo</span><?php endif; ?>
+            </div>
+            <div class="dc-actions">
+              <a class="btn btn-sm" href="<?= $purl ?>">View profile <i class="fa-solid fa-arrow-right"></i></a>
+              <a class="btn btn-sm btn-light" href="<?= $purl ?>#contact">Request info</a>
+            </div>
+          </div>
+        </article>
+      <?php endforeach; ?>
     </div>
+    <?= paginate($total, $perPage, $page) ?>
   </div>
 </div>
 
-<?php $gkey = setting('google_maps_key'); ?>
-<?php if (!$gkey): ?>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<?php endif; ?>
 <script>
-var PINS = <?= json_encode($pins, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?>;
-var DEF = [<?= $lat ?? (float)($cityRow['lat'] ?? setting('map_default_lat', '39.5')) ?>, <?= $lng ?? (float)($cityRow['lng'] ?? setting('map_default_lng', '-98.35')) ?>];
-function pinHtml(p){ var d=document.createElement('div'); d.innerHTML='<div class="map-pop"><img src="" alt=""><div><b></b><span></span><a>View profile &rarr;</a></div></div>';
-  d.querySelector('img').src=p.logo; d.querySelector('b').textContent=p.name; d.querySelector('span').textContent=(p.city||'')+(p.rating?' · ★ '+p.rating:''); d.querySelector('a').href=p.url; return d.innerHTML; }
-var markers = {};
-function initLeaflet(){
-  var map = L.map('resultsMap', {scrollWheelZoom: false}).setView(DEF, 11);
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {attribution: '&copy; OpenStreetMap'}).addTo(map);
-  var b = [];
-  PINS.forEach(function(p){ var m = L.marker([p.lat, p.lng]).addTo(map).bindPopup(pinHtml(p)); markers[p.id] = {open: function(){ m.openPopup(); }}; b.push([p.lat, p.lng]); });
-  if (b.length) map.fitBounds(b, {padding: [40, 40], maxZoom: 14});
-  window._resize = function(){ map.invalidateSize(); };
-}
-function initGoogle(){
-  var map = new google.maps.Map(document.getElementById('resultsMap'), {center: {lat: DEF[0], lng: DEF[1]}, zoom: 11, mapTypeControl: false, streetViewControl: false});
-  var bounds = new google.maps.LatLngBounds(), info = new google.maps.InfoWindow();
-  PINS.forEach(function(p){ var m = new google.maps.Marker({position: {lat: p.lat, lng: p.lng}, map: map, title: p.name});
-    var open = function(){ info.setContent(pinHtml(p)); info.open(map, m); }; m.addListener('click', open); markers[p.id] = {open: open}; bounds.extend(m.getPosition()); });
-  if (PINS.length) { map.fitBounds(bounds); if (PINS.length === 1) map.setZoom(14); }
-  window._resize = function(){ google.maps.event.trigger(map, 'resize'); };
-}
 function toggleFilters(on){ document.body.classList.toggle('filters-open', on); }
 function nearMe(){
   var b = document.querySelector('.near-me');
@@ -232,19 +234,20 @@ function nearMe(){
   b.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Finding you…';
   navigator.geolocation.getCurrentPosition(function(pos){
     var u = new URL(location.href); u.searchParams.set('lat', pos.coords.latitude.toFixed(4)); u.searchParams.set('lng', pos.coords.longitude.toFixed(4));
-    ['loc', 'city', 'state', 'page'].forEach(function(k){ u.searchParams.delete(k); });
+    ['loc', 'city', 'state', 'page', 'near'].forEach(function(k){ u.searchParams.delete(k); });
     if (!u.searchParams.get('radius')) u.searchParams.set('radius', '100'); u.searchParams.set('sort', 'distance'); location.href = u.toString();
   }, function(){ b.innerHTML = '<i class="fa-solid fa-location-crosshairs"></i> Location blocked — type a city or ZIP'; }, {timeout: 10000});
 }
-document.querySelectorAll('.result-card').forEach(function(c){ c.addEventListener('mouseenter', function(){ var m = markers[c.dataset.pin]; if (m && window.innerWidth > 1200) m.open(); }); });
-document.querySelectorAll('.view-toggle button').forEach(function(b){ b.addEventListener('click', function(){
-  document.querySelectorAll('.view-toggle button').forEach(function(x){ x.classList.remove('active'); }); b.classList.add('active');
-  document.getElementById('splitView').dataset.view = b.dataset.view; setTimeout(function(){ window._resize && window._resize(); }, 50); }); });
-<?php if ($gkey): ?>
+<?php if (get('near') === '1' && $lat === null): ?>document.addEventListener('DOMContentLoaded', nearMe);<?php endif; ?>
+(function(){
+  var box = document.getElementById('dirResults'), btns = document.querySelectorAll('.vt button'), key = 'cc_layout';
+  function set(l){ box.dataset.layout = l; btns.forEach(function(b){ b.classList.toggle('active', b.dataset.layout === l); b.setAttribute('aria-pressed', b.dataset.layout === l); }); try { localStorage.setItem(key, l); } catch (e) {} }
+  btns.forEach(function(b){ b.addEventListener('click', function(){ set(b.dataset.layout); }); });
+  var saved = null; try { saved = localStorage.getItem(key); } catch (e) {}
+  set(saved === 'list' ? 'list' : 'grid');
+  // Remember this search (recent searches)
+  try { var q = location.search; if (q && q.length > 1) { var r = JSON.parse(localStorage.getItem('cc_recent_searches') || '[]').filter(function(x){ return x.q !== q; });
+    r.unshift({q: q, t: <?= json_encode($pageTitle) ?>}); localStorage.setItem('cc_recent_searches', JSON.stringify(r.slice(0, 6))); } } catch (e) {}
+})();
 </script>
-<script src="https://maps.googleapis.com/maps/api/js?key=<?= e($gkey) ?>&callback=initGoogle" async defer></script>
-<?php else: ?>
-if (window.L) initLeaflet();
-</script>
-<?php endif; ?>
 <?php require 'includes/footer.php'; ?>

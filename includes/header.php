@@ -46,7 +46,8 @@ if ($__img !== '' && !preg_match('#^https?://#', $__img)) $__img = site_base_url
 <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 <link rel="stylesheet" href="<?= url('assets/css/style.css') ?>?v=5">
-<link rel="stylesheet" href="<?= url('assets/css/theme.css') ?>?v=5">
+<link rel="stylesheet" href="<?= url('assets/css/theme.css') ?>?v=6">
+<link rel="stylesheet" href="<?= url('assets/css/modern.css') ?>?v=1">
 <style>:root{--primary:<?= e(setting('primary_color', '#0e5c63')) ?>;--accent:<?= e(setting('accent_color', '#f97316')) ?>;--dark:<?= e(setting('dark_color', '#1f2d41')) ?>;}</style>
 <?php if (setting('favicon')): ?><link rel="icon" href="<?= img_url(setting('favicon')) ?>"><?php else: ?>
 <link rel="icon" type="image/svg+xml" href="<?= url('assets/brand/favicon.svg') ?>"><link rel="icon" type="image/png" sizes="32x32" href="<?= url('assets/brand/favicon-32.png') ?>"><link rel="apple-touch-icon" href="<?= url('assets/brand/apple-touch-icon.png') ?>"><?php endif; ?>
@@ -72,24 +73,108 @@ if ($__img !== '' && !preg_match('#^https?://#', $__img)) $__img = site_base_url
     </div>
   </div>
 </div>
-<header class="site-header">
+<header class="site-header" id="siteHeader">
   <div class="container nav-wrap">
     <?= site_logo_html() ?>
-    <button class="nav-toggle" onclick="document.querySelector('.main-nav').classList.toggle('open')" aria-label="Menu"><i class="fa-solid fa-bars"></i></button>
-    <nav class="main-nav">
-      <?php foreach (menu('header') as $mi): $isAct = $mi['url'] !== '' && str_ends_with($_SERVER['REQUEST_URI'], ltrim($mi['url'], '/')); ?>
+    <button class="nav-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mainNav"><span></span><span></span><span></span></button>
+    <nav class="main-nav" id="mainNav" aria-label="Main">
+      <?php
+      $__self = basename($_SERVER['SCRIPT_NAME']);
+      $__drop = [
+          'search.php' => ['Find providers', [
+              ['search.php', 'fa-solid fa-magnifying-glass', 'All providers', 'Search and filter the full directory'],
+              ['search.php?sort=distance&near=1', 'fa-solid fa-location-crosshairs', 'Near me', 'Sort by distance from you'],
+              ['locations.php', 'fa-solid fa-map-location-dot', 'Browse by location', 'States and popular cities'],
+              ['categories.php', 'fa-solid fa-layer-group', 'Provider types', 'Clinics, therapists, retreats…'],
+          ]],
+          'treatments.php' => ['Conditions & treatments', array_map(fn($t) => ['search.php?treatment=' . $t['slug'], 'fa-solid fa-notes-medical', $t['name'], ''],
+              db_all("SELECT name, slug FROM treatments ORDER BY sort_order, name LIMIT 8"))],
+          'resources.php' => ['Learn', [
+              ['resources.php', 'fa-solid fa-book-open', 'Resource library', 'Guides, articles and trusted links'],
+              ['blog.php', 'fa-regular fa-newspaper', 'Blog', 'Plain-language guides'],
+              ['page.php?slug=how-it-works', 'fa-solid fa-route', 'How it works', 'For patients and providers'],
+              ['page.php?slug=faq', 'fa-regular fa-circle-question', 'FAQ', 'Common questions'],
+              ['glossary.php', 'fa-solid fa-spell-check', 'Glossary', 'Terms explained simply'],
+          ]],
+      ];
+      foreach (menu('header') as $mi):
+          $base = strtok($mi['url'], '?');
+          $isAct = $mi['url'] !== '' && ($__self === $base || (str_contains($mi['url'], '?') && str_ends_with($_SERVER['REQUEST_URI'] ?? '', ltrim($mi['url'], '/'))));
+          if (isset($__drop[$base])): [$dTitle, $dItems] = $__drop[$base]; ?>
+        <div class="nav-dd<?= $base === 'treatments.php' ? ' nav-dd-wide' : '' ?>">
+          <a href="<?= e(link_url($mi['url'])) ?>" class="dd-trigger<?= $isAct ? ' active' : '' ?>" aria-haspopup="true"><?= e($mi['label']) ?> <i class="fa-solid fa-chevron-down"></i></a>
+          <div class="dd-panel" role="menu">
+            <div class="dd-title"><?= e($dTitle) ?></div>
+            <div class="dd-grid">
+              <?php foreach ($dItems as [$du, $di, $dl, $dd]): ?><a role="menuitem" href="<?= url($du) ?>"><span class="dd-ic"><i class="<?= $di ?>"></i></span><span><b><?= e($dl) ?></b><?php if ($dd): ?><small><?= e($dd) ?></small><?php endif; ?></span></a><?php endforeach; ?>
+            </div>
+            <?php if ($base === 'treatments.php'): ?><a class="dd-more" href="<?= url('treatments.php') ?>">All conditions &amp; treatment info <i class="fa-solid fa-arrow-right"></i></a><?php endif; ?>
+          </div>
+        </div>
+          <?php else: ?>
         <a href="<?= e(link_url($mi['url'])) ?>"<?= $isAct ? ' class="active"' : '' ?>><?= e($mi['label']) ?></a>
-      <?php endforeach; ?>
+          <?php endif; endforeach; ?>
       <span class="nav-sep"></span>
-      <?php if ($u): ?>
-        <a href="<?= url('logout.php') ?>">Logout</a>
-        <a class="btn" href="<?= url(dashboard_url($u)) ?>"><i class="fa-solid fa-gauge"></i> <?= $u['role'] === 'user' ? 'My Account' : 'Dashboard' ?></a>
+      <?php if ($u):
+          $__isMember = $u['role'] === 'member';
+          $__prof = $__isMember ? db_one("SELECT company, logo, slug, verified FROM member_profiles WHERE user_id = ?", [(int)$u['id']]) : null;
+          $__plan = $__isMember ? user_plan($u['id']) : null;
+          $__av = $u['avatar'] ?: ($__prof['logo'] ?? '');
+          $__first = strtok(trim($u['name']), ' ') ?: $u['name'];
+          $__roleLabel = ['admin' => 'Administrator', 'staff' => 'Staff', 'member' => 'Provider', 'user' => 'Patient account'][$u['role']] ?? 'Member';
+          $__notifUrl = $u['role'] === 'user' ? 'user/notifications.php' : ($__isMember ? 'account/notifications.php' : 'admin/index.php');
+          $__n = in_array($u['role'], ['user', 'member'], true) ? (int)db_val("SELECT COUNT(*) FROM notifications WHERE user_id = ? AND read_at IS NULL", [(int)$u['id']]) : 0;
+          $__avHtml = $__av ? '<img src="' . img_url($__av) . '" alt="">' : '<span>' . e(mb_strtoupper(mb_substr($u['name'], 0, 1))) . '</span>'; ?>
+        <?php if ($u['role'] !== 'admin' && $u['role'] !== 'staff'): ?>
+          <a class="nav-bell" href="<?= url($__notifUrl) ?>" aria-label="Notifications<?= $__n ? " ($__n unread)" : '' ?>"><i class="fa-regular fa-bell"></i><?php if ($__n): ?><span><?= $__n > 9 ? '9+' : $__n ?></span><?php endif; ?></a>
+        <?php endif; ?>
+        <div class="user-menu">
+          <button class="um-trigger" type="button" aria-haspopup="true" aria-expanded="false">
+            <span class="um-av"><?= $__avHtml ?><i class="um-dot" title="Active"></i></span>
+            <span class="um-hello"><small>Welcome back</small><b><?= e($__first) ?></b></span>
+            <i class="fa-solid fa-chevron-down um-caret"></i>
+          </button>
+          <div class="um-panel" role="menu">
+            <div class="um-head">
+              <span class="um-av lg"><?= $__avHtml ?></span>
+              <div class="um-id">
+                <b><?= e($u['name']) ?></b>
+                <small><?= e($u['email']) ?></small>
+              </div>
+            </div>
+            <div class="um-meta">
+              <div><span>Status</span><b class="ok"><i class="fa-solid fa-circle"></i> <?= e(ucfirst($u['status'])) ?></b></div>
+              <div><span>Plan</span><b><?= $__plan ? e($__plan['name']) : e($__roleLabel) ?></b></div>
+              <?php if ($__prof): ?><div><span>Listing</span><b><?= $__prof['verified'] ? '<i class="fa-solid fa-circle-check" style="color:var(--primary)"></i> Verified' : 'Not verified' ?></b></div><?php endif; ?>
+            </div>
+            <a class="btn btn-block um-cta" href="<?= url(dashboard_url($u)) ?>"><i class="fa-solid fa-gauge-high"></i> Go to dashboard</a>
+            <nav class="um-links">
+              <?php if ($u['role'] === 'user'): ?>
+                <a href="<?= url('user/saved.php') ?>"><i class="fa-regular fa-heart"></i> Saved providers</a>
+                <a href="<?= url('user/searches.php') ?>"><i class="fa-regular fa-bookmark"></i> Saved searches</a>
+                <a href="<?= url('user/enquiries.php') ?>"><i class="fa-regular fa-paper-plane"></i> My enquiries</a>
+                <a href="<?= url('user/settings.php') ?>"><i class="fa-solid fa-gear"></i> Account settings</a>
+              <?php elseif ($__isMember): ?>
+                <?php if ($__prof): ?><a href="<?= url('profile.php?slug=' . urlencode($__prof['slug'])) ?>"><i class="fa-regular fa-eye"></i> View my listing</a><?php endif; ?>
+                <a href="<?= url('account/listing.php?section=basic') ?>"><i class="fa-regular fa-pen-to-square"></i> Edit listing</a>
+                <a href="<?= url('account/leads.php') ?>"><i class="fa-solid fa-inbox"></i> Enquiries</a>
+                <a href="<?= url('account/billing.php') ?>"><i class="fa-regular fa-credit-card"></i> Plan &amp; billing</a>
+              <?php else: ?>
+                <a href="<?= url('admin/members.php') ?>"><i class="fa-solid fa-users"></i> Members</a>
+                <a href="<?= url('admin/settings.php') ?>"><i class="fa-solid fa-gear"></i> Settings</a>
+              <?php endif; ?>
+            </nav>
+            <a class="um-logout" href="<?= url('logout.php') ?>"><i class="fa-solid fa-arrow-right-from-bracket"></i> Log out</a>
+          </div>
+        </div>
       <?php else: ?>
-        <a class="nav-login" href="<?= url('login.php') ?>"<?= $navActive('login.php') ?>><i class="fa-solid fa-right-to-bracket"></i> Login</a>
-        <?php if (setting('allow_registration', '1') === '1'): ?><a class="btn" href="<?= url('join.php') ?>"><i class="fa-solid fa-plus"></i> List Your Practice</a><?php endif; ?>
+        <a class="nav-login" href="<?= url('login.php') ?>"<?= $navActive('login.php') ?>>Log in</a>
+        <a class="btn btn-ghost-dark" href="<?= url('register.php?type=user') ?>">Get started</a>
+        <?php if (setting('allow_registration', '1') === '1'): ?><a class="btn" href="<?= url('join.php') ?>">List your practice</a><?php endif; ?>
       <?php endif; ?>
     </nav>
   </div>
 </header>
+<div class="nav-backdrop"></div>
 <main>
 <div class="container flash-wrap"><?= show_flash() ?></div>
