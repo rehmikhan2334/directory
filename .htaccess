@@ -1,15 +1,21 @@
-# Brilliant Directory - Apache security rules
+# SEO-friendly URLs (Admin > Settings > SEO > "SEO-friendly URLs" on karein)
 Options -Indexes
-
-# Sensitive files block karein
-<FilesMatch "^(config\.php|install\.sql|README\.md|\.git.*)$">
+<IfModule mod_rewrite.c>
+RewriteEngine On
+# Agar site sub-folder mein hai to: RewriteBase /folder/
+RewriteRule ^robots\.txt$ robots.php [L]
+RewriteRule ^provider/([A-Za-z0-9-]+)/?$ profile.php?slug=$1 [L,QSA]
+RewriteRule ^blog/?$ blog.php [L,QSA]
+RewriteRule ^blog/([A-Za-z0-9-]+)/?$ post.php?slug=$1 [L,QSA]
+RewriteRule ^page/([A-Za-z0-9-]+)/?$ page.php?slug=$1 [L,QSA]
+RewriteRule ^treatment/([a-z0-9-]+)/?$ search.php?treatment=$1 [L,QSA]
+RewriteRule ^providers/([a-z0-9-]+)/?$ search.php?state_slug=$1 [L,QSA]
+RewriteRule ^find-a-provider/?$ search.php [L,QSA]
+RewriteRule ^locations/?$ locations.php [L,QSA]
+RewriteRule ^provider-types/?$ categories.php [L,QSA]
+RewriteRule ^list-your-practice/?$ join.php [L,QSA]
+</IfModule>
+# Private files
+<FilesMatch "\.(sql|md|sh|log)$">
   Require all denied
 </FilesMatch>
-
-# includes folder direct access band
-RewriteEngine On
-RewriteRule ^includes/ - [F,L]
-RewriteRule ^(account|admin)/_init\.php$ - [F,L]
-
-# Pretty URL: /listing/smile-dental-clinic -> profile.php?slug=smile-dental-clinic
-RewriteRule ^listing/([a-z0-9-]+)/?$ profile.php?slug=$1 [L,QSA]

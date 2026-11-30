@@ -49,15 +49,12 @@ if ($hero['enabled']):
     <?php if ($hero['subtitle'] !== ''): ?><p class="hero-sub"><?= e($hero['subtitle']) ?></p><?php endif; ?>
     <?php if ($hero['show_search']): ?>
     <form class="search-box" action="<?= url('search.php') ?>" method="get">
-      <div class="search-field"><i class="fa-solid fa-magnifying-glass"></i><input type="text" name="q" placeholder="What are you looking for?"></div>
-      <div class="search-field"><i class="fa-solid fa-layer-group"></i>
-        <select name="category"><option value="">All Categories</option>
-          <?php foreach (db_all("SELECT * FROM categories WHERE parent_id IS NULL ORDER BY name") as $c): ?><option value="<?= $c['id'] ?>"><?= e($c['name']) ?></option><?php endforeach; ?>
+      <div class="search-field"><i class="fa-solid fa-magnifying-glass"></i><input type="text" name="q" placeholder="Condition, treatment or provider name" autocomplete="off" data-suggest="q" aria-label="Condition, treatment or provider"></div>
+      <div class="search-field"><i class="fa-solid fa-notes-medical"></i>
+        <select name="treatment" aria-label="Condition treated"><option value="">Any condition</option>
+          <?php foreach (db_all("SELECT name, slug FROM treatments ORDER BY sort_order, name") as $t): ?><option value="<?= e($t['slug']) ?>"><?= e($t['name']) ?></option><?php endforeach; ?>
         </select></div>
-      <div class="search-field"><i class="fa-solid fa-location-dot"></i>
-        <select name="city"><option value="">All Locations</option>
-          <?php foreach ($allCities as $c): ?><option value="<?= $c['id'] ?>"><?= e($c['name']) ?></option><?php endforeach; ?>
-        </select></div>
+      <div class="search-field"><i class="fa-solid fa-location-dot"></i><input type="text" name="loc" placeholder="City, state or ZIP" autocomplete="off" data-suggest="loc" aria-label="City, state or ZIP"></div>
       <button class="btn btn-lg" type="submit"><i class="fa-solid fa-magnifying-glass"></i> Search</button>
     </form>
     <?php endif; ?>
@@ -129,7 +126,7 @@ foreach ($S as $key => $s):
               <?php foreach ($rows as $c): ?>
                 <a class="cat-photo" href="<?= url('search.php?category=' . $c['id']) ?>">
                   <img src="<?= img_url($c['image'] ?? '') ?>" alt="<?= e($c['name']) ?>" loading="lazy">
-                  <div class="cp-body"><div><h3><?= e($c['name']) ?></h3><span><?= (int)$c['total'] ?> businesses</span></div><span class="cp-go"><i class="fa-solid fa-arrow-right"></i></span></div>
+                  <div class="cp-body"><div><h3><?= e($c['name']) ?></h3><span><?= (int)$c['total'] ?> provider<?= (int)$c['total'] === 1 ? '' : 's' ?></span></div><span class="cp-go"><i class="fa-solid fa-arrow-right"></i></span></div>
                 </a>
               <?php endforeach; ?>
               </div>
@@ -140,7 +137,7 @@ foreach ($S as $key => $s):
         case 'featured':
             $rows = db_all(member_select_sql() . " WHERE $active AND (pl.featured = 1 OR p.verified = 1) ORDER BY pl.featured DESC, RAND() LIMIT ?", [$lim($key)]);
             if (!$rows) break;
-            sec_head($s, 'search.php', 'View all businesses'); ?>
+            sec_head($s, 'search.php', 'View all providers'); ?>
             <div class="grid grid-4"><?php foreach ($rows as $m) include 'includes/pro_card.php'; ?></div>
             <?php break;
 
@@ -162,7 +159,7 @@ foreach ($S as $key => $s):
             sec_head($s); ?>
             <div class="grid grid-cities">
               <?php foreach ($rows as $c): ?>
-                <a class="city-tile" href="<?= url('search.php?city=' . $c['id']) ?>"><img src="https://picsum.photos/seed/city-<?= e($c['slug']) ?>/800/600" alt="<?= e($c['name']) ?>" loading="lazy"><div><h3><?= e($c['name']) ?></h3><span><?= (int)$c['total'] ?> businesses · <?= e($c['country']) ?></span></div></a>
+                <a class="city-tile" href="<?= url('search.php?city=' . $c['id']) ?>"><img src="https://picsum.photos/seed/city-<?= e($c['slug']) ?>/800/600" alt="<?= e($c['name']) ?>" loading="lazy"><div><h3><?= e($c['name']) ?></h3><span><?= (int)$c['total'] ?> provider<?= (int)$c['total'] === 1 ? '' : 's' ?><?= $c['state_code'] ? ' · ' . e($c['state_code']) : '' ?></span></div></a>
               <?php endforeach; ?>
             </div>
             <?php break;
@@ -196,7 +193,7 @@ foreach ($S as $key => $s):
               <div class="slider-track">
               <?php foreach ($rows as $r): ?>
                 <div class="quote-card"><?= stars($r['rating']) ?><p>"<?= e($r['comment']) ?>"</p>
-                  <div class="quote-who"><div class="avatar"><?= e(mb_substr($r['name'], 0, 1)) ?></div><div><b style="color:var(--ink)"><?= e($r['name']) ?></b> <span class="badge badge-verified" style="padding:2px 8px;font-size:11px;background:var(--primary-soft);color:var(--primary)"><i class="fa-solid fa-check"></i> Verified</span><br><span class="muted small">on <a href="<?= url('profile.php?slug=' . urlencode($r['slug'])) ?>"><?= e($r['company']) ?></a></span></div></div>
+                  <div class="quote-who"><div class="avatar"><?= e(mb_substr($r['name'], 0, 1)) ?></div><div><b style="color:var(--ink)"><?= e($r['name']) ?></b> <?php if (!empty($r['is_demo'])): ?><span class="badge-demo">Demo review</span><?php endif; ?><br><span class="muted small">on <a href="<?= url('profile.php?slug=' . urlencode($r['slug'])) ?>"><?= e($r['company']) ?></a></span></div></div>
                 </div>
               <?php endforeach; ?>
               </div>

@@ -12,7 +12,7 @@ if (setting('maintenance_mode') === '1' && !is_admin() && !in_array($currentPage
 }
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-base="<?= e(BASE_URL) ?>">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -21,7 +21,13 @@ if (setting('maintenance_mode') === '1' && !is_admin() && !in_array($currentPage
 <?php if (!empty($noindex)): ?><meta name="robots" content="noindex, nofollow"><?php endif; ?>
 <?php
 $__title = ($pageTitle ?? '') ? $pageTitle . ' | ' . setting('site_name') : (setting('meta_title') ?: setting('site_name') . ' - ' . setting('site_tagline'));
-$__canon = $canonical ?? (site_base_url() . strtok($_SERVER['REQUEST_URI'] ?? '/', '?'));
+if (!isset($canonical)) {
+    $__q = array_diff_key($_GET, array_flip(['sort', 'utm_source', 'utm_medium', 'utm_campaign', 'fbclid', 'gclid', 'state_slug', 'slug', 'treatment']));
+    $__p = strtok($_SERVER['REQUEST_URI'] ?? '/', '?');
+    $canonical = site_base_url() . $__p . ($__q && !preg_match('#^/(provider|blog|page|treatment|providers)/#', $__p) ? '?' . http_build_query($__q) : '');
+    if (preg_match('#\.php$#', $__p) && (isset($_GET['slug']) || isset($_GET['treatment']))) $canonical = site_base_url() . url(ltrim($__p, '/') . '?' . (isset($_GET['slug']) ? 'slug=' . urlencode($_GET['slug']) : 'treatment=' . urlencode($_GET['treatment'])));
+}
+$__canon = $canonical;
 $__img = $ogImage ?? (setting('site_logo') ? img_url(setting('site_logo')) : '');
 if ($__img !== '' && !preg_match('#^https?://#', $__img)) $__img = site_base_url() . $__img;
 ?>

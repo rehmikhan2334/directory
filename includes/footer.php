@@ -32,5 +32,6 @@
     <span><a href="<?= url('page.php?slug=privacy-policy') ?>">Privacy</a><a href="<?= url('page.php?slug=terms-of-service') ?>">Terms</a><a href="<?= url('page.php?slug=medical-disclaimer') ?>">Medical Disclaimer</a><a href="<?= url('sitemap.php') ?>">Sitemap</a></span>
   </div>
 </footer>
+<script src="<?= url('assets/js/suggest.js') ?>?v=1" defer></script>
 </body>
 </html>

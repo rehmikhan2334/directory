@@ -11,7 +11,33 @@ function e($str)
 
 function url($path = '')
 {
-    return BASE_URL . '/' . ltrim($path, '/');
+    $path = ltrim($path, '/');
+    if (pretty_urls_on()) $path = pretty_path($path);
+    return BASE_URL . '/' . $path;
+}
+
+/** Admin > Settings > SEO: "SEO-friendly URLs" (server rewrite chahiye: .htaccess / router.php) */
+function pretty_urls_on()
+{
+    static $on = null;
+    if ($on === null) {
+        if (!function_exists('setting')) return false;
+        try { $on = setting('pretty_urls') === '1'; } catch (Throwable $e) { return false; }
+    }
+    return $on;
+}
+
+/** profile.php?slug=x -> provider/x  (sirf jab koi aur query param na ho) */
+function pretty_path($path)
+{
+    $hash = '';
+    if (($h = strpos($path, '#')) !== false) { $hash = substr($path, $h); $path = substr($path, 0, $h); }
+    static $map = ['profile.php' => 'provider/', 'post.php' => 'blog/', 'page.php' => 'page/'];
+    static $plain = ['blog.php' => 'blog', 'locations.php' => 'locations', 'categories.php' => 'provider-types', 'join.php' => 'list-your-practice', 'search.php' => 'find-a-provider'];
+    if (preg_match('#^(profile\.php|post\.php|page\.php)\?slug=([^&]+)$#', $path, $m)) return $map[$m[1]] . $m[2] . $hash;
+    if (isset($plain[$path])) return $plain[$path] . $hash;
+    if (preg_match('#^search\.php\?treatment=([a-z0-9-]+)$#', $path, $m)) return 'treatment/' . $m[1] . $hash;
+    return $path . $hash;
 }
 
 function redirect($path)

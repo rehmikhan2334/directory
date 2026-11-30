@@ -22,6 +22,7 @@ $groups = [
         'meta_title'       => ['Homepage meta title', 'text', ''],
         'meta_description' => ['Homepage meta description', 'textarea', ''],
         'google_analytics' => ['Google Analytics ID', 'text', 'Jaise G-XXXXXXX'],
+        'pretty_urls'      => ['SEO-friendly URLs (/provider/name, /blog/title)', 'bool', 'Apache par .htaccess, Codespaces/php -S par router.php chahiye (dono repo mein hain). Nginx ke liye README dekhein.'],
     ]],
     'contact' => ['Contact & Social', 'fa-solid fa-address-book', [
         'contact_email'   => ['Contact email', 'email', ''],
