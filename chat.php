@@ -58,18 +58,22 @@ switch ($action) {
         $c = $token ? db_one("SELECT * FROM conversations WHERE member_id = ? AND visitor_token = ? ORDER BY id DESC LIMIT 1", [$mid, $token]) : null;
         if (!$c) out(['conversation' => null]);
         db_exec("UPDATE conversations SET visitor_unread = 0 WHERE id = ?", [(int)$c['id']]);
-        out(['conversation' => ['id' => (int)$c['id'], 'name' => $c['visitor_name']], 'messages' => chat_messages($c['id'])]);
+        out(['conversation' => ['id' => (int)$c['id'], 'name' => $c['visitor_name'], 'has_email' => $c['visitor_email'] !== ''], 'messages' => chat_messages($c['id'])]);
 
     // Visitor: start a new chat
     case 'start':
         $mid = (int)post('member_id');
-        $name = mb_substr(post('name'), 0, 150);
-        $email = post('email');
+        // Direct chat: no form needed. Logged-in users are known; guests may add name/email later.
+        $name = mb_substr(trim(post('name')), 0, 150);
+        $email = trim(post('email'));
+        if ($me) { $name = $name ?: $me['name']; $email = $email ?: $me['email']; }
+        if ($name === '') $name = 'Guest';
+        if ($email !== '' && !valid_email($email)) out(['error' => 'Please enter a valid email or leave it empty'], 422);
         $body = mb_substr(post('message'), 0, 2000);
         $member = db_one("SELECT u.id, u.name, u.email, p.company FROM users u JOIN member_profiles p ON p.user_id = u.id WHERE u.id = ? AND u.role = 'member' AND u.status = 'active'", [$mid]);
         if (!$member) out(['error' => 'Business not found'], 404);
         if (!plan_allows(db_one("SELECT pl.* FROM plans pl JOIN users u ON u.plan_id = pl.id WHERE u.id = ?", [$mid]), 'chat')) out(['error' => 'Live chat is not available for this provider. Please use the contact form.'], 403);
-        if ($name === '' || !valid_email($email) || trim($body) === '') out(['error' => 'Please enter your name, a valid email and a message'], 422);
+        if (trim($body) === '') out(['error' => 'Please type a message'], 422);
         if ($token === '') {
             $token = bin2hex(random_bytes(16));
             setcookie('bd_chat', $token, ['expires' => time() + 31536000, 'path' => '/', 'httponly' => true, 'samesite' => 'Lax', 'secure' => !empty($_SERVER['HTTPS'])]);
@@ -79,7 +83,17 @@ switch ($action) {
         db_exec("INSERT INTO chat_messages (conversation_id, sender, body) VALUES (?, 'visitor', ?)", [$cid, $body]);
         send_email($member['email'], 'new_lead', ['name' => $member['name'], 'company' => $member['company'], 'lead_name' => $name,
             'lead_email' => $email, 'lead_phone' => '', 'lead_message' => '[Live chat] ' . $body]);
-        out(['conversation' => ['id' => (int)$cid, 'name' => $name], 'messages' => chat_messages($cid)]);
+        out(['conversation' => ['id' => (int)$cid, 'name' => $name, 'has_email' => $email !== ''], 'messages' => chat_messages($cid)]);
+
+    // Visitor: add name / email to a conversation (optional, for email replies)
+    case 'contact':
+        [$c, $role] = chat_access(post('conversation_id'));
+        if (!$c || $role !== 'visitor') out(['error' => 'Not allowed'], 403);
+        $name = mb_substr(trim(post('name')), 0, 150) ?: $c['visitor_name'];
+        $email = trim(post('email'));
+        if (!valid_email($email)) out(['error' => 'Please enter a valid email'], 422);
+        db_exec("UPDATE conversations SET visitor_name = ?, visitor_email = ? WHERE id = ?", [$name, $email, (int)$c['id']]);
+        out(['ok' => true]);
 
     // Visitor or member: send a message
     case 'send':

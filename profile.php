@@ -336,43 +336,74 @@ $showReviews = setting('profile_reviews', '1') === '1';
 <?php endif; ?>
 <?php if ($chatOn): ?>
 <button class="chat-fab" type="button" onclick="openChat()"><span class="dot"></span> Chat with us</button>
-<div class="chat-widget" id="chatWidget">
-  <div class="cw-head"><img src="<?= img_url($L['logo']) ?>" alt=""><div><b><?= e($L['company']) ?></b><span>Usually replies within a few hours</span></div><button class="cw-close" type="button" onclick="closeChat()" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
-  <div class="cw-start" id="cwStart">
-    <p class="small muted" style="margin:0">Start a conversation. We'll reply here and by email.</p>
-    <input type="text" id="cwName" placeholder="Your name">
-    <input type="email" id="cwEmail" placeholder="Your email">
-    <textarea id="cwFirst" rows="3" placeholder="Your message..."></textarea>
-    <div class="cw-err" id="cwErr"></div>
-    <button class="btn btn-block" type="button" id="cwStartBtn"><i class="fa-solid fa-paper-plane"></i> Start Chat</button>
+<div class="chat-widget" id="chatWidget" role="dialog" aria-label="Chat with <?= e($L['company']) ?>">
+  <div class="cw-head"><img src="<?= img_url($L['logo']) ?>" alt=""><div><b><?= e($L['company']) ?></b><span><i class="cw-online"></i> Usually replies within a few hours</span></div><button class="cw-close" type="button" onclick="closeChat()" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+  <div class="chat-body" id="cwBody" aria-live="polite">
+    <div class="bubble them cw-hello">Hi<?= current_user() ? ' ' . e(explode(' ', current_user()['name'])[0]) : '' ?> 👋 Thanks for visiting <?= e($L['company']) ?>. How can we help you today?<small>Automatic message</small></div>
+    <div class="cw-quick" id="cwQuick">
+      <?php foreach (['I\'d like to book a consultation', 'Do you accept insurance?', !empty($L['telehealth']) ? 'Can I start with a telehealth visit?' : 'Where are you located?', 'What does treatment cost?'] as $q): ?>
+        <button type="button" data-q="<?= e($q) ?>"><?= e($q) ?></button>
+      <?php endforeach; ?>
+    </div>
   </div>
-  <div id="cwChat" style="display:none;flex-direction:column">
-    <div class="chat-body" id="cwBody"></div>
-    <form class="chat-form" id="cwForm"><textarea id="cwInput" placeholder="Type a message..."></textarea><button class="btn" type="submit"><i class="fa-solid fa-paper-plane"></i></button></form>
+  <div class="cw-mail" id="cwMail" hidden>
+    <p><i class="fa-regular fa-envelope"></i> Want replies by email too? <span class="muted">(optional)</span></p>
+    <div class="cw-mail-row"><input type="text" id="cwName" placeholder="Your name" aria-label="Your name"><input type="email" id="cwEmail" placeholder="Your email" aria-label="Your email"></div>
+    <div class="cw-mail-row"><button type="button" class="btn btn-sm" id="cwMailSave">Save</button><button type="button" class="btn btn-sm btn-light" id="cwMailSkip">No thanks</button></div>
   </div>
+  <div class="cw-err" id="cwErr" role="alert"></div>
+  <form class="chat-form" id="cwForm"><textarea id="cwInput" rows="1" placeholder="Type your message…" aria-label="Message"></textarea><button class="btn" type="submit" aria-label="Send"><i class="fa-solid fa-paper-plane"></i></button></form>
+  <p class="cw-note">Please don't share private medical details in chat. In an emergency call 911.</p>
 </div>
 <script>
 (function(){
-  var API = <?= json_encode(url('chat.php')) ?>, MID = <?= (int)$L['uid'] ?>, CSRF = <?= json_encode(csrf_token()) ?>;
-  var w = document.getElementById('chatWidget'), body = document.getElementById('cwBody'), conv = null, timer = null;
-  function esc(s){ var d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
-  function lastId(){ var b=body.querySelectorAll('.bubble'); return b.length ? +b[b.length-1].dataset.id : 0; }
-  function add(list){ list.forEach(function(m){ if (body.querySelector('[data-id="'+m.id+'"]')) return;
-    body.insertAdjacentHTML('beforeend','<div class="bubble '+(m.sender==='visitor'?'me':'them')+'" data-id="'+m.id+'">'+esc(m.body)+'<small>'+m.time+'</small></div>'); });
-    if (list.length) body.scrollTop = body.scrollHeight; }
-  function showChat(c, msgs){ conv = c; document.getElementById('cwStart').style.display='none'; var ch=document.getElementById('cwChat'); ch.style.display='flex'; add(msgs||[]);
-    clearInterval(timer); timer = setInterval(function(){ fetch(API+'?action=poll&conversation_id='+conv.id+'&after='+lastId(),{credentials:'same-origin'}).then(r=>r.json()).then(d=>{ if(d.messages) add(d.messages); }); }, 4000); }
-  function post(data){ var fd=new FormData(); for (var k in data) fd.append(k, data[k]); fd.append('csrf', CSRF); return fetch(API,{method:'POST',body:fd,credentials:'same-origin'}).then(r=>r.json()); }
-  window.openChat = function(){ w.classList.add('open'); if (!conv) fetch(API+'?action=find&member_id='+MID,{credentials:'same-origin'}).then(r=>r.json()).then(d=>{ if (d.conversation) showChat(d.conversation, d.messages); }); };
-  window.closeChat = function(){ w.classList.remove('open'); };
-  document.getElementById('cwStartBtn').onclick = function(){
-    var err = document.getElementById('cwErr'); err.textContent='';
-    post({action:'start', member_id:MID, name:document.getElementById('cwName').value, email:document.getElementById('cwEmail').value, message:document.getElementById('cwFirst').value})
-      .then(function(d){ if (d.error) err.textContent = d.error; else showChat(d.conversation, d.messages); });
+  var API = <?= json_encode(url('chat.php')) ?>, MID = <?= (int)$L['uid'] ?>, CSRF = <?= json_encode(csrf_token()) ?>, LOGGED = <?= current_user() ? 'true' : 'false' ?>;
+  var w = document.getElementById('chatWidget'), body = document.getElementById('cwBody'), input = document.getElementById('cwInput'),
+      err = document.getElementById('cwErr'), mail = document.getElementById('cwMail'), quick = document.getElementById('cwQuick'),
+      conv = null, timer = null, busy = false, looked = false;
+  function esc(s){ var d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+  function lastId(){ var b = body.querySelectorAll('.bubble[data-id]'); return b.length ? +b[b.length - 1].dataset.id : 0; }
+  function add(list){
+    list.forEach(function(m){
+      if (body.querySelector('[data-id="' + m.id + '"]')) return;
+      var tmp = body.querySelector('.bubble.pending'); if (tmp && m.sender === 'visitor') tmp.remove();
+      body.insertAdjacentHTML('beforeend', '<div class="bubble ' + (m.sender === 'visitor' ? 'me' : 'them') + '" data-id="' + m.id + '">' + esc(m.body) + '<small>' + m.time + '</small></div>');
+    });
+    if (list.length) body.scrollTop = body.scrollHeight;
+  }
+  function poll(){ if (!conv) return; fetch(API + '?action=poll&conversation_id=' + conv.id + '&after=' + lastId(), {credentials: 'same-origin'}).then(function(r){ return r.json(); }).then(function(d){ if (d.messages) add(d.messages); }).catch(function(){}); }
+  function attach(c, msgs){ conv = c; if (quick) quick.hidden = true; add(msgs || []); clearInterval(timer); timer = setInterval(poll, 4000); }
+  function post(data){ var fd = new FormData(); for (var k in data) fd.append(k, data[k]); fd.append('csrf', CSRF); return fetch(API, {method: 'POST', body: fd, credentials: 'same-origin'}).then(function(r){ return r.json(); }); }
+  function send(text){
+    text = (text || '').trim(); if (!text || busy) return;
+    busy = true; err.textContent = ''; input.value = ''; grow();
+    body.insertAdjacentHTML('beforeend', '<div class="bubble me pending">' + esc(text) + '<small>Sending…</small></div>'); body.scrollTop = body.scrollHeight;
+    var req = conv ? post({action: 'send', conversation_id: conv.id, message: text, after: lastId()})
+                   : post({action: 'start', member_id: MID, message: text});
+    req.then(function(d){
+      busy = false;
+      if (d.error) { var p = body.querySelector('.bubble.pending'); if (p) p.remove(); err.textContent = d.error; input.value = text; return; }
+      if (d.conversation) { attach(d.conversation, d.messages); if (!d.conversation.has_email && !LOGGED) setTimeout(function(){ mail.hidden = false; }, 600); }
+      else if (d.messages) add(d.messages);
+    }).catch(function(){ busy = false; err.textContent = 'Could not send. Please check your connection.'; });
+  }
+  function grow(){ input.style.height = 'auto'; input.style.height = Math.min(120, input.scrollHeight) + 'px'; }
+  window.openChat = function(){
+    w.classList.add('open'); setTimeout(function(){ input.focus(); }, 200);
+    if (!looked) { looked = true; fetch(API + '?action=find&member_id=' + MID, {credentials: 'same-origin'}).then(function(r){ return r.json(); }).then(function(d){ if (d.conversation) attach(d.conversation, d.messages); }); }
   };
-  document.getElementById('cwForm').addEventListener('submit', function(e){ e.preventDefault(); var i=document.getElementById('cwInput'), t=i.value.trim(); if(!t||!conv) return; i.value='';
-    post({action:'send', conversation_id:conv.id, message:t, after:lastId()}).then(function(d){ if (d.messages) add(d.messages); }); });
-  document.getElementById('cwInput').addEventListener('keydown', function(e){ if (e.key==='Enter' && !e.shiftKey){ e.preventDefault(); document.getElementById('cwForm').requestSubmit(); } });
+  window.closeChat = function(){ w.classList.remove('open'); };
+  document.getElementById('cwForm').addEventListener('submit', function(e){ e.preventDefault(); send(input.value); });
+  input.addEventListener('keydown', function(e){ if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(input.value); } });
+  input.addEventListener('input', grow);
+  if (quick) quick.addEventListener('click', function(e){ var b = e.target.closest('[data-q]'); if (b) send(b.dataset.q); });
+  document.getElementById('cwMailSkip').onclick = function(){ mail.hidden = true; };
+  document.getElementById('cwMailSave').onclick = function(){
+    post({action: 'contact', conversation_id: conv ? conv.id : 0, name: document.getElementById('cwName').value, email: document.getElementById('cwEmail').value})
+      .then(function(d){ if (d.error) { err.textContent = d.error; return; } mail.hidden = true; err.textContent = '';
+        body.insertAdjacentHTML('beforeend', '<div class="cw-sys">Thanks — we\'ll also reply by email.</div>'); body.scrollTop = body.scrollHeight; });
+  };
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && w.classList.contains('open')) closeChat(); });
 })();
 </script>
 <?php endif; ?>
@@ -405,6 +436,7 @@ document.querySelectorAll('[data-fav]').forEach(function(b){
 });
 </script>
 <div class="m-cta" aria-label="Contact this provider">
+  <?php if ($chatOn): ?><button class="btn btn-light" type="button" onclick="openChat()"><i class="fa-regular fa-comments"></i> Chat</button><?php endif; ?>
   <?php if ($showContact && $L['phone']): ?><a class="btn btn-light" href="tel:<?= e(preg_replace('/[^0-9+]/', '', $L['phone'])) ?>"><i class="fa-solid fa-phone"></i> Call</a><?php endif; ?>
   <a class="btn" href="<?= e($L['booking_url'] ?: '#contact') ?>" <?= $L['booking_url'] ? 'target="_blank" rel="nofollow noopener"' : '' ?>><i class="fa-regular fa-calendar-check"></i> <?= $L['booking_url'] ? 'Book consultation' : 'Request info' ?></a>
 </div>
