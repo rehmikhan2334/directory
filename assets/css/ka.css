@@ -603,19 +603,11 @@ h1, h2, h3, h4 { color: var(--teal-ink); }
   .page-hero:not(.center), .page-head:not(.center) { background: linear-gradient(rgba(250, 248, 245, .9), rgba(250, 248, 245, .94)), var(--hero-photo) center / cover no-repeat !important; }
 }
 
-/* Sticky sidebars (class added by site.js on screens wider than 992px) */
+/* Sticky sidebars (class added by site.js on screens wider than 992px): plain sticky, no inner scroll */
 .layout-sidebar, .results-layout, .acct-wrap, .loc-map-wrap { align-items: start; }
-.ka-sticky {
-  position: sticky !important; top: var(--stick-top, 100px) !important; align-self: start !important;
-  max-height: calc(100vh - var(--stick-top, 100px) - 20px); overflow-y: auto; overscroll-behavior: contain;
-  scrollbar-width: thin; scrollbar-color: #c9d6d4 transparent;
-}
-.ka-sticky::-webkit-scrollbar { width: 6px; }
-.ka-sticky::-webkit-scrollbar-thumb { background: #c9d6d4; border-radius: 9px; }
-/* room for card shadows inside the scrolling sidebar */
-.layout-sidebar > aside.ka-sticky, .results-layout > .filters.ka-sticky { padding: 4px 10px 16px; margin: -4px -10px 0; }
+.ka-sticky { position: sticky !important; top: var(--stick-top, 100px) !important; align-self: start !important; max-height: none !important; overflow: visible !important; }
 .ka-unstick { position: static !important; }
-@media (max-width: 992px) { .ka-sticky { position: static !important; max-height: none; overflow: visible; } }
+@media (max-width: 992px) { .ka-sticky { position: static !important; } }
 
 /* ---------- Plan locks ---------- */
 .lock-card { display: flex; align-items: center; gap: 18px; padding: 22px 24px; border-radius: 16px; background: linear-gradient(120deg, #fff7ee, #fff); border: 1.5px solid #fde0c2; }
