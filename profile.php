@@ -81,7 +81,7 @@ $lines = fn($t) => array_values(array_filter(array_map('trim', preg_split('/\r?\
 $services = $lines($m['services'] ?? '');
 $credentials = $lines($m['credentials'] ?? '');
 $place = trim(($m['city_name'] ?? '') . (($m['state_code'] ?? '') ? ', ' . $m['state_code'] : ''), ', ');
-$metaDesc = $m['tagline'] ?: mb_strimwidth(strip_tags((string)$m['about']), 0, 150);
+$metaDesc = $m['tagline'] ?: mb_strimwidth(trim(html_entity_decode(strip_tags((string)$m['about']), ENT_QUOTES, 'UTF-8')), 0, 150);
 $pageTitle = $m['company'] . ($place ? ' — ' . $place : '');
 $ogType = 'profile';
 if ($m['logo'] || $m['cover']) $ogImage = img_url($m['cover'] ?: $m['logo']);
@@ -101,7 +101,9 @@ $jsonLd = [$ld, ['@context' => 'https://schema.org', '@type' => 'BreadcrumbList'
     ['@type' => 'ListItem', 'position' => 3, 'name' => $m['company']]]]];
 require 'includes/header.php';
 $showContact = $plan && $plan['show_contact'];
-$chatOn = setting('enable_chat', '1') === '1';
+$chatOn = setting('enable_chat', '1') === '1' && plan_allows($plan, 'chat');
+$mapOn = plan_allows($plan, 'map');
+$socialOn = plan_allows($plan, 'social');
 $verified = !empty($m['verified']);
 $showReviews = setting('profile_reviews', '1') === '1';
 ?>
@@ -149,7 +151,7 @@ $showReviews = setting('profile_reviews', '1') === '1';
     <?php if (!empty($m['experience']) || !empty($m['experience_years'])): ?><a href="#experience">Experience</a><?php endif; ?>
     <?php if ($subCats): ?><a href="#services">Services</a><?php endif; ?>
     <?php if ($photos): ?><a href="#photos">Photos (<?= count($photos) ?>)</a><?php endif; ?>
-    <a href="#location">Location</a>
+    <?php if ($mapOn): ?><a href="#location">Location</a><?php endif; ?>
     <?php if ($showReviews): ?><a href="#reviews">Reviews (<?= count($reviews) ?>)</a><?php endif; ?>
     <?php if ($posts): ?><a href="#posts">Posts</a><?php endif; ?>
     <?php if (empty($m['claimed']) && setting('enable_claims', '1') === '1'): ?><a href="<?= url('claim.php?slug=' . urlencode($m['slug'])) ?>" style="margin-left:auto;color:var(--primary)"><i class="fa-solid fa-hand"></i> Claim this listing</a><?php endif; ?>
@@ -160,7 +162,7 @@ $showReviews = setting('profile_reviews', '1') === '1';
   <div>
     <div class="card" id="about">
       <h2 class="card-title"><i class="fa-solid fa-circle-info"></i> About <?= e($m['company']) ?></h2>
-      <p style="font-size:16px;color:var(--ink)"><?= nl2br(e($m['about'] ?: 'No description yet.')) ?></p>
+      <div class="rich" style="font-size:16px;color:var(--ink)"><?= $m['about'] ? rich_text($m['about']) : '<p>No description yet.</p>' ?></div>
       <div class="meta" style="margin-top:16px">
         <span><i class="fa-regular fa-calendar"></i> Member since <?= date('M Y', strtotime($m['joined'])) ?></span>
       </div>
@@ -199,7 +201,7 @@ $showReviews = setting('profile_reviews', '1') === '1';
     <?php endif; ?>
 
 
-    <?php $mapQ = trim(($m['lat'] !== null ? $m['lat'] . ',' . $m['lng'] : $m['address'] . ' ' . $m['city_name'])); if ($mapQ !== ''): ?>
+    <?php $mapQ = trim(($m['lat'] !== null ? $m['lat'] . ',' . $m['lng'] : $m['address'] . ' ' . $m['city_name'])); if ($mapOn && $mapQ !== ''): ?>
     <div class="card" id="location">
       <h2 class="card-title"><i class="fa-solid fa-map-location-dot"></i> Location</h2>
       <iframe class="map" style="height:340px" loading="lazy" src="https://maps.google.com/maps?q=<?= urlencode($mapQ) ?>&z=14&output=embed"></iframe>
@@ -286,11 +288,11 @@ $showReviews = setting('profile_reviews', '1') === '1';
           <?php if ($m['hours']): ?><li><span class="ci"><i class="fa-regular fa-clock"></i></span><div><small>Opening Hours</small><div class="hours"><?= e($m['hours']) ?></div></div></li><?php endif; ?>
         </ul>
         <?php if (!$showContact): ?><div class="locked"><i class="fa-solid fa-lock"></i> Send a message below to contact this provider.</div><?php endif; ?>
-        <div class="social">
+        <?php if ($socialOn): ?><div class="social">
           <?php foreach (['facebook' => 'fa-facebook-f', 'instagram' => 'fa-instagram', 'linkedin' => 'fa-linkedin-in', 'twitter' => 'fa-x-twitter', 'youtube' => 'fa-youtube', 'tiktok' => 'fa-tiktok'] as $k => $icon): ?>
             <?php if (!empty($m[$k])): ?><a href="<?= e($m[$k]) ?>" target="_blank" rel="nofollow noopener"><i class="fa-brands <?= $icon ?>"></i></a><?php endif; ?>
           <?php endforeach; ?>
-        </div>
+        </div><?php endif; ?>
         <?php if ($chatOn): ?><button class="btn btn-block" type="button" onclick="openChat()" style="margin-top:16px"><i class="fa-regular fa-comments"></i> Chat with us</button><?php endif; ?>
       </div>
 

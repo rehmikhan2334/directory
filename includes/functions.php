@@ -481,3 +481,124 @@ function city_image($c)
     $generic = [2437289, 4555893, 2437296, 1752953, 2295433, 2503500];
     return stock_img($generic[crc32($slug) % count($generic)], 700);
 }
+
+
+/** Plan feature check: chat, social, map (plans.allow_*). Missing plan = free features only. */
+function plan_allows($plan, string $feature): bool
+{
+    if (!$plan) return false;
+    $col = 'allow_' . $feature;
+    return !array_key_exists($col, $plan) || (int)$plan[$col] === 1;
+}
+
+/** Locked-feature notice with an upgrade button (member dashboard) */
+function upgrade_lock(string $title, string $text): string
+{
+    return '<div class="lock-card"><span class="lock-ic"><i class="fa-solid fa-lock"></i></span><div><h3>' . e($title) . '</h3><p>' . e($text) . '</p></div>'
+         . '<a class="btn" href="' . url('account/billing.php') . '"><i class="fa-solid fa-crown"></i> Upgrade plan</a></div>';
+}
+
+/** What a plan includes, for pricing tables: [label, included(bool)] */
+function plan_features(array $p): array
+{
+    $n = fn($v, $one, $many) => (int)$v . ' ' . ((int)$v === 1 ? $one : $many);
+    return [
+        ['Listing with practice details & address', true],
+        [$n($p['max_categories'], 'main category', 'main categories') . ' + services', true],
+        [$n($p['max_photos'], 'gallery photo', 'gallery photos'), (int)$p['max_photos'] > 0],
+        [$n($p['max_posts'], 'article / event / deal', 'articles, events & deals'), (int)$p['max_posts'] > 0],
+        ['Phone & website on listing', !empty($p['show_contact'])],
+        ['Patient enquiries & quote leads', !empty($p['receive_leads'])],
+        ['Live chat with patients', plan_allows($p, 'chat')],
+        ['Social media links', plan_allows($p, 'social')],
+        ['Exact map pin & directions', plan_allows($p, 'map')],
+        ['Higher placement in search', (int)$p['search_priority'] > 0],
+        ['Featured badge & homepage spotlight', !empty($p['featured'])],
+    ];
+}
+
+/**
+ * Sanitise rich-text HTML from the editor: keeps a safe whitelist of tags, attributes and
+ * inline styles, and only YouTube / Vimeo embeds. Everything else is removed.
+ */
+function clean_html(?string $html): string
+{
+    $html = trim((string)$html);
+    if ($html === '') return '';
+    $allowed = ['p' => [], 'br' => [], 'b' => [], 'strong' => [], 'i' => [], 'em' => [], 'u' => [], 's' => [], 'strike' => [],
+        'h2' => [], 'h3' => [], 'h4' => [], 'blockquote' => [], 'ul' => [], 'ol' => [], 'li' => [], 'hr' => [], 'span' => [], 'div' => [],
+        'a' => ['href', 'target'], 'img' => ['src', 'alt', 'width'], 'table' => [], 'thead' => [], 'tbody' => [], 'tr' => [],
+        'th' => ['colspan', 'rowspan'], 'td' => ['colspan', 'rowspan'], 'iframe' => ['src'], 'sub' => [], 'sup' => [], 'pre' => [], 'code' => []];
+    $styleOk = ['color', 'background-color', 'font-size', 'font-weight', 'font-style', 'text-decoration', 'text-decoration-line', 'text-align', 'line-height', 'margin-left', 'padding-left'];
+    $doc = new DOMDocument();
+    libxml_use_internal_errors(true);
+    $doc->loadHTML('<?xml encoding="utf-8"?><div id="__rte">' . $html . '</div>', LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD);
+    libxml_clear_errors();
+    $root = $doc->getElementById('__rte');
+    if (!$root) return e(strip_tags($html));
+    $walk = function (DOMNode $node) use (&$walk, $allowed, $styleOk, $doc) {
+        for ($i = $node->childNodes->length - 1; $i >= 0; $i--) {
+            $c = $node->childNodes->item($i);
+            if ($c instanceof DOMComment) { $node->removeChild($c); continue; }
+            if (!$c instanceof DOMElement) continue;
+            $tag = strtolower($c->tagName);
+            if ($tag === 'font') { // legacy execCommand output -> span
+                $span = $doc->createElement('span');
+                while ($c->firstChild) $span->appendChild($c->firstChild);
+                if ($c->getAttribute('color')) $span->setAttribute('style', 'color:' . $c->getAttribute('color'));
+                $node->replaceChild($span, $c); $c = $span; $tag = 'span';
+            }
+            if (!isset($allowed[$tag])) {
+                if (in_array($tag, ['script', 'style', 'object', 'embed', 'form', 'input', 'button', 'textarea', 'select', 'svg', 'math'], true)) { $node->removeChild($c); continue; }
+                $walk($c); // unwrap unknown tags, keep their text
+                while ($c->firstChild) $node->insertBefore($c->firstChild, $c);
+                $node->removeChild($c);
+                continue;
+            }
+            foreach (iterator_to_array($c->attributes) as $attr) {
+                $name = strtolower($attr->name); $val = trim($attr->value);
+                if ($name === 'style') {
+                    $keep = [];
+                    foreach (explode(';', $val) as $decl) {
+                        [$prop, $v] = array_map('trim', explode(':', $decl, 2) + [1 => '']);
+                        $prop = strtolower($prop);
+                        if (in_array($prop, $styleOk, true) && $v !== '' && preg_match('/^[#a-z0-9.,%() \-]+$/i', $v) && !preg_match('/url|expression|javascript/i', $v)) $keep[] = $prop . ':' . $v;
+                    }
+                    $keep ? $c->setAttribute('style', implode(';', $keep)) : $c->removeAttribute('style');
+                    continue;
+                }
+                if (!in_array($name, $allowed[$tag], true)) { $c->removeAttribute($attr->name); continue; }
+                if (in_array($name, ['href', 'src'], true)) {
+                    $okUrl = $tag === 'iframe'
+                        ? preg_match('#^https://(www\.youtube(-nocookie)?\.com/embed/|player\.vimeo\.com/video/)[\w\-/?=&.]+$#i', $val)
+                        : preg_match('#^(https?://|mailto:|/|uploads/)#i', $val);
+                    if (!$okUrl) { $tag === 'iframe' ? $node->removeChild($c) : $c->removeAttribute($attr->name); if ($tag === 'iframe') continue 2; }
+                }
+            }
+            if ($tag === 'a') { $c->setAttribute('rel', 'nofollow noopener'); if ($c->getAttribute('target') !== '_blank') $c->removeAttribute('target'); }
+            if ($tag === 'iframe') { $c->setAttribute('allowfullscreen', ''); $c->setAttribute('loading', 'lazy'); $c->setAttribute('frameborder', '0'); }
+            if ($tag === 'img') { if (!$c->getAttribute('src')) { $node->removeChild($c); continue; } $c->setAttribute('loading', 'lazy'); }
+            $walk($c);
+        }
+    };
+    $walk($root);
+    $out = '';
+    foreach ($root->childNodes as $ch) $out .= $doc->saveHTML($ch);
+    return trim($out);
+}
+
+/** Show stored rich text: sanitised HTML, or plain text with line breaks for older entries */
+function rich_text(?string $text): string
+{
+    $text = (string)$text;
+    if ($text === strip_tags($text)) {
+        return implode('', array_map(fn($p) => '<p>' . nl2br(e($p)) . '</p>', array_filter(preg_split('/\r?\n\s*\r?\n/', trim($text)))));
+    }
+    return clean_html($text);
+}
+
+/** Visible text length of rich text (for "required" checks) */
+function rich_text_length(?string $html): int
+{
+    return mb_strlen(trim(preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags(str_replace(['<br>', '</p>'], ' ', (string)$html)), ENT_QUOTES, 'UTF-8'))));
+}

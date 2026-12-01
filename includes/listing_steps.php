@@ -19,18 +19,23 @@ $stepDone = [
     'categories' => (bool)db_val("SELECT COUNT(*) FROM member_categories WHERE user_id = ?", [$__lid]),
     'care'       => (bool)db_val("SELECT COUNT(*) FROM member_treatments WHERE user_id = ?", [$__lid]),
     'photo'      => !empty($p['logo']),
-    'about'      => mb_strlen((string)($p['about'] ?? '')) >= 80,
+    'about'      => rich_text_length($p['about'] ?? '') >= 100,
     'hours'      => !empty($p['hours']),
     'social'     => (bool)array_filter([$p['facebook'] ?? '', $p['instagram'] ?? '', $p['linkedin'] ?? '', $p['twitter'] ?? '', $p['youtube'] ?? '', $p['tiktok'] ?? '']),
     'gallery'    => (bool)db_val("SELECT COUNT(*) FROM member_photos WHERE user_id = ?", [$__lid]),
 ];
 
+// Steps locked by the member's plan (excluded from progress)
+$stepLocked = ['social' => !plan_allows($myPlan ?? null, 'social')];
+foreach ($stepLocked as $__k => $__l) if ($__l) unset($stepDone[$__k]);
+
 function listing_stepper(array $steps, string $current): void
 {
-    global $stepDone, $p;
+    global $stepDone, $stepLocked, $p;
+    $total = count($steps) - count(array_filter($stepLocked));
     $done = count(array_filter($stepDone));
-    $pct = (int)round($done / count($steps) * 100);
-    echo '<div class="wiz-top"><div class="wiz-progress"><div><b>' . $pct . '%</b> complete <span class="muted">· ' . $done . ' of ' . count($steps) . ' steps</span></div>';
+    $pct = (int)round($done / max(1, $total) * 100);
+    echo '<div class="wiz-top"><div class="wiz-progress"><div><b>' . $pct . '%</b> complete <span class="muted">· ' . $done . ' of ' . $total . ' steps</span></div>';
     if (!empty($p['slug'])) echo '<a class="ka-more" href="' . url('profile.php?slug=' . urlencode($p['slug'])) . '" target="_blank">Preview listing <i class="fa-solid fa-arrow-up-right-from-square"></i></a>';
     echo '</div><div class="wiz-bar"><span style="width:' . $pct . '%"></span></div></div>';
     echo '<nav class="wiz-steps" aria-label="Listing steps">';
@@ -38,9 +43,10 @@ function listing_stepper(array $steps, string $current): void
     foreach ($steps as $k => [$label, $icon]) {
         $i++;
         $href = $k === 'gallery' ? url('account/photos.php') : url('account/listing.php?section=' . $k);
-        $cls = ($k === $current ? ' current' : '') . (!empty($stepDone[$k]) ? ' done' : '');
+        $locked = !empty($stepLocked[$k]);
+        $cls = ($k === $current ? ' current' : '') . (!empty($stepDone[$k]) ? ' done' : '') . ($locked ? ' locked' : '');
         echo '<a class="wiz-step' . $cls . '" href="' . $href . '"' . ($k === $current ? ' aria-current="step"' : '') . '>'
-           . '<span class="ws-dot">' . (!empty($stepDone[$k]) && $k !== $current ? '<i class="fa-solid fa-check"></i>' : $i) . '</span>'
+           . '<span class="ws-dot">' . ($locked ? '<i class="fa-solid fa-lock"></i>' : (!empty($stepDone[$k]) && $k !== $current ? '<i class="fa-solid fa-check"></i>' : $i)) . '</span>'
            . '<span class="ws-label">' . e($label) . '</span></a>';
     }
     echo '</nav>';

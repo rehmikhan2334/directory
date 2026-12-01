@@ -4,7 +4,7 @@
 // Each request runs only one small query (the db_version check).
 // =====================================================
 
-define('DB_VERSION', 14);
+define('DB_VERSION', 15);
 
 function column_exists($table, $column)
 {
@@ -52,6 +52,7 @@ function run_migrations()
     if ($version < 12) migrate_v12();
     if ($version < 13) migrate_v13();
     if ($version < 14) migrate_v14();
+    if ($version < 15) migrate_v15();
 
     mysqli_query($conn, "INSERT INTO settings (skey, svalue) VALUES ('db_version', '" . DB_VERSION . "')
                          ON DUPLICATE KEY UPDATE svalue = VALUES(svalue)");
@@ -570,4 +571,15 @@ function migrate_v14()
 {
     require_once __DIR__ . '/functions.php';
     if (setting('page_hero_image') === stock_img(2437296, 1920)) save_setting('page_hero_image', stock_img(4266947, 1920));
+}
+
+/** v15: plan feature switches (live chat, social links, map pin). Free plans start without them. */
+function migrate_v15()
+{
+    global $conn;
+    $cols = array_column(db_all("SHOW COLUMNS FROM plans"), 'Field');
+    if (!in_array('allow_chat', $cols, true)) {
+        mysqli_query($conn, "ALTER TABLE plans ADD allow_chat TINYINT(1) NOT NULL DEFAULT 1, ADD allow_social TINYINT(1) NOT NULL DEFAULT 1, ADD allow_map TINYINT(1) NOT NULL DEFAULT 1");
+        mysqli_query($conn, "UPDATE plans SET allow_chat = 0, allow_social = 0, allow_map = 0 WHERE price <= 0");
+    }
 }

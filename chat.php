@@ -68,6 +68,7 @@ switch ($action) {
         $body = mb_substr(post('message'), 0, 2000);
         $member = db_one("SELECT u.id, u.name, u.email, p.company FROM users u JOIN member_profiles p ON p.user_id = u.id WHERE u.id = ? AND u.role = 'member' AND u.status = 'active'", [$mid]);
         if (!$member) out(['error' => 'Business not found'], 404);
+        if (!plan_allows(db_one("SELECT pl.* FROM plans pl JOIN users u ON u.plan_id = pl.id WHERE u.id = ?", [$mid]), 'chat')) out(['error' => 'Live chat is not available for this provider. Please use the contact form.'], 403);
         if ($name === '' || !valid_email($email) || trim($body) === '') out(['error' => 'Please enter your name, a valid email and a message'], 422);
         if ($token === '') {
             $token = bin2hex(random_bytes(16));

@@ -23,7 +23,7 @@ $is = fn($c) => $c ? ' class="active"' : '';
         <a href="verify.php"<?= $is($cur === 'verify.php') ?>><i class="fa-solid fa-shield-halved"></i> Verification <?php if (!empty($myProfile['verified'])): ?><span class="count ok"><i class="fa-solid fa-check"></i></span><?php endif; ?></a>
 
         <span class="kn-label">Inbox</span>
-        <a href="messages.php"<?= $is($cur === 'messages.php') ?>><i class="fa-regular fa-comments"></i> Messages <?php if ($unreadChats): ?><span class="count hot"><?= $unreadChats ?></span><?php endif; ?></a>
+        <a href="messages.php"<?= $is($cur === 'messages.php') ?>><i class="fa-regular fa-comments"></i> Messages <?php if (!plan_allows($myPlan, 'chat')): ?><span class="count lock" title="Upgrade to unlock"><i class="fa-solid fa-lock"></i></span><?php elseif ($unreadChats): ?><span class="count hot"><?= $unreadChats ?></span><?php endif; ?></a>
         <a href="leads.php"<?= $is($cur === 'leads.php') ?>><i class="fa-solid fa-inbox"></i> Leads <?php if ($unreadLeads): ?><span class="count hot"><?= $unreadLeads ?></span><?php endif; ?></a>
         <a href="reviews.php"<?= $is($cur === 'reviews.php') ?>><i class="fa-regular fa-star"></i> Reviews</a>
         <a href="notifications.php"<?= $is($cur === 'notifications.php') ?>><i class="fa-regular fa-bell"></i> Notifications <?php $__nc = (int)db_val("SELECT COUNT(*) FROM notifications WHERE user_id = ? AND read_at IS NULL", [(int)$me['id']]); if ($__nc): ?><span class="count hot"><?= $__nc ?></span><?php endif; ?></a>

@@ -39,6 +39,7 @@ if (is_post()) {
         $cityId = ((int)post('city_id')) ?: null;
         $lat = post('lat') !== '' ? max(-90, min(90, (float)post('lat'))) : null;
         $lng = post('lng') !== '' ? max(-180, min(180, (float)post('lng'))) : null;
+        if (!plan_allows($myPlan, 'map')) { $lat = null; $lng = null; } // free plans: city centre only
         // No pin yet (or the city changed without moving the pin): use the city's centre
         if ($cityId && ($lat === null || ($cityId != $p['city_id'] && (string)$lat === (string)(float)$p['lat']))) {
             $cc = db_one("SELECT lat, lng FROM cities WHERE id = ?", [$cityId]);
@@ -73,13 +74,20 @@ if (is_post()) {
         if (post('remove_logo')) { delete_upload($p['logo']); db_exec("UPDATE member_profiles SET logo = '' WHERE user_id = ?", [$id]); }
         if (post('remove_cover')) { delete_upload($p['cover']); db_exec("UPDATE member_profiles SET cover = '' WHERE user_id = ?", [$id]); }
     } elseif ($section === 'about') {
+        $about = clean_html(post('about'));
+        if (rich_text_length($about) < 100) {
+            flash('error', 'Please write a description of at least 100 characters about your practice. It is required for your listing.');
+            $_SESSION['about_draft'] = $about;
+            redirect($back);
+        }
+        $_POST['about'] = $about;
         $yrs = post('experience_years') !== '' ? max(0, min(80, (int)post('experience_years'))) : null;
         db_exec("UPDATE member_profiles SET about = ?, experience_years = ?, experience = ? WHERE user_id = ?", [post('about'), $yrs, post('experience'), $id]);
     } elseif ($section === 'hours') {
         $booking = post('booking_url');
         if ($booking !== '' && !preg_match('#^https?://#i', $booking)) $booking = 'https://' . $booking;
         db_exec("UPDATE member_profiles SET hours=?, booking_url=? WHERE user_id=?", [post('hours'), $booking, $id]);
-    } elseif ($section === 'social') {
+    } elseif ($section === 'social' && plan_allows($myPlan, 'social')) {
         $vals = [];
         foreach (['facebook', 'instagram', 'linkedin', 'twitter', 'youtube', 'tiktok'] as $k) {
             $v = trim(post($k));
@@ -139,6 +147,11 @@ listing_stepper($steps, $section);
           <select name="state_code"><option value="">Select state</option><?php foreach ($states as $st): ?><option value="<?= $st['code'] ?>" <?= ($p['state_code'] ?? '') === $st['code'] ? 'selected' : '' ?>><?= e($st['name']) ?></option><?php endforeach; ?></select></div>
         <div><label>ZIP code</label><input type="text" name="zip" value="<?= e($p['zip'] ?? '') ?>" maxlength="20" inputmode="numeric"></div>
       </div>
+    <?php if (!plan_allows($myPlan, 'map')): ?>
+      <div class="wiz-sub"><h3><i class="fa-solid fa-map-location-dot"></i> Map pin</h3>
+      <?= upgrade_lock('Exact map pin is a paid feature', 'On your current plan patients see your city only. Upgrade to place an exact pin and show a map with directions on your listing.') ?>
+      </div>
+    <?php else: ?>
     <?php
       $gKey = trim((string)setting('google_maps_key', ''));
       $addrQ = trim(implode(', ', array_filter([$p['address'] ?? '', $p['zip'] ?? ''])));
@@ -216,6 +229,7 @@ listing_stepper($steps, $section);
       <?php endif; ?>
     })();
     </script>
+    <?php endif; ?>
 
 
   <?php elseif ($section === 'categories'): ?>
@@ -268,16 +282,17 @@ listing_stepper($steps, $section);
       </div>
 
   <?php elseif ($section === 'about'): ?>
-      <label style="margin-top:0">Description <span class="muted small">(the "About" section of your listing)</span></label>
-      <textarea name="about" rows="9" placeholder="Tell patients about your practice, your team and what to expect at a first visit..."><?= e($p['about']) ?></textarea>
-      <p class="help"><span id="aboutCount"><?= mb_strlen((string)$p['about']) ?></span> characters · please avoid promising outcomes or cures.</p>
+      <label style="margin-top:0">Write about you and your practice * <span class="muted small">(the "About" section of your listing — at least 100 characters)</span></label>
+      <div class="tip-line"><i class="fa-regular fa-lightbulb"></i> Include your approach, your team, the conditions you help with and what to expect at a first visit. Please avoid promising outcomes or cures.</div>
+      <?php $__draft = $_SESSION['about_draft'] ?? null; unset($_SESSION['about_draft']); ?>
+      <textarea name="about" rows="12" data-rte data-min="100" aria-label="About your practice" placeholder="Start writing about your practice..."><?= e($__draft ?? (string)$p['about']) ?></textarea>
       <div class="wiz-sub"><h3><i class="fa-solid fa-award"></i> Experience</h3>
         <label>Years of experience</label>
         <input type="number" name="experience_years" min="0" max="80" value="<?= e($p['experience_years'] ?? '') ?>" placeholder="e.g. 10" style="max-width:200px">
         <label>Experience <span class="muted small">(background, training and approach — one paragraph per line)</span></label>
         <textarea name="experience" rows="6" placeholder="Describe your team's background, training and how long you have offered ketamine care..."><?= e($p['experience'] ?? '') ?></textarea>
       </div>
-      <script>document.querySelector('textarea[name=about]').addEventListener('input',function(){document.getElementById('aboutCount').textContent=this.value.length;});</script>
+      <script src="<?= url('assets/js/rte.js') ?>?v=1"></script>
 
   <?php elseif ($section === 'hours'): ?>
       <label style="margin-top:0">Opening hours <span class="muted small">(one line per day or range)</span></label>
@@ -285,6 +300,8 @@ listing_stepper($steps, $section);
       <label>Booking / appointment link <span class="muted small">(used by the "Book a Consultation" button)</span></label>
       <input type="text" name="booking_url" value="<?= e($p['booking_url'] ?? '') ?>" placeholder="https://calendly.com/...">
 
+  <?php elseif ($section === 'social' && !plan_allows($myPlan, 'social')): ?>
+      <?= upgrade_lock('Social media links are a paid feature', 'Upgrade your plan to show Facebook, Instagram, LinkedIn, X, YouTube and TikTok links on your listing.') ?>
   <?php elseif ($section === 'social'): ?>
       <div class="social-grid">
         <?php foreach (['facebook' => ['Facebook', 'fa-facebook-f', 'facebook.com/yourpractice'], 'instagram' => ['Instagram', 'fa-instagram', 'instagram.com/yourpractice'], 'linkedin' => ['LinkedIn', 'fa-linkedin-in', 'linkedin.com/company/yourpractice'], 'twitter' => ['X (Twitter)', 'fa-x-twitter', 'x.com/yourpractice'], 'youtube' => ['YouTube', 'fa-youtube', 'youtube.com/@yourpractice'], 'tiktok' => ['TikTok', 'fa-tiktok', 'tiktok.com/@yourpractice']] as $k => [$lb, $ic, $ph]): ?>

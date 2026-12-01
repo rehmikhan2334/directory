@@ -116,7 +116,7 @@ require 'includes/header.php';
               <?php if ($fPlace): ?><span><i class="fa-solid fa-location-dot"></i> <?= e($fPlace) ?></span><?php endif; ?>
               <?php if ($f['cat_name']): ?><span><i class="<?= e($f['cat_icon'] ?: 'fa-solid fa-stethoscope') ?>"></i> <?= e($f['cat_name']) ?></span><?php endif; ?>
             </div>
-            <p class="fp-about"><?= e(mb_strimwidth(trim(strip_tags((string)$f['about'])), 0, 120, '…')) ?></p>
+            <p class="fp-about"><?= e(mb_strimwidth(trim(html_entity_decode(strip_tags((string)$f['about']), ENT_QUOTES, 'UTF-8')), 0, 120, '…')) ?></p>
             <div class="fp-foot">
               <a class="fp-more" href="<?= $furl ?>">View profile <i class="fa-solid fa-arrow-right"></i></a>
               <?php if (setting('profile_reviews', '1') === '1' && $f['review_count']): ?><span class="fp-rate"><i class="fa-solid fa-star"></i> <?= number_format((float)$f['avg_rating'], 1) ?></span><?php endif; ?>
@@ -278,7 +278,7 @@ require 'includes/header.php';
               </div>
               <?php if (setting('profile_reviews', '1') === '1'): ?><div class="dc-rate"><?php if ($m['review_count']): ?><b><i class="fa-solid fa-star"></i> <?= number_format((float)$m['avg_rating'], 1) ?></b><small><?= (int)$m['review_count'] ?> review<?= $m['review_count'] == 1 ? '' : 's' ?></small><?php else: ?><small>No reviews yet</small><?php endif; ?></div><?php endif; ?>
             </div>
-            <p class="dc-about"><?= e(mb_strimwidth($m['tagline'] ?: strip_tags((string)$m['about']), 0, 150, '…')) ?></p>
+            <p class="dc-about"><?= e(mb_strimwidth($m['tagline'] ?: html_entity_decode(strip_tags((string)$m['about']), ENT_QUOTES, 'UTF-8'), 0, 150, '…')) ?></p>
             <?php if ($tr): ?><div class="dc-tags"><?php foreach ($tr as $t): ?><span><?= e($t) ?></span><?php endforeach; ?><?php if ($more): ?><span class="more">+<?= $more ?></span><?php endif; ?></div><?php endif; ?>
             <div class="dc-flags">
               <?php if ($m['telehealth']): ?><span><i class="fa-solid fa-video"></i> Telehealth</span><?php endif; ?>

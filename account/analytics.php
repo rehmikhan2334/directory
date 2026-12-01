@@ -22,7 +22,7 @@ $checks = [
     ['Logo / profile photo', !empty($myProfile['logo']), 'listing.php?section=photo'],
     ['Cover photo', !empty($myProfile['cover']), 'listing.php?section=photo'],
     ['Tagline', !empty($myProfile['tagline']), 'listing.php?section=basic'],
-    ['About (150+ characters)', mb_strlen((string)($myProfile['about'] ?? '')) >= 150, 'listing.php?section=about'],
+    ['About (150+ characters)', rich_text_length($myProfile['about'] ?? '') >= 150, 'listing.php?section=about'],
     ['Phone', !empty($myProfile['phone']), 'listing.php?section=basic'],
     ['City, state & ZIP', !empty($myProfile['city_id']) && !empty($myProfile['zip']), 'listing.php?section=location'],
     ['Conditions treated', (bool)db_val("SELECT COUNT(*) FROM member_treatments WHERE user_id = ?", [$id]), 'listing.php?section=care'],

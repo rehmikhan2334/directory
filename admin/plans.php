@@ -29,10 +29,15 @@ if (is_post()) {
     } elseif ((int)post('id')) {
         db_exec("UPDATE plans SET name=?, description=?, price=?, billing_cycle=?, max_photos=?, max_categories=?, max_posts=?, search_priority=?, featured=?, show_contact=?, receive_leads=?, sort_order=?, status=? WHERE id=?",
             array_merge($vals, [(int)post('id')]));
+        $planId = (int)post('id');
         flash('success', 'Plan updated.');
     } else {
-        db_exec("INSERT INTO plans (name, description, price, billing_cycle, max_photos, max_categories, max_posts, search_priority, featured, show_contact, receive_leads, sort_order, status) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)", $vals);
+        $planId = db_exec("INSERT INTO plans (name, description, price, billing_cycle, max_photos, max_categories, max_posts, search_priority, featured, show_contact, receive_leads, sort_order, status) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)", $vals);
         flash('success', 'Plan created.');
+    }
+    if (!empty($planId)) {
+        db_exec("UPDATE plans SET allow_chat = ?, allow_social = ?, allow_map = ? WHERE id = ?",
+            [post('allow_chat') ? 1 : 0, post('allow_social') ? 1 : 0, post('allow_map') ? 1 : 0, $planId]);
     }
     redirect('admin/plans.php');
 }
@@ -87,6 +92,9 @@ require '../includes/dash_header.php';
       <label class="check"><input type="checkbox" name="featured" value="1" <?= !empty($f['featured']) ? 'checked' : '' ?>> Featured listing (top of search results)</label>
       <label class="check"><input type="checkbox" name="show_contact" value="1" <?= !empty($f['show_contact']) ? 'checked' : '' ?>> Show phone & website</label>
       <label class="check"><input type="checkbox" name="receive_leads" value="1" <?= !empty($f['receive_leads']) ? 'checked' : '' ?>> Receive quote leads</label>
+      <label class="check"><input type="checkbox" name="allow_chat" value="1" <?= !isset($f['allow_chat']) || !empty($f['allow_chat']) ? 'checked' : '' ?>> Live chat with patients</label>
+      <label class="check"><input type="checkbox" name="allow_social" value="1" <?= !isset($f['allow_social']) || !empty($f['allow_social']) ? 'checked' : '' ?>> Social media links on listing</label>
+      <label class="check"><input type="checkbox" name="allow_map" value="1" <?= !isset($f['allow_map']) || !empty($f['allow_map']) ? 'checked' : '' ?>> Map location pin on listing</label>
       <label class="check"><input type="checkbox" name="status" value="hidden" <?= ($f['status'] ?? '') === 'hidden' ? 'checked' : '' ?>> Hidden (not shown on the sign-up page)</label>
     </div>
     <button class="btn" type="submit"><?= $edit ? 'Update Plan' : 'Add Plan' ?></button>

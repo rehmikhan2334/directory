@@ -126,9 +126,7 @@ require 'includes/header.php';
       <div class="sum-row total"><span>Due today</span><b><?= money($total) ?></b></div>
       <p class="small muted">Then <?= money($price) ?> per <?= $cycle === 'yearly' ? 'year' : 'month' ?>. Cancel anytime from Plan &amp; Billing — your plan stays active until the end of the paid period.</p>
       <?php if ((int)$current['id'] !== free_plan_id()): ?><p class="small muted">Your current <?= e($current['name']) ?> subscription will be replaced by this one after payment.</p><?php endif; ?>
-      <?php $feat = array_filter(array_map('trim', preg_split('/\r?\n/', (string)($plan['features_text'] ?? '')))); if ($feat): ?>
-        <ul class="features" style="margin-top:14px"><?php foreach ($feat as $f): ?><li><i class="fa-solid fa-check"></i> <?= e($f) ?></li><?php endforeach; ?></ul>
-      <?php endif; ?>
+      <ul class="features" style="margin-top:14px"><?php foreach (plan_features($plan) as [$label, $ok]): if (!$ok) continue; ?><li><i class="fa-solid fa-check"></i> <?= e($label) ?></li><?php endforeach; ?></ul>
     </aside>
   </div>
 </div>

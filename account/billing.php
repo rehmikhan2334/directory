@@ -85,23 +85,29 @@ require '../includes/account_header.php';
 <div class="panel">
   <div class="panel-head"><h2><i class="fa-solid fa-arrows-up-down"></i> Change plan</h2></div>
   <div class="panel-body">
-    <div class="grid grid-3 plans">
-      <?php foreach ($plans as $p): $isCur = (int)$p['id'] === (int)$myPlan['id']; ?>
-        <div class="card plan<?= $isCur ? ' plan-pop' : '' ?>">
-          <?php if ($isCur): ?><span class="plan-ribbon">Current</span><?php endif; ?>
+    <div class="bp-grid">
+      <?php foreach ($plans as $p): $isCur = (int)$p['id'] === (int)$myPlan['id']; $yr = (float)($p['price_yearly'] ?? 0); $save = ($p['price'] > 0 && $yr > 0) ? (int)round((1 - $yr / ($p['price'] * 12)) * 100) : 0; ?>
+        <div class="bp-card<?= $isCur ? ' is-current' : '' ?><?= !empty($p['featured']) ? ' is-best' : '' ?>">
+          <?php if ($isCur): ?><span class="bp-ribbon">Current plan</span><?php elseif (!empty($p['featured'])): ?><span class="bp-ribbon best">Most popular</span><?php endif; ?>
           <h3><?= e($p['name']) ?></h3>
-          <div class="price"><?= $p['price'] > 0 ? money($p['price']) : 'Free' ?> <small><?= $p['price'] > 0 ? '/ month' : '' ?></small></div>
-          <?php if ((float)($p['price_yearly'] ?? 0) > 0): ?><div class="small muted" style="margin-top:-8px;margin-bottom:12px">or <?= money($p['price_yearly']) ?> / year</div><?php endif; ?>
+          <div class="bp-price"><?php if ($p['price'] > 0): ?><b><?= money($p['price']) ?></b><span>/ month</span><?php else: ?><b>Free</b><span>forever</span><?php endif; ?></div>
+          <div class="bp-year"><?= $yr > 0 ? 'or ' . money($yr) . ' / year' . ($save > 0 ? ' <em>save ' . $save . '%</em>' : '') : '&nbsp;' ?></div>
+          <ul class="bp-feats">
+            <?php foreach (plan_features($p) as [$label, $ok]): ?>
+              <li class="<?= $ok ? 'yes' : 'no' ?>"><i class="fa-solid fa-<?= $ok ? 'check' : 'lock' ?>"></i> <?= e($label) ?></li>
+            <?php endforeach; ?>
+          </ul>
+          <div class="bp-actions">
           <?php if ($p['price'] <= 0): ?>
-            <?php if ($isCur): ?><button class="btn btn-block btn-light" disabled>Current plan</button>
-            <?php else: ?><form method="post" onsubmit="return confirm('Downgrade to the free plan?')"><?= csrf_field() ?><input type="hidden" name="action" value="free"><button class="btn btn-block btn-light" type="submit" <?= $me['cancel_at_period_end'] ? 'disabled' : '' ?>><?= $me['cancel_at_period_end'] ? 'Scheduled' : 'Downgrade' ?></button></form><?php endif; ?>
+            <?php if ($isCur): ?><button class="btn btn-light btn-block" disabled>Your current plan</button>
+            <?php else: ?><form method="post" onsubmit="return confirm('Downgrade to the free plan? Paid features will be locked.')"><?= csrf_field() ?><input type="hidden" name="action" value="free"><button class="btn btn-light btn-block" type="submit" <?= $me['cancel_at_period_end'] ? 'disabled' : '' ?>><?= $me['cancel_at_period_end'] ? 'Downgrade scheduled' : 'Downgrade to free' ?></button></form><?php endif; ?>
           <?php else: ?>
-            <div style="display:flex;gap:6px">
-              <?php foreach (['monthly', 'yearly'] as $c): if ($c === 'yearly' && (float)($p['price_yearly'] ?? 0) <= 0) continue; $same = $isCur && $me['billing_cycle'] === $c && $me['subscription_status'] === 'active'; ?>
-                <a class="btn btn-sm <?= $same ? 'btn-light' : '' ?>" style="flex:1" <?= $same ? 'aria-disabled="true"' : 'href="' . url('checkout.php?plan=' . $p['id'] . '&cycle=' . $c) . '"' ?>><?= $same ? 'Current' : ($p['price'] > $myPlan['price'] ? 'Upgrade' : 'Switch') ?> · <?= $c === 'yearly' ? 'Yearly' : 'Monthly' ?></a>
-              <?php endforeach; ?>
-            </div>
+            <?php foreach (['monthly', 'yearly'] as $c): if ($c === 'yearly' && $yr <= 0) continue; $same = $isCur && $me['billing_cycle'] === $c && $me['subscription_status'] === 'active'; $up = $p['price'] > $myPlan['price']; ?>
+              <?php if ($same): ?><button class="btn btn-light btn-block" disabled>Current · <?= $c === 'yearly' ? 'yearly' : 'monthly' ?></button>
+              <?php else: ?><a class="btn btn-block<?= $c === 'yearly' ? ' btn-light' : '' ?>" href="<?= url('checkout.php?plan=' . $p['id'] . '&cycle=' . $c) ?>"><?= $up ? 'Upgrade' : ($isCur ? 'Switch' : 'Choose') ?> — <?= $c === 'yearly' ? 'yearly' : 'monthly' ?></a><?php endif; ?>
+            <?php endforeach; ?>
           <?php endif; ?>
+          </div>
         </div>
       <?php endforeach; ?>
     </div>

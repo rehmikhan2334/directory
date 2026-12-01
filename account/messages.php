@@ -3,6 +3,16 @@
 require '_init.php';
 $id = (int)$me['id'];
 
+if (!plan_allows($myPlan, 'chat')) {
+    $pageTitle = 'Messages';
+    $pageIcon = 'fa-regular fa-comments';
+    require '../includes/account_header.php';
+    echo upgrade_lock('Live chat is a paid feature', 'Upgrade your plan so patients can chat with you in real time from your listing. Your current plan includes the contact form only.');
+    echo '<div class="lock-preview" aria-hidden="true"><div class="lp-row"></div><div class="lp-row"></div><div class="lp-row short"></div></div>';
+    require '../includes/account_footer.php';
+    exit;
+}
+
 $convs = db_all("SELECT c.*, (SELECT body FROM chat_messages m WHERE m.conversation_id = c.id ORDER BY m.id DESC LIMIT 1) last_body
                  FROM conversations c WHERE c.member_id = ? ORDER BY c.last_message_at DESC, c.id DESC", [$id]);
 $open = null;
