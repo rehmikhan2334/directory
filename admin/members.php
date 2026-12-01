@@ -56,7 +56,9 @@ if (get('q') !== '') {
     array_push($params, $like, $like, $like);
 }
 if (get('status') !== '') { $where[] = "u.status = ?"; $params[] = get('status'); }
-if (get('plan') !== '') { $where[] = "u.plan_id = ?"; $params[] = (int)get('plan'); }
+if (get('plan') === 'paid') { $where[] = "u.plan_id IN (SELECT id FROM plans WHERE price > 0)"; }
+elseif (get('plan') === 'free') { $where[] = "(u.plan_id IS NULL OR u.plan_id IN (SELECT id FROM plans WHERE price <= 0))"; }
+elseif (get('plan') !== '') { $where[] = "u.plan_id = ?"; $params[] = (int)get('plan'); }
 $whereSql = implode(' AND ', $where);
 
 $perPage = 20;
@@ -79,7 +81,9 @@ require '../includes/dash_header.php';
     </select>
     <select name="plan">
       <option value="">All Plans</option>
-      <?php foreach ($plans as $p): ?><option value="<?= $p['id'] ?>" <?= get('plan') == $p['id'] ? 'selected' : '' ?>><?= e($p['name']) ?></option><?php endforeach; ?>
+      <option value="paid" <?= get('plan') === 'paid' ? 'selected' : '' ?>>All paid plans</option>
+      <option value="free" <?= get('plan') === 'free' ? 'selected' : '' ?>>Free plan only</option>
+      <?php foreach ($plans as $p): ?><option value="<?= $p['id'] ?>" <?= get('plan') === (string)$p['id'] ? 'selected' : '' ?>><?= e($p['name']) ?></option><?php endforeach; ?>
     </select>
     <button class="btn" type="submit">Filter</button>
     <a class="btn btn-light" href="member_edit.php">+ Add Member</a>
