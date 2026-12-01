@@ -4,7 +4,7 @@
 // Each request runs only one small query (the db_version check).
 // =====================================================
 
-define('DB_VERSION', 15);
+define('DB_VERSION', 16);
 
 function column_exists($table, $column)
 {
@@ -53,6 +53,7 @@ function run_migrations()
     if ($version < 13) migrate_v13();
     if ($version < 14) migrate_v14();
     if ($version < 15) migrate_v15();
+    if ($version < 16) migrate_v16();
 
     mysqli_query($conn, "INSERT INTO settings (skey, svalue) VALUES ('db_version', '" . DB_VERSION . "')
                          ON DUPLICATE KEY UPDATE svalue = VALUES(svalue)");
@@ -582,4 +583,11 @@ function migrate_v15()
         mysqli_query($conn, "ALTER TABLE plans ADD allow_chat TINYINT(1) NOT NULL DEFAULT 1, ADD allow_social TINYINT(1) NOT NULL DEFAULT 1, ADD allow_map TINYINT(1) NOT NULL DEFAULT 1");
         mysqli_query($conn, "UPDATE plans SET allow_chat = 0, allow_social = 0, allow_map = 0 WHERE price <= 0");
     }
+}
+
+/** v16: hide the site-wide demo banner (each demo listing keeps its own "Demo listing" label) */
+function migrate_v16()
+{
+    require_once __DIR__ . '/functions.php';
+    save_setting('demo_mode', '0');
 }

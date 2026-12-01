@@ -1,4 +1,4 @@
-/* CareCompass site interactions: sticky header, menus, mobile nav, reveals, counters, page loader */
+/* CareCompass site interactions: sticky header, menus, mobile nav, reveals, counters */
 (function () {
   var d = document, root = d.documentElement, body = d.body;
   root.classList.add('js');
@@ -56,15 +56,6 @@
     }); counters.forEach(function (c) { cio.observe(c); });
   }
 
-  // Thin page-load bar on navigation
-  var bar = d.createElement('div'); bar.className = 'page-loader'; body.appendChild(bar);
-  d.addEventListener('click', function (e) {
-    var a = e.target.closest('a[href]'); if (!a || a.target === '_blank' || e.metaKey || e.ctrlKey || a.hasAttribute('download')) return;
-    var h = a.getAttribute('href'); if (!h || h.charAt(0) === '#' || /^(mailto|tel|javascript):/.test(h) || a.host !== location.host) return;
-    bar.style.width = '70%';
-  });
-  window.addEventListener('pageshow', function () { bar.style.width = '0'; });
-  d.addEventListener('submit', function () { bar.style.width = '70%'; });
 })();
 /* Newsletter: AJAX submit with success animation */
 document.querySelectorAll('[data-nl] form').forEach(function (f) {

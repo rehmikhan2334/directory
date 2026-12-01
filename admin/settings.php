@@ -46,7 +46,7 @@ $groups = [
         'maintenance_mode'     => ['Maintenance mode (site closed to visitors)', 'bool', ''],
         'allow_user_accounts'  => ['Allow patients / users to create free accounts', 'bool', ''],
         'require_email_verification' => ['Require email verification before login', 'bool', 'Turn on real emails in the Email tab first'],
-        'demo_mode'            => ['Show the "Demo data" notice', 'bool', 'To delete demo listings, use Tools > Demo Data'],
+        'demo_mode'            => ['Show the "Demo site" banner at the top of every page', 'bool', 'Demo listings always keep their own "Demo listing" label. To delete demo listings, use Tools > Demo Data'],
         'medical_disclaimer'   => ['Medical disclaimer (shown on profiles, search and footer)', 'textarea', ''],
     ]],
     'payments' => ['Payments (Stripe)', 'fa-brands fa-stripe-s', [
