@@ -23,7 +23,7 @@
   </div></div>
   <button class="to-top" type="button" aria-label="Back to top" onclick="window.scrollTo({top:0,behavior:'smooth'})"><i class="fa-solid fa-chevron-up"></i></button>
 </footer>
-<script src="<?= url('assets/js/site.js') ?>?v=4" defer></script>
+<script src="<?= url('assets/js/site.js') ?>?v=5" defer></script>
 <script src="<?= url('assets/js/suggest.js') ?>?v=2" defer></script>
 </body>
 </html>
