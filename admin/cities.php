@@ -21,6 +21,11 @@ if (is_post()) {
         db_exec("INSERT INTO cities (name, slug, state, country) VALUES (?, ?, ?, ?)", [$name, unique_slug('cities', $name), post('state'), post('country')]);
         flash('success', 'Location add ho gayi.');
     }
+    $cidNow = $cid ?: (int)db_val("SELECT MAX(id) FROM cities");
+    if ($name !== '' && $cidNow) {
+        db_exec("UPDATE cities SET state_code = ? WHERE id = ?", [strtoupper(substr(post('state_code'), 0, 2)), $cidNow]);
+        try { if ($img = upload_image('image', 'cities')) db_exec("UPDATE cities SET image = ? WHERE id = ?", [$img, $cidNow]); } catch (Exception $ex) { flash('error', $ex->getMessage()); }
+    }
     redirect('admin/cities.php');
 }
 
@@ -48,12 +53,16 @@ require '../includes/dash_header.php';
   </div>
   <div class="card">
     <h2><?= $edit ? 'Edit Location' : 'Add Location' ?></h2>
-    <form method="post" class="form">
+    <form method="post" class="form" enctype="multipart/form-data">
       <?= csrf_field() ?>
       <input type="hidden" name="id" value="<?= (int)($f['id'] ?? 0) ?>">
       <label>City</label><input type="text" name="name" value="<?= e($f['name'] ?? '') ?>" required>
       <label>State / Province</label><input type="text" name="state" value="<?= e($f['state'] ?? '') ?>">
       <label>Country</label><input type="text" name="country" value="<?= e($f['country'] ?? '') ?>">
+      <label>State code</label><input type="text" name="state_code" maxlength="2" value="<?= e($f['state_code'] ?? '') ?>">
+      <label>City photo <span class="muted small">(homepage tile, ~900×700)</span></label>
+      <?php if (!empty($f['image'])): ?><img src="<?= img_url($f['image']) ?>" alt="" style="width:100% !important;height:120px !important;object-fit:cover;border-radius:10px;margin-bottom:6px"><?php endif; ?>
+      <input type="file" name="image" accept="image/*">
       <button class="btn" type="submit"><?= $edit ? 'Update' : 'Add' ?></button>
       <?php if ($edit): ?><a class="btn btn-light" href="cities.php">Cancel</a><?php endif; ?>
     </form>

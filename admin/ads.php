@@ -33,8 +33,10 @@ if (is_post()) {
              post('start_date') ?: null, post('end_date') ?: null, post('status') === 'paused' ? 'paused' : 'active'];
     if ($aid) {
         db_exec("UPDATE ads SET title=?, image=?, link=?, position=?, advertiser=?, start_date=?, end_date=?, status=? WHERE id=?", array_merge($vals, [$aid]));
+        db_exec("UPDATE ads SET description = ?, btn_text = ? WHERE id = ?", [mb_substr(post('description'), 0, 400), mb_substr(post('btn_text'), 0, 60), $aid]);
     } else {
-        db_exec("INSERT INTO ads (title, image, link, position, advertiser, start_date, end_date, status) VALUES (?,?,?,?,?,?,?,?)", $vals);
+        $newAd = db_exec("INSERT INTO ads (title, image, link, position, advertiser, start_date, end_date, status) VALUES (?,?,?,?,?,?,?,?)", $vals);
+        db_exec("UPDATE ads SET description = ?, btn_text = ? WHERE id = ?", [mb_substr(post('description'), 0, 400), mb_substr(post('btn_text'), 0, 60), $newAd]);
     }
     flash('success', 'Ad save ho gaya.');
     redirect('admin/ads.php');
@@ -73,6 +75,8 @@ require '../includes/dash_header.php';
       <?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)($f['id'] ?? 0) ?>">
       <label>Ad title</label><input type="text" name="title" value="<?= e($f['title'] ?? '') ?>" required>
       <label>Advertiser</label><input type="text" name="advertiser" value="<?= e($f['advertiser'] ?? '') ?>">
+      <label>Description <span class="muted small">(shown next to the image on the homepage card)</span></label><textarea name="description" rows="3" maxlength="400"><?= e($f['description'] ?? '') ?></textarea>
+      <label>Button text</label><input type="text" name="btn_text" maxlength="60" value="<?= e($f['btn_text'] ?? '') ?>" placeholder="Learn more">
       <label>Position</label>
       <select name="position"><?php foreach ($positions as $k => $l): ?><option value="<?= $k ?>" <?= $f['position'] === $k ? 'selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?></select>
       <label>Image</label>

@@ -13,8 +13,9 @@ $pageTitle = 'About Us';
 $metaDesc = $site . ' is an independent directory that helps people find and compare ketamine and mental-health care providers, with transparent verification and moderated reviews.';
 require 'includes/header.php';
 ?>
-<section class="page-hero about-hero">
+<section class="page-hero about-hero page-hero-ill">
   <div class="container">
+    <div class="ph-illo" aria-hidden="true"><?= illo('team') ?></div>
     <div class="breadcrumb"><a href="<?= url('index.php') ?>">Home</a> / About</div>
     <span class="eyebrow">About <?= e($site) ?></span>
     <h1 class="reveal">Guidance to safe, trusted care — without the guesswork.</h1>

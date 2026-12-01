@@ -32,8 +32,9 @@ foreach ($faqs as $list) foreach ($list as [$q, $a]) $ld[] = ['@type' => 'Questi
 $jsonLd = [['@context' => 'https://schema.org', '@type' => 'FAQPage', 'mainEntity' => $ld]];
 require 'includes/header.php';
 ?>
-<section class="page-hero">
+<section class="page-hero page-hero-ill">
   <div class="container">
+    <div class="ph-illo" aria-hidden="true"><?= illo('faq') ?></div>
     <div class="breadcrumb"><a href="<?= url('index.php') ?>">Home</a> / FAQ</div>
     <span class="eyebrow">FAQ</span>
     <h1 class="reveal">Questions, answered</h1>
@@ -49,6 +50,7 @@ require 'includes/header.php';
         <h2 id="faq-<?= strtolower($g) ?>" class="faq-h">For <?= strtolower($g) ?></h2>
         <div class="home-faq"><?php foreach ($list as $i => [$q, $a]): ?><details class="faq-item" <?= $i === 0 ? 'open' : '' ?>><summary><?= e($q) ?></summary><p><?= e($a) ?></p></details><?php endforeach; ?></div>
       <?php endforeach; ?>
+      <div class="faq-cta reveal"><?= illo('mail') ?><div><h3>Still have a question?</h3><p>Our team usually replies within one business day.</p></div><a class="btn" href="<?= url('contact.php') ?>">Contact us</a></div>
       <p id="faqNone" class="muted" hidden>No matching questions. <a href="<?= url('contact.php') ?>">Ask us directly</a>.</p>
     </div>
   </div>

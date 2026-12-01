@@ -4,7 +4,7 @@
 // Har request par sirf ek chhoti query (db_version check) chalti hai.
 // =====================================================
 
-define('DB_VERSION', 8);
+define('DB_VERSION', 10);
 
 function column_exists($table, $column)
 {
@@ -46,6 +46,8 @@ function run_migrations()
     if ($version < 6) migrate_v6();
     if ($version < 7) migrate_v7();
     if ($version < 8) migrate_v8();
+    if ($version < 9) migrate_v9();
+    if ($version < 10) migrate_v10();
 
     mysqli_query($conn, "INSERT INTO settings (skey, svalue) VALUES ('db_version', '" . DB_VERSION . "')
                          ON DUPLICATE KEY UPDATE svalue = VALUES(svalue)");
@@ -459,4 +461,37 @@ function migrate_v8()
         $pid = db_exec("INSERT INTO posts (user_id, type, title, content, image, status, category) VALUES (?, 'blog', ?, ?, ?, 'published', ?)", [$admin, $t, $html, $img, $cat]);
         db_exec("UPDATE posts SET slug = ? WHERE id = ?", [unique_slug('posts', $t, $pid), $pid]);
     }
+}
+
+/** v9: city photos, rich ad cards (description + button text) */
+function migrate_v9()
+{
+    global $conn;
+    $q = function ($sql) use ($conn) { try { mysqli_query($conn, $sql); } catch (mysqli_sql_exception $e) { } };
+    if (!column_exists('cities', 'image')) $q("ALTER TABLE cities ADD image VARCHAR(255) DEFAULT ''");
+    if (!column_exists('ads', 'description')) $q("ALTER TABLE ads ADD description VARCHAR(400) DEFAULT ''");
+    if (!column_exists('ads', 'btn_text')) $q("ALTER TABLE ads ADD btn_text VARCHAR(60) DEFAULT ''");
+    $q("UPDATE ads SET description = 'Reach people actively searching for ketamine and mental-health care in your area. Start free, upgrade any time.', btn_text = 'List your practice',
+        image = 'https://picsum.photos/seed/ad-clinic-room/1000/700' WHERE position = 'home_middle' AND description = '' AND advertiser LIKE '%demo%'");
+    $q("UPDATE ads SET description = 'Find a therapist who offers integration sessions before and after treatment.', btn_text = 'Learn more' WHERE position = 'sidebar' AND description = '' AND advertiser LIKE '%demo%'");
+}
+
+/** v10: real (free, Pexels) photos for categories, guides and the ad instead of random placeholders */
+function migrate_v10()
+{
+    require_once __DIR__ . '/functions.php';
+    $cat = ['clinic' => 4266947, 'therap' => 5336963, 'coach' => 4101137, 'retreat' => 4558326, 'doula' => 6129447];
+    foreach (db_all("SELECT id, name, image FROM categories") as $c) {
+        if ($c['image'] !== '' && strpos($c['image'], 'picsum') === false) continue;
+        foreach ($cat as $k => $id) if (stripos($c['name'], $k) !== false) { db_exec("UPDATE categories SET image = ? WHERE id = ?", [stock_img($id, 800), (int)$c['id']]); break; }
+    }
+    $posts = ['choose' => 7579831, 'questions' => 5215023, 'telehealth' => 4266934, 'integration' => 7176175, 'retreat' => 4558326, 'checklist' => 3845126];
+    foreach (db_all("SELECT id, title, image FROM posts WHERE type = 'blog'") as $p) {
+        if ($p['image'] !== '' && strpos($p['image'], 'picsum') === false) continue;
+        foreach ($posts as $k => $id) if (stripos($p['title'], $k) !== false) { db_exec("UPDATE posts SET image = ? WHERE id = ?", [stock_img($id, 900), (int)$p['id']]); break; }
+    }
+    db_exec("UPDATE ads SET image = ? WHERE image LIKE '%picsum%' AND position = 'home_middle'", [stock_img(4266944, 1000)]);
+    db_exec("UPDATE ads SET image = ? WHERE image LIKE '%picsum%' AND position = 'sidebar'", [stock_img(7176175, 600)]);
+    if (!setting('page_hero_image')) save_setting('page_hero_image', stock_img(2437296, 1920));
+    db_exec("DELETE FROM settings WHERE skey IN ('homepage', 'menus')"); // new default homepage layout + navigation
 }

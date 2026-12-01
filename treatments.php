@@ -6,8 +6,9 @@ $pageTitle = 'Conditions & Treatment Information';
 $metaDesc = 'Plain-language information about conditions ketamine providers list, what is FDA-approved and what is off-label, and questions to ask.';
 require 'includes/header.php';
 ?>
-<section class="page-hero">
+<section class="page-hero page-hero-ill">
   <div class="container">
+    <div class="ph-illo" aria-hidden="true"><?= illo('shield') ?></div>
     <div class="breadcrumb"><a href="<?= url('index.php') ?>">Home</a> / Treatments</div>
     <span class="eyebrow">Learn before you search</span>
     <h1 class="reveal">Conditions &amp; treatment information</h1>

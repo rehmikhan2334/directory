@@ -15,8 +15,9 @@ $pageTitle = 'Resource Library';
 $metaDesc = 'Guides, condition information, a glossary and trusted external resources to help you understand ketamine care.';
 require 'includes/header.php';
 ?>
-<section class="page-hero">
+<section class="page-hero page-hero-ill">
   <div class="container">
+    <div class="ph-illo" aria-hidden="true"><?= illo('compare') ?></div>
     <div class="breadcrumb"><a href="<?= url('index.php') ?>">Home</a> / Resources</div>
     <span class="eyebrow">Resource library</span>
     <h1 class="reveal">Understand your options</h1>

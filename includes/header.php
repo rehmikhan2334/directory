@@ -47,8 +47,9 @@ if ($__img !== '' && !preg_match('#^https?://#', $__img)) $__img = site_base_url
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 <link rel="stylesheet" href="<?= url('assets/css/style.css') ?>?v=5">
 <link rel="stylesheet" href="<?= url('assets/css/theme.css') ?>?v=6">
-<link rel="stylesheet" href="<?= url('assets/css/modern.css') ?>?v=1">
-<style>:root{--primary:<?= e(setting('primary_color', '#0e5c63')) ?>;--accent:<?= e(setting('accent_color', '#f97316')) ?>;--dark:<?= e(setting('dark_color', '#1f2d41')) ?>;}</style>
+<link rel="stylesheet" href="<?= url('assets/css/modern.css') ?>?v=2">
+<link rel="stylesheet" href="<?= url('assets/css/ka.css') ?>?v=2">
+<style>:root{--primary:<?= e(setting('primary_color', '#0e5c63')) ?>;--accent:<?= e(setting('accent_color', '#f97316')) ?>;--dark:<?= e(setting('dark_color', '#1f2d41')) ?>;--hero-photo:url('<?= str_replace(["'", '<', '\\'], '', html_entity_decode(img_url(setting('page_hero_image', stock_img(2437296, 1920))))) ?>');}</style>
 <?php if (setting('favicon')): ?><link rel="icon" href="<?= img_url(setting('favicon')) ?>"><?php else: ?>
 <link rel="icon" type="image/svg+xml" href="<?= url('assets/brand/favicon.svg') ?>"><link rel="icon" type="image/png" sizes="32x32" href="<?= url('assets/brand/favicon-32.png') ?>"><link rel="apple-touch-icon" href="<?= url('assets/brand/apple-touch-icon.png') ?>"><?php endif; ?>
 <meta name="theme-color" content="<?= e(setting('primary_color', '#0e5c63')) ?>">
@@ -115,6 +116,7 @@ if ($__img !== '' && !preg_match('#^https?://#', $__img)) $__img = site_base_url
         <a href="<?= e(link_url($mi['url'])) ?>"<?= $isAct ? ' class="active"' : '' ?>><?= e($mi['label']) ?></a>
           <?php endif; endforeach; ?>
       <span class="nav-sep"></span>
+      <span class="nav-right">
       <?php if ($u):
           $__isMember = $u['role'] === 'member';
           $__prof = $__isMember ? db_one("SELECT company, logo, slug, verified FROM member_profiles WHERE user_id = ?", [(int)$u['id']]) : null;
@@ -131,7 +133,7 @@ if ($__img !== '' && !preg_match('#^https?://#', $__img)) $__img = site_base_url
         <div class="user-menu">
           <button class="um-trigger" type="button" aria-haspopup="true" aria-expanded="false">
             <span class="um-av"><?= $__avHtml ?><i class="um-dot" title="Active"></i></span>
-            <span class="um-hello"><small>Welcome back</small><b><?= e($__first) ?></b></span>
+            <span class="um-hello">Welcome, <?= e($__first) ?></span>
             <i class="fa-solid fa-chevron-down um-caret"></i>
           </button>
           <div class="um-panel" role="menu">
@@ -169,9 +171,9 @@ if ($__img !== '' && !preg_match('#^https?://#', $__img)) $__img = site_base_url
         </div>
       <?php else: ?>
         <a class="nav-login" href="<?= url('login.php') ?>"<?= $navActive('login.php') ?>>Log in</a>
-        <a class="btn btn-ghost-dark" href="<?= url('register.php?type=user') ?>">Get started</a>
         <?php if (setting('allow_registration', '1') === '1'): ?><a class="btn" href="<?= url('join.php') ?>">List your practice</a><?php endif; ?>
       <?php endif; ?>
+      </span>
     </nav>
   </div>
 </header>

@@ -24,12 +24,18 @@ require 'includes/header.php';
 function sec_head($s, $link = '', $linkText = '', $center = false)
 {
     if ($s['title'] === '' && $s['eyebrow'] === '') return;
-    echo '<div class="section-head"' . ($center ? ' style="justify-content:center;text-align:center"' : '') . '><div>';
+    if ($center) {
+        echo '<div class="ka-head center"><h2><span class="ka-line"></span>' . e($s['title']) . '<span class="ka-line"></span></h2>';
+        if ($s['subtitle'] !== '') echo '<p>' . e($s['subtitle']) . '</p>';
+        echo '</div>';
+        return;
+    }
+    echo '<div class="ka-head"><div>';
     if ($s['eyebrow'] !== '') echo '<span class="eyebrow">' . e($s['eyebrow']) . '</span>';
-    if ($s['title'] !== '') echo '<h2>' . e($s['title']) . '</h2>';
+    echo '<h2>' . e($s['title']) . '</h2>';
     if ($s['subtitle'] !== '') echo '<p>' . e($s['subtitle']) . '</p>';
     echo '</div>';
-    if ($link && !$center) echo '<a class="link-arrow" href="' . url($link) . '">' . e($linkText) . ' <i class="fa-solid fa-arrow-right"></i></a>';
+    if ($link) echo '<a class="ka-more" href="' . url($link) . '">' . e($linkText) . ' <i class="fa-solid fa-chevron-right"></i></a>';
     echo '</div>';
 }
 
@@ -40,7 +46,36 @@ if ($hero['enabled']):
         $title = str_ireplace(e($hero['highlight']), '<span>' . e($hero['highlight']) . '</span>', $title);
     }
 ?>
-<?php if ($hero['layout'] === 'studio'):
+<?php if ($hero['layout'] === 'clinic'):
+    $heroImg = $hero['side_image'] ?: stock_img(7579831, 1400);
+    $heroCats = db_all("SELECT id, name FROM categories WHERE parent_id IS NULL ORDER BY name"); ?>
+<section class="ka-hero">
+  <div class="ka-hero-img" style="background-image:url('<?= e(img_url($heroImg)) ?>')" role="img" aria-label="A clinician talking with a patient"></div>
+  <div class="ka-hero-shade" aria-hidden="true"></div>
+  <div class="container ka-hero-inner">
+    <div class="ka-hero-copy">
+      <h1 class="reveal"><?= $title ?></h1>
+      <?php if ($hero['subtitle'] !== ''): ?><p class="reveal"><?= e($hero['subtitle']) ?></p><?php endif; ?>
+      <?php if ($hero['show_search']): ?>
+      <form class="ka-search reveal" action="<?= url('search.php') ?>" method="get" role="search">
+        <label class="ks-field">
+          <i class="fa-solid fa-table-cells-large"></i>
+          <span><b>All Categories</b>
+            <select name="category" aria-label="Category"><option value="">Clinics, Coaches, Retreats…</option><?php foreach ($heroCats as $hc): ?><option value="<?= $hc['id'] ?>"><?= e($hc['name']) ?></option><?php endforeach; ?></select>
+          </span>
+        </label>
+        <label class="ks-field ks-loc">
+          <i class="fa-solid fa-location-dot"></i>
+          <span><b>City or ZIP Code</b><input type="text" name="loc" placeholder="Search your area" autocomplete="off" data-suggest="loc"></span>
+        </label>
+        <button class="btn" type="submit"><i class="fa-solid fa-magnifying-glass"></i> Search</button>
+      </form>
+      <?php endif; ?>
+    </div>
+  </div>
+  <svg class="ka-hero-wave" viewBox="0 0 1440 90" preserveAspectRatio="none" aria-hidden="true"><path d="M0 90V52C240 8 520 0 760 30s500 52 680 10V90z" fill="var(--page-bg, #faf8f5)"/></svg>
+</section>
+<?php elseif ($hero['layout'] === 'studio'):
     $spot = db_one(member_select_sql() . " WHERE u.role = 'member' AND u.status = 'active' AND p.logo <> '' ORDER BY pl.featured DESC, p.verified DESC, u.id LIMIT 1");
     $spotTreat = $spot ? db_all("SELECT t.name FROM treatments t JOIN member_treatments mt ON mt.treatment_id = t.id WHERE mt.user_id = ? ORDER BY t.sort_order LIMIT 3", [(int)$spot['id']]) : [];
     $topStates = db_all("SELECT p.state_code, COUNT(*) n FROM member_profiles p JOIN users u ON u.id = p.user_id AND u.status = 'active' AND u.role = 'member' WHERE p.state_code <> '' GROUP BY p.state_code ORDER BY n DESC LIMIT 3");
@@ -151,25 +186,24 @@ foreach ($S as $key => $s):
     switch ($key):
         case 'trust':
             if (empty($s['items'])) break; ?>
-            <div class="trust-bar">
+            <div class="ka-trust">
               <?php foreach ($s['items'] as $it): ?>
-                <div class="trust-item"><i class="<?= e($it['icon']) ?>"></i><div><b><?= e(str_replace('{count}', number_format($stats['listings']), $it['title'])) ?></b><span><?= e($it['text']) ?></span></div></div>
+                <div class="kt-item"><i class="<?= e($it['icon']) ?>"></i><div><b><?= e(str_replace('{count}', number_format($stats['listings']), $it['title'])) ?></b><span><?= e($it['text']) ?></span></div></div>
               <?php endforeach; ?>
             </div>
             <?php break;
 
-        case 'providers': ?>
-            <div class="providers-block">
-              <div>
-                <?php if ($s['eyebrow'] !== ''): ?><span class="eyebrow"><?= e($s['eyebrow']) ?></span><?php endif; ?>
-                <h2><?= e($s['title']) ?></h2>
-                <p class="muted" style="font-size:17px"><?= e($s['subtitle']) ?></p>
-                <ul class="check-list">
-                  <?php foreach (array_filter(array_map('trim', explode("\n", (string)$s['bullets']))) as $b): ?><li><i class="fa-solid fa-circle-check"></i> <?= e($b) ?></li><?php endforeach; ?>
-                </ul>
-                <?php if ($s['btn_text']): ?><a class="btn btn-lg" href="<?= e(link_url($s['btn_link'] ?: 'plans.php')) ?>"><?= e($s['btn_text']) ?> <i class="fa-solid fa-arrow-right"></i></a><?php endif; ?>
+        case 'providers':
+            $bul = array_filter(array_map('trim', explode("\n", (string)$s['bullets']))); ?>
+            <div class="ka-grow">
+              <div class="kg-copy">
+                <h2><?= nl2br(e($s['title'])) ?></h2>
+                <p><?= e($s['subtitle']) ?></p>
+                <?php if ($s['btn_text']): ?><a class="btn" href="<?= e(link_url($s['btn_link'] ?: 'join.php')) ?>"><?= e($s['btn_text']) ?> <i class="fa-solid fa-arrow-right"></i></a><?php endif; ?>
               </div>
-              <?php if ($s['image']): ?><div class="providers-img"><img src="<?= img_url($s['image']) ?>" alt="" loading="lazy"></div><?php endif; ?>
+              <div class="kg-img"><?php if ($s['image']): ?><img src="<?= img_url($s['image']) ?>" alt="A healthcare provider" loading="lazy"><?php endif; ?></div>
+              <ul class="kg-list"><?php foreach ($bul as $b): ?><li><i class="fa-solid fa-circle-check"></i> <?= e($b) ?></li><?php endforeach; ?></ul>
+              <svg class="kg-leaf" viewBox="0 0 200 200" aria-hidden="true"><path d="M100 190C40 150 30 80 100 10c70 70 60 140 0 180z" fill="currentColor"/><path d="M100 190C70 140 20 120 5 70c60 0 95 40 95 120z" fill="currentColor" opacity=".6"/></svg>
             </div>
             <?php break;
 
@@ -177,57 +211,76 @@ foreach ($S as $key => $s):
             $rows = db_all("SELECT c.*, (SELECT COUNT(DISTINCT mc.user_id) FROM member_categories mc JOIN categories cc ON cc.id = mc.category_id
                     WHERE cc.id = c.id OR cc.parent_id = c.id) AS total FROM categories c WHERE c.parent_id IS NULL ORDER BY total DESC, c.name LIMIT ?", [$lim($key)]);
             if (!$rows) break;
-            sec_head($s, 'search.php', 'View all'); ?>
-            <div class="slider" data-slider>
-              <button class="slide-btn prev" type="button" aria-label="Previous"><i class="fa-solid fa-chevron-left"></i></button>
-              <div class="slider-track cat-track">
-              <?php foreach ($rows as $c): ?>
-                <a class="cat-photo" href="<?= url('search.php?category=' . $c['id']) ?>">
-                  <img src="<?= img_url($c['image'] ?? '') ?>" alt="<?= e($c['name']) ?>" loading="lazy">
-                  <div class="cp-body"><div><h3><?= e($c['name']) ?></h3><span><?= (int)$c['total'] ?> provider<?= (int)$c['total'] === 1 ? '' : 's' ?></span></div><span class="cp-go"><i class="fa-solid fa-arrow-right"></i></span></div>
+            sec_head($s, 'categories.php', 'View all');
+            $catIcons = ['clinic' => 'fa-solid fa-stethoscope', 'coach' => 'fa-solid fa-people-group', 'retreat' => 'fa-solid fa-spa', 'doula' => 'fa-solid fa-hand-holding-heart', 'therap' => 'fa-regular fa-comments']; ?>
+            <div class="ka-cats">
+              <?php foreach ($rows as $c):
+                  $ic = 'fa-solid fa-notes-medical'; foreach ($catIcons as $k => $v) if (stripos($c['name'], $k) !== false) { $ic = $v; break; }
+                  if (!empty($c['icon']) && $ic === 'fa-solid fa-notes-medical') $ic = $c['icon']; ?>
+                <a class="kc-card" href="<?= url('search.php?category=' . $c['id']) ?>">
+                  <span class="kc-img"><img src="<?= img_url($c['image'] ?? '') ?>" alt="" loading="lazy"></span>
+                  <span class="kc-ic"><i class="<?= e($ic) ?>"></i></span>
+                  <span class="kc-foot"><b><?= e($c['name']) ?></b><i class="fa-solid fa-arrow-right"></i></span>
                 </a>
               <?php endforeach; ?>
-              </div>
-              <button class="slide-btn next" type="button" aria-label="Next"><i class="fa-solid fa-chevron-right"></i></button>
             </div>
             <?php break;
 
         case 'featured':
-            $rows = db_all(member_select_sql() . " WHERE $active AND (pl.featured = 1 OR p.verified = 1) ORDER BY pl.featured DESC, RAND() LIMIT ?", [$lim($key)]);
+            $rows = db_all(member_select_sql() . " WHERE $active AND (pl.featured = 1 OR p.verified = 1) ORDER BY pl.featured DESC, p.verified DESC, avg_rating DESC LIMIT ?", [$lim($key)]);
             if (!$rows) break;
             sec_head($s, 'search.php', 'View all providers'); ?>
-            <div class="grid grid-4"><?php foreach ($rows as $m) include 'includes/pro_card.php'; ?></div>
+            <div class="ka-pros">
+              <?php foreach ($rows as $m): $purl = url('profile.php?slug=' . urlencode($m['slug'])); ?>
+                <a class="kp-card" href="<?= $purl ?>">
+                  <?php if ($m['verified']): ?><span class="kp-badge">Verified</span><?php elseif ($m['featured']): ?><span class="kp-badge feat">Featured</span><?php endif; ?>
+                  <span class="kp-photo"><img src="<?= img_url($m['logo']) ?>" alt="" loading="lazy"></span>
+                  <b class="kp-name" title="<?= e($m['company']) ?>"><?= e($m['company']) ?></b>
+                  <span class="kp-loc"><?= e($m['city_name'] ?: '') ?><?= $m['state_code'] ? ($m['city_name'] ? ', ' : '') . e($m['state_code']) : '' ?></span>
+                  <span class="kp-rate"><?= stars((float)$m['avg_rating']) ?> <small>(<?= (int)$m['review_count'] ?>)</small></span>
+                  <span class="btn btn-teal btn-sm">View Profile</span>
+                </a>
+              <?php endforeach; ?>
+            </div>
             <?php break;
 
         case 'how':
             if (empty($s['steps'])) break;
             sec_head($s, '', '', true); ?>
-            <div class="grid grid-<?= min(4, count($s['steps'])) ?> steps">
+            <div class="ka-how">
               <?php foreach ($s['steps'] as $i => $st): ?>
-                <div class="step"><div class="step-icon"><i class="<?= e($st['icon']) ?>"></i></div><div><h3><?= e($st['title']) ?></h3><p class="muted"><?= e($st['text']) ?></p></div>
-                  <?php if ($i < count($s['steps']) - 1): ?><i class="fa-solid fa-arrow-right-long step-arrow"></i><?php endif; ?></div>
+                <div class="kh-step">
+                  <span class="kh-ic"><i class="<?= e($st['icon']) ?>"></i></span>
+                  <h3><?= $i + 1 ?>. <?= e($st['title']) ?></h3>
+                  <p><?= e($st['text']) ?></p>
+                </div>
+                <?php if ($i < count($s['steps']) - 1): ?><span class="kh-arrow" aria-hidden="true"><svg viewBox="0 0 60 12"><path d="M0 6h56M50 1l6 5-6 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><?php endif; ?>
               <?php endforeach; ?>
             </div>
             <?php break;
 
         case 'cities':
-            $rows = db_all("SELECT c.*, (SELECT COUNT(*) FROM member_profiles p JOIN users u ON u.id = p.user_id WHERE p.city_id = c.id AND u.status='active') AS total
+            $rows = db_all("SELECT c.*, (SELECT COUNT(*) FROM member_profiles p JOIN users u ON u.id = p.user_id WHERE p.city_id = c.id AND u.status='active' AND u.role='member') AS total
                             FROM cities c ORDER BY total DESC, c.name LIMIT ?", [$lim($key)]);
             if (!$rows) break;
-            sec_head($s); ?>
-            <div class="grid grid-cities">
-              <?php foreach ($rows as $c): ?>
-                <a class="city-tile" href="<?= url('search.php?city=' . $c['id']) ?>"><img src="https://picsum.photos/seed/city-<?= e($c['slug']) ?>/800/600" alt="<?= e($c['name']) ?>" loading="lazy"><div><h3><?= e($c['name']) ?></h3><span><?= (int)$c['total'] ?> provider<?= (int)$c['total'] === 1 ? '' : 's' ?><?= $c['state_code'] ? ' · ' . e($c['state_code']) : '' ?></span></div></a>
-              <?php endforeach; ?>
-            </div>
+            sec_head($s, 'locations.php', 'All locations'); ?>
+            <div class="ka-cities"><?php foreach ($rows as $c) include 'includes/city_card.php'; ?></div>
             <?php break;
 
         case 'ad':
-            $ad = show_ad('home_middle');
-            if (!$ad) break;
-            sec_head($s);
-            echo $ad;
-            break;
+            $ad = db_one("SELECT * FROM ads WHERE position = 'home_middle' AND status = 'active' AND (start_date IS NULL OR start_date <= CURDATE()) AND (end_date IS NULL OR end_date >= CURDATE()) ORDER BY RAND() LIMIT 1");
+            if (!$ad || setting('enable_ads', '1') !== '1') break;
+            db_exec("UPDATE ads SET impressions = impressions + 1 WHERE id = ?", [(int)$ad['id']]); ?>
+            <a class="ad-card" href="<?= url('ad.php?id=' . $ad['id']) ?>" target="_blank" rel="sponsored noopener">
+              <div class="ad-media"><img src="<?= img_url($ad['image']) ?>" alt="" loading="lazy"><span class="ad-tag">Sponsored</span></div>
+              <div class="ad-body">
+                <span class="eyebrow"><?= e($ad['advertiser'] ?: 'Sponsored') ?></span>
+                <h3><?= e($ad['title']) ?></h3>
+                <?php if (!empty($ad['description'])): ?><p><?= e($ad['description']) ?></p><?php endif; ?>
+                <span class="btn"><?= e(($ad['btn_text'] ?? '') ?: 'Learn more') ?> <i class="fa-solid fa-arrow-right"></i></span>
+              </div>
+            </a>
+            <?php break;
 
         case 'events':
         case 'deals':
@@ -237,15 +290,15 @@ foreach ($S as $key => $s):
                             WHERE p.type = ? AND p.status = 'published' AND u.status = 'active'
                             ORDER BY " . ($type === 'event' ? 'p.event_date' : 'p.id DESC') . " LIMIT ?", [$type, $lim($key)]);
             if (!$rows) break;
-            sec_head($s, $type === 'blog' ? 'resources.php' : 'posts.php?type=' . $type, $type === 'blog' ? 'Resource library' : 'View all'); ?>
-            <div class="grid grid-<?= min(4, max(2, count($rows))) ?>"><?php foreach ($rows as $p) include 'includes/post_card.php'; ?></div>
+            sec_head($s, $type === 'blog' ? 'blog.php' : 'posts.php?type=' . $type, $type === 'blog' ? 'View all posts' : 'View all'); ?>
+            <div class="ka-blog"><?php foreach ($rows as $p) include 'includes/blog_card.php'; ?></div>
             <?php break;
 
         case 'treatments':
             $rows = db_all("SELECT t.*, (SELECT COUNT(*) FROM member_treatments mt JOIN users u ON u.id = mt.user_id AND u.status = 'active' WHERE mt.treatment_id = t.id) AS n FROM treatments t ORDER BY t.sort_order LIMIT ?", [$lim($key)]);
             if (!$rows) break;
             sec_head($s, 'treatments.php', 'All conditions'); ?>
-            <div class="treat-grid">
+            <div class="treat-grid three">
               <?php foreach ($rows as $t): ?>
                 <a class="treat-card" href="<?= url('treatment.php?slug=' . urlencode($t['slug'])) ?>"><span class="tc-ic"><i class="<?= e($t['icon'] ?: 'fa-solid fa-notes-medical') ?>"></i></span><h3><?= e($t['name']) ?></h3><p><?= e($t['summary']) ?></p>
                   <span class="tc-foot"><span><?= (int)$t['n'] ?> providers</span><span class="tc-go">Learn more <i class="fa-solid fa-arrow-right"></i></span></span></a>
@@ -261,7 +314,10 @@ foreach ($S as $key => $s):
                 ['Does it cost anything to search?', 'No. Searching, saving providers and sending enquiries are free for patients.'],
             ];
             sec_head($s, 'faq.php', 'All FAQs'); ?>
-            <div class="home-faq narrow-wide"><?php foreach ($faqs as $i => [$fq, $fa]): ?><details <?= $i === 0 ? 'open' : '' ?>><summary><?= e($fq) ?></summary><p><?= e($fa) ?></p></details><?php endforeach; ?></div>
+            <div class="faq-split">
+              <div class="faq-side"><?= illo('faq') ?><p>Can't find what you're looking for?</p><a class="btn btn-light" href="<?= url('contact.php') ?>">Ask our team</a></div>
+              <div class="home-faq"><?php foreach ($faqs as $i => [$fq, $fa]): ?><details <?= $i === 0 ? 'open' : '' ?>><summary><?= e($fq) ?></summary><p><?= e($fa) ?></p></details><?php endforeach; ?></div>
+            </div>
             <?php break;
 
         case 'newsletter': ?>
@@ -278,30 +334,35 @@ foreach ($S as $key => $s):
             <?php break;
 
         case 'testimonials':
-            $rows = db_all("SELECT r.*, mp.company, mp.slug FROM reviews r JOIN member_profiles mp ON mp.user_id = r.member_id
+            $rows = db_all("SELECT r.*, mp.company, mp.slug, c.name AS city_name, mp.state_code FROM reviews r JOIN member_profiles mp ON mp.user_id = r.member_id LEFT JOIN cities c ON c.id = mp.city_id
                             WHERE r.status = 'approved' AND r.rating >= 4 AND CHAR_LENGTH(r.comment) > 25 ORDER BY r.id DESC LIMIT ?", [$lim($key)]);
             if (!$rows) break;
             sec_head($s, '', '', true); ?>
-            <div class="slider" data-slider>
-              <button class="slide-btn prev" type="button" aria-label="Previous"><i class="fa-solid fa-chevron-left"></i></button>
-              <div class="slider-track">
+            <div class="ka-quotes" data-carousel>
+              <div class="kq-track">
               <?php foreach ($rows as $r): ?>
-                <div class="quote-card"><?= stars($r['rating']) ?><p>"<?= e($r['comment']) ?>"</p>
-                  <div class="quote-who"><div class="avatar"><?= e(mb_substr($r['name'], 0, 1)) ?></div><div><b style="color:var(--ink)"><?= e($r['name']) ?></b> <?php if (!empty($r['is_demo'])): ?><span class="badge-demo">Demo review</span><?php endif; ?><br><span class="muted small">on <a href="<?= url('profile.php?slug=' . urlencode($r['slug'])) ?>"><?= e($r['company']) ?></a></span></div></div>
-                </div>
+                <figure class="kq-card">
+                  <i class="fa-solid fa-quote-left kq-mark" aria-hidden="true"></i>
+                  <blockquote>“<?= e(mb_strimwidth($r['comment'], 0, 170, '…')) ?>”</blockquote>
+                  <figcaption>
+                    <span class="kq-av"><?= e(mb_strtoupper(mb_substr($r['name'], 0, 1))) ?></span>
+                    <span class="kq-who"><b><?= e($r['name']) ?></b><small><?= e(trim(($r['city_name'] ?? '') . (!empty($r['state_code']) ? ', ' . $r['state_code'] : ''), ', ') ?: $r['company']) ?></small></span>
+                    <span class="kq-stars"><?= stars($r['rating']) ?></span>
+                  </figcaption>
+                  <?php if (!empty($r['is_demo'])): ?><span class="badge-demo kq-demo">Demo review</span><?php endif; ?>
+                </figure>
               <?php endforeach; ?>
               </div>
-              <button class="slide-btn next" type="button" aria-label="Next"><i class="fa-solid fa-chevron-right"></i></button>
+              <div class="kq-dots" role="tablist" aria-label="Testimonials"></div>
             </div>
+            <p class="ka-note">*Individual results may vary. Ketamine therapy is not suitable for everyone. Always consult a qualified healthcare provider.</p>
             <?php break;
 
         case 'cta': ?>
-            <div class="cta">
-              <div class="cta-left"><div class="cta-icon"><i class="fa-regular fa-compass"></i></div><div><h2><?= e($s['title']) ?></h2><p><?= e($s['subtitle']) ?></p></div></div>
-              <div class="cta-actions">
-                <?php if ($s['btn1_text']): ?><a class="btn btn-lg btn-white" href="<?= e(link_url($s['btn1_link'])) ?>"><?= e($s['btn1_text']) ?></a><?php endif; ?>
-                <?php if ($s['btn2_text']): ?><a class="btn btn-lg btn-ghost" href="<?= e(link_url($s['btn2_link'])) ?>"><?= e($s['btn2_text']) ?></a><?php endif; ?>
-              </div>
+            <div class="ka-cta">
+              <span class="kcta-ic"><?= brand_mark_svg(34) ?></span>
+              <div class="kcta-txt"><h2><?= e($s['title']) ?></h2><p><?= e($s['subtitle']) ?></p></div>
+              <?php if ($s['btn1_text']): ?><a class="btn" href="<?= e(link_url($s['btn1_link'])) ?>"><?= e($s['btn1_text']) ?> <i class="fa-solid fa-arrow-right"></i></a><?php endif; ?>
             </div>
             <?php break;
 
@@ -314,13 +375,23 @@ foreach ($S as $key => $s):
     endswitch;
     $html = trim(ob_get_clean());
     if ($html === '') continue;
-    $cls = in_array($key, ['cta', 'ad'], true) ? 'section-sm' : ($key === 'trust' ? 'section-trust' : 'section' . ($alt ? ' section-white' : ''));
-    if ($cls !== 'section-sm') $alt = !$alt;
+    $cls = $key === 'trust' ? 'ka-sec ka-sec-trust' : 'ka-sec';
     echo '<section class="' . $cls . '" id="sec-' . $key . '"><div class="container">' . $html . '</div></section>';
 endforeach;
 
 ?>
 <script>
+document.querySelectorAll('[data-carousel]').forEach(function(c){
+  var tr = c.querySelector('.kq-track'), dots = c.querySelector('.kq-dots'), cards = tr.children;
+  function per(){ return window.innerWidth < 700 ? 1 : window.innerWidth < 1000 ? 2 : 3; }
+  function build(){ dots.innerHTML = ''; var pages = Math.ceil(cards.length / per());
+    for (var i = 0; i < pages; i++) (function(i){ var b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', 'Show slide ' + (i + 1));
+      b.onclick = function(){ tr.scrollTo({left: tr.clientWidth * i, behavior: 'smooth'}); }; dots.appendChild(b); })(i);
+    mark(); }
+  function mark(){ var i = Math.round(tr.scrollLeft / Math.max(1, tr.clientWidth)); [].forEach.call(dots.children, function(d, k){ d.classList.toggle('on', k === i); }); }
+  tr.addEventListener('scroll', function(){ clearTimeout(tr._t); tr._t = setTimeout(mark, 80); }, {passive: true});
+  window.addEventListener('resize', build); build();
+});
 document.querySelectorAll('[data-slider]').forEach(function(sl){
   var tr = sl.querySelector('.slider-track');
   sl.querySelector('.prev').onclick = function(){ tr.scrollBy({left: -tr.clientWidth * 0.9, behavior: 'smooth'}); };

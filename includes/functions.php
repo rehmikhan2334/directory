@@ -235,46 +235,47 @@ function homepage_defaults()
 {
     return [
         'hero' => [
-            'enabled' => 1, 'layout' => 'studio', 'side_image' => 'https://picsum.photos/seed/hero-people/900/1000',
+            'enabled' => 1, 'layout' => 'clinic', 'side_image' => stock_img(7579831, 1400),
             'badge' => '{count}+ providers listed',
-            'title' => 'Find trusted ketamine care near you', 'highlight' => 'ketamine care',
-            'subtitle' => 'Compare clinics, clinicians and therapists by location, conditions treated, telehealth and insurance options.',
-            'bg_image' => 'https://picsum.photos/seed/hero-consult/1920/1080', 'overlay' => 65,
+            'title' => 'Find safe, trusted ketamine care', 'highlight' => 'ketamine care',
+            'subtitle' => 'A trusted directory of providers for depression, PTSD, anxiety, chronic pain and end-of-life care.',
+            'bg_image' => stock_img(7579831, 1920), 'overlay' => 65,
             'show_search' => 1, 'show_popular' => 0, 'show_stats' => 0,
-            'btn1_text' => 'Browse all providers', 'btn1_link' => 'search.php', 'btn2_text' => 'Are you a provider? List your practice', 'btn2_link' => 'join.php',
+            'btn1_text' => '', 'btn1_link' => 'search.php', 'btn2_text' => '', 'btn2_link' => 'join.php',
         ],
         'sections' => [
             'trust'        => ['enabled' => 1, 'order' => 0, 'eyebrow' => '', 'title' => '', 'subtitle' => '',
                                'items' => [
-                                   ['icon' => 'fa-solid fa-shield-halved', 'title' => 'Reviewed Listings', 'text' => 'New listings are checked by our team'],
-                                   ['icon' => 'fa-solid fa-id-badge', 'title' => 'Verified Badges', 'text' => 'Shown only after licence review'],
-                                   ['icon' => 'fa-solid fa-star', 'title' => 'Moderated Reviews', 'text' => 'Spam and private details removed'],
-                                   ['icon' => 'fa-solid fa-file-invoice-dollar', 'title' => 'Insurance Options', 'text' => 'Filter providers that accept insurance'],
+                                   ['icon' => 'fa-solid fa-shield-halved', 'title' => 'Verified Providers', 'text' => 'Licence details reviewed before badges'],
+                                   ['icon' => 'fa-regular fa-clipboard', 'title' => 'Licensed Professionals', 'text' => 'Credentials shown on every profile'],
+                                   ['icon' => 'fa-regular fa-heart', 'title' => 'Insurance Accepted', 'text' => 'Filter providers that take insurance'],
+                                   ['icon' => 'fa-solid fa-users', 'title' => '{count}+ Providers', 'text' => 'Trusted by patients across the country'],
                                ]],
-            'categories'   => ['enabled' => 1, 'order' => 4, 'eyebrow' => '', 'title' => 'Browse by provider type', 'subtitle' => '', 'limit' => 10],
-            'featured'     => ['enabled' => 1, 'order' => 3, 'eyebrow' => '', 'title' => 'Featured providers', 'subtitle' => '', 'limit' => 8],
-            'how'          => ['enabled' => 1, 'order' => 2, 'eyebrow' => '', 'title' => 'How it works', 'subtitle' => '',
+            'how'          => ['enabled' => 1, 'order' => 1, 'eyebrow' => '', 'title' => 'How it works', 'subtitle' => '',
                                'steps' => [
-                                   ['icon' => 'fa-solid fa-magnifying-glass', 'title' => 'Search', 'text' => 'Find providers by city, state, ZIP code and condition treated.'],
-                                   ['icon' => 'fa-solid fa-scale-balanced', 'title' => 'Compare', 'text' => 'Review services, credentials, telehealth, insurance and patient reviews.'],
-                                   ['icon' => 'fa-regular fa-calendar-check', 'title' => 'Reach out', 'text' => 'Send an enquiry, chat or book a consultation directly with the provider.'],
+                                   ['icon' => 'fa-solid fa-magnifying-glass', 'title' => 'Search', 'text' => 'Find providers by category, location, and specialty.'],
+                                   ['icon' => 'fa-regular fa-comments', 'title' => 'Compare & read reviews', 'text' => 'See credentials, services, and moderated patient reviews.'],
+                                   ['icon' => 'fa-regular fa-calendar-check', 'title' => 'Book safely', 'text' => 'Contact or book with confidence through our trusted platform.'],
                                ]],
-            'cities'       => ['enabled' => 1, 'order' => 5, 'eyebrow' => 'Locations', 'title' => 'Browse by city', 'subtitle' => 'Providers in popular cities', 'limit' => 5],
-            'ad'           => ['enabled' => 1, 'order' => 6, 'eyebrow' => '', 'title' => '', 'subtitle' => ''],
-            'events'       => ['enabled' => 0, 'order' => 8, 'eyebrow' => 'Events', 'title' => 'Upcoming events', 'subtitle' => 'Workshops, classes and meetups from local businesses', 'limit' => 3],
-            'deals'        => ['enabled' => 0, 'order' => 9, 'eyebrow' => 'Deals', 'title' => 'Hot deals & coupons', 'subtitle' => 'Save money at your favourite local spots', 'limit' => 4],
-            'testimonials' => ['enabled' => 1, 'order' => 10, 'eyebrow' => '', 'title' => 'Patient experiences', 'subtitle' => 'Individual experiences vary. Reviews are not medical advice.', 'limit' => 8],
-            'providers'    => ['enabled' => 1, 'order' => 7, 'eyebrow' => 'For providers', 'title' => 'Help more patients find your practice.',
-                               'subtitle' => 'Create a clear, trustworthy profile and connect with people who are actively looking for care.',
-                               'bullets' => "Apply for a verified badge\nShow services & conditions treated\nReceive enquiries & live chats\nCollect moderated reviews",
-                               'btn_text' => 'List Your Practice', 'btn_link' => 'join.php', 'image' => 'https://picsum.photos/seed/clinic-team/900/700'],
-            'cta'          => ['enabled' => 1, 'order' => 14, 'eyebrow' => '', 'title' => 'Ready to find the right care?', 'subtitle' => 'Search providers near you, compare options and reach out when you are ready.',
-                               'btn1_text' => 'Find a Provider', 'btn1_link' => 'search.php', 'btn2_text' => 'List Your Practice', 'btn2_link' => 'join.php'],
-            'recent'       => ['enabled' => 0, 'order' => 12, 'eyebrow' => 'New', 'title' => 'Recently added', 'subtitle' => 'The newest providers in the directory', 'limit' => 4],
-            'blog'         => ['enabled' => 1, 'order' => 11, 'eyebrow' => 'Learn', 'title' => 'Guides & articles', 'subtitle' => 'Plain-language guides to help you prepare.', 'limit' => 3],
-            'treatments'   => ['enabled' => 1, 'order' => 3, 'eyebrow' => 'Explore', 'title' => 'Explore conditions & treatment options', 'subtitle' => 'Learn the basics — what is FDA-approved, what is off-label, and what to ask.', 'limit' => 6],
-            'faq'          => ['enabled' => 1, 'order' => 12, 'eyebrow' => 'Good to know', 'title' => 'Questions people ask', 'subtitle' => '', 'limit' => 4],
-            'newsletter'   => ['enabled' => 1, 'order' => 13, 'eyebrow' => 'Stay informed', 'title' => 'Get new guides in your inbox', 'subtitle' => 'Occasional, plain-language updates on finding safe, trusted care.', 'limit' => 1],
+            'featured'     => ['enabled' => 1, 'order' => 2, 'eyebrow' => '', 'title' => 'Featured providers', 'subtitle' => '', 'limit' => 4],
+            'categories'   => ['enabled' => 1, 'order' => 3, 'eyebrow' => '', 'title' => 'Browse by category', 'subtitle' => '', 'limit' => 4],
+            'providers'    => ['enabled' => 1, 'order' => 4, 'eyebrow' => '', 'title' => "Grow your practice.\nHelp more people heal.",
+                               'subtitle' => 'Join a trusted network of verified providers and connect with patients who are seeking safe, professional care.',
+                               'bullets' => "Get verified & build trust\nIncrease visibility\nHighlight your specialties\nGrow your practice",
+                               'btn_text' => 'List Your Practice', 'btn_link' => 'join.php', 'image' => stock_img(4266944, 900)],
+            'testimonials' => ['enabled' => 1, 'order' => 5, 'eyebrow' => '', 'title' => 'Patient Experiences', 'subtitle' => '', 'limit' => 6],
+            'blog'         => ['enabled' => 1, 'order' => 6, 'eyebrow' => '', 'title' => 'Latest from the blog', 'subtitle' => '', 'limit' => 4],
+            'cta'          => ['enabled' => 1, 'order' => 7, 'eyebrow' => '', 'title' => 'Ready to take the next step?', 'subtitle' => 'Find a trusted provider and start your healing journey today.',
+                               'btn1_text' => 'Find a Provider', 'btn1_link' => 'search.php', 'btn2_text' => '', 'btn2_link' => ''],
+            // Extra sections (off by default — switch on in Admin > Homepage)
+            'cities'       => ['enabled' => 0, 'order' => 8, 'eyebrow' => '', 'title' => 'Popular locations', 'subtitle' => 'Explore top cities with trusted providers', 'limit' => 6],
+            'treatments'   => ['enabled' => 0, 'order' => 9, 'eyebrow' => '', 'title' => 'Explore treatment options', 'subtitle' => 'What is FDA-approved, what is off-label, and what to ask.', 'limit' => 6],
+            'ad'           => ['enabled' => 0, 'order' => 10, 'eyebrow' => '', 'title' => '', 'subtitle' => '', 'limit' => 1],
+            'faq'          => ['enabled' => 0, 'order' => 11, 'eyebrow' => '', 'title' => 'Questions people ask', 'subtitle' => '', 'limit' => 4],
+            'newsletter'   => ['enabled' => 0, 'order' => 12, 'eyebrow' => 'Stay informed', 'title' => 'Get new guides in your inbox', 'subtitle' => 'Occasional, plain-language updates on finding safe, trusted care.', 'limit' => 1],
+            'recent'       => ['enabled' => 0, 'order' => 13, 'eyebrow' => '', 'title' => 'Recently added', 'subtitle' => 'The newest providers in the directory', 'limit' => 4],
+            'events'       => ['enabled' => 0, 'order' => 14, 'eyebrow' => '', 'title' => 'Upcoming events', 'subtitle' => '', 'limit' => 3],
+            'deals'        => ['enabled' => 0, 'order' => 15, 'eyebrow' => '', 'title' => 'Deals & offers', 'subtitle' => '', 'limit' => 4],
         ],
     ];
 }
@@ -304,26 +305,29 @@ function menu_defaults()
 {
     return [
         'header' => [
-            ['label' => 'Find Providers', 'url' => 'search.php'],
-            ['label' => 'Treatments', 'url' => 'treatments.php'],
-            ['label' => 'Resources', 'url' => 'resources.php'],
-            ['label' => 'About', 'url' => 'about.php'],
-            ['label' => 'Contact', 'url' => 'contact.php'],
+            ['label' => 'Home', 'url' => 'index.php'],
+            ['label' => 'Providers', 'url' => 'search.php'],
+            ['label' => 'Services', 'url' => 'treatments.php'],
+            ['label' => 'Locations', 'url' => 'locations.php'],
+            ['label' => 'Blogs', 'url' => 'blog.php'],
         ],
         'footer_explore' => [
-            ['label' => 'Find a Provider', 'url' => 'search.php'],
-            ['label' => 'Browse Locations', 'url' => 'locations.php'],
-            ['label' => 'Provider Types', 'url' => 'categories.php'],
-            ['label' => 'Blog', 'url' => 'blog.php'],
-            ['label' => 'FAQ', 'url' => 'faq.php'],
-            ['label' => 'Resources', 'url' => 'page.php?slug=resources'],
+            ['label' => 'Providers', 'url' => 'search.php'],
+            ['label' => 'Services', 'url' => 'treatments.php'],
+            ['label' => 'Locations', 'url' => 'locations.php'],
+            ['label' => 'Blogs', 'url' => 'blog.php'],
+        ],
+        'footer_patients' => [
+            ['label' => 'How It Works', 'url' => 'how-it-works.php'],
+            ['label' => 'Resources', 'url' => 'resources.php'],
+            ['label' => 'FAQs', 'url' => 'faq.php'],
+            ['label' => 'Contact', 'url' => 'contact.php'],
         ],
         'footer_business' => [
-            ['label' => 'List Your Practice', 'url' => 'join.php'],
-            ['label' => 'Plans & Pricing', 'url' => 'plans.php'],
-            ['label' => 'Provider Login', 'url' => 'login.php'],
-            ['label' => 'How It Works', 'url' => 'how-it-works.php'],
-            ['label' => 'Contact Us', 'url' => 'contact.php'],
+            ['label' => 'Resources', 'url' => 'how-it-works.php?for=providers'],
+            ['label' => 'List Now', 'url' => 'join.php'],
+            ['label' => 'Login', 'url' => 'login.php'],
+            ['label' => 'Pricing', 'url' => 'plans.php'],
         ],
     ];
 }
@@ -343,10 +347,14 @@ function link_url($u)
 /** CareCompass brand mark (inline SVG, colours follow the theme) */
 function brand_mark_svg($size = 40)
 {
+    // Ring + four-point compass star (north/east accent, south/west deep)
     return '<svg class="brand-mark" viewBox="0 0 64 64" width="' . (int)$size . '" height="' . (int)$size . '" aria-hidden="true" focusable="false">'
-        . '<path d="M50.38 13.62 A26 26 0 1 0 58 32" fill="none" stroke="currentColor" stroke-width="6.5" stroke-linecap="round"/>'
-        . '<polygon points="53,11 36.6,36.6 27.4,27.4" fill="var(--accent)"/><polygon points="21,43 36.6,36.6 27.4,27.4" fill="var(--mark-south, #0A3F44)"/>'
-        . '<circle cx="32" cy="32" r="3.4" fill="var(--mark-dot, #fff)"/></svg>';
+        . '<circle cx="32" cy="32" r="28" fill="none" stroke="currentColor" stroke-width="3.2"/>'
+        . '<path d="M32 6l4.6 21.4L32 32z" fill="var(--accent)"/><path d="M32 6l-4.6 21.4L32 32z" fill="var(--accent)" opacity=".78"/>'
+        . '<path d="M58 32l-21.4 4.6L32 32z" fill="var(--accent)"/><path d="M58 32l-21.4-4.6L32 32z" fill="var(--accent)" opacity=".78"/>'
+        . '<path d="M32 58l-4.6-21.4L32 32z" fill="var(--mark-south, #0A3F44)"/><path d="M32 58l4.6-21.4L32 32z" fill="var(--mark-south, #0A3F44)" opacity=".8"/>'
+        . '<path d="M6 32l21.4-4.6L32 32z" fill="var(--mark-south, #0A3F44)"/><path d="M6 32l21.4 4.6L32 32z" fill="var(--mark-south, #0A3F44)" opacity=".8"/>'
+        . '<circle cx="32" cy="32" r="2.6" fill="var(--mark-dot, #fff)"/></svg>';
 }
 
 function site_logo_html($class = 'logo')
@@ -454,4 +462,22 @@ function bump_stat($memberId, $field = 'views')
         db_exec("INSERT INTO profile_stats (member_id, day, $field) VALUES (?, CURDATE(), 1) ON DUPLICATE KEY UPDATE $field = $field + 1", [(int)$memberId]);
     } catch (Throwable $e) {
     }
+}
+
+/** Free stock photo (Pexels) URL by photo id */
+function stock_img($id, $w = 1200)
+{
+    return 'https://images.pexels.com/photos/' . (int)$id . '/pexels-photo-' . (int)$id . '.jpeg?auto=compress&cs=tinysrgb&w=' . (int)$w;
+}
+
+/** City photo: uploaded image, else a curated free photo, else a generic landscape */
+function city_image($c)
+{
+    if (!empty($c['image'])) return img_url($c['image']);
+    $map = ['chicago' => 2124703, 'miami' => 9400825, 'new-york' => 462337, 'nashville' => 2839447, 'denver' => 2437289, 'boulder' => 4555893,
+            'seattle' => 2295433, 'sedona' => 1752953, 'salt-lake-city' => 2437296];
+    $slug = $c['slug'] ?? slugify($c['name'] ?? '');
+    if (isset($map[$slug])) return stock_img($map[$slug], 700);
+    $generic = [2437289, 4555893, 2437296, 1752953, 2295433, 2503500];
+    return stock_img($generic[crc32($slug) % count($generic)], 700);
 }

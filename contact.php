@@ -21,8 +21,9 @@ $pageTitle = 'Contact Us';
 $metaDesc = 'Get in touch with the ' . setting('site_name') . ' team about finding care, listings, billing or partnerships.';
 require 'includes/header.php';
 ?>
-<section class="page-hero">
+<section class="page-hero page-hero-ill">
   <div class="container">
+    <div class="ph-illo" aria-hidden="true"><?= illo('mail') ?></div>
     <div class="breadcrumb"><a href="<?= url('index.php') ?>">Home</a> / Contact</div>
     <span class="eyebrow">Contact</span>
     <h1 class="reveal">We're here to help</h1>

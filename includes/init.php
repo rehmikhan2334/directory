@@ -22,3 +22,4 @@ require_once __DIR__ . '/functions.php';
 require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/stripe.php';
 if (PHP_SAPI !== 'cli') { try { expire_plans(); } catch (Throwable $e) { } }
+require_once __DIR__ . '/illustrations.php';

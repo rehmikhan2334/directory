@@ -11,8 +11,9 @@ $jsonLd = [['@context' => 'https://schema.org', '@type' => 'DefinedTermSet', 'na
             'hasDefinedTerm' => array_map(fn($t) => ['@type' => 'DefinedTerm', 'name' => $t['term'], 'description' => $t['definition']], $terms)]];
 require 'includes/header.php';
 ?>
-<section class="page-hero">
+<section class="page-hero page-hero-ill">
   <div class="container">
+    <div class="ph-illo" aria-hidden="true"><?= illo('faq') ?></div>
     <div class="breadcrumb"><a href="<?= url('index.php') ?>">Home</a> / <a href="<?= url('resources.php') ?>">Resources</a> / Glossary</div>
     <h1 class="reveal">Glossary</h1>
     <p class="reveal">Terms you may come across, explained simply.</p>

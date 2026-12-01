@@ -7,8 +7,9 @@ $metaDesc = 'How to search, compare and contact ketamine care providers on ' . $
 require 'includes/header.php';
 $tab = get('for') === 'providers' ? 'providers' : 'patients';
 ?>
-<section class="page-hero">
+<section class="page-hero page-hero-ill">
   <div class="container">
+    <div class="ph-illo" aria-hidden="true"><?= illo('search') ?></div>
     <div class="breadcrumb"><a href="<?= url('index.php') ?>">Home</a> / How it works</div>
     <span class="eyebrow">How it works</span>
     <h1 class="reveal">From first search to first conversation</h1>

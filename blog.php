@@ -18,8 +18,9 @@ $pageTitle = 'Blog — Guides & Articles';
 $metaDesc = 'Guides to help you understand ketamine care options, prepare for a consultation and choose a provider.';
 require 'includes/header.php';
 ?>
-<section class="page-head">
+<section class="page-head page-hero-ill">
   <div class="container">
+    <div class="ph-illo" aria-hidden="true"><?= illo('search') ?></div>
     <div class="breadcrumb"><a href="<?= url('index.php') ?>">Home</a> / Blog</div>
     <h1>Guides &amp; articles</h1>
     <p>Plain-language guides to help you understand your options and talk to providers with confidence.</p>
