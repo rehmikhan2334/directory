@@ -7,9 +7,9 @@ $pageTitle = 'List Your Practice';
 $metaDesc = 'Create a provider profile on ' . setting('site_name') . ' and connect with people looking for care in your area.';
 require 'includes/header.php';
 ?>
-<section class="page-head center">
+<section class="page-head center" style="--hero-photo-c:url('<?= stock_img(4266944, 1920) ?>')">
   <div class="container">
-    <span class="eyebrow" style="color:#c7d2fe">For providers</span>
+    <span class="eyebrow">For providers</span>
     <h1>Help more patients find your practice</h1>
     <p>Create a clear, trustworthy profile, receive enquiries directly and manage everything from one dashboard.</p>
     <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:22px">

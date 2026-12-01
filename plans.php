@@ -4,9 +4,9 @@ $plans = db_all("SELECT * FROM plans WHERE status = 'active' ORDER BY sort_order
 $pageTitle = 'Pricing & Membership Plans';
 require 'includes/header.php';
 ?>
-<section class="page-head center">
+<section class="page-head center" style="--hero-photo-c:url('<?= stock_img(4266944, 1920) ?>')">
   <div class="container">
-    <span class="eyebrow" style="color:#c7d2fe">Pricing</span>
+    <span class="eyebrow">Pricing</span>
     <h1>Simple plans to grow your practice</h1>
     <p>Start free, upgrade anytime. No hidden fees.</p>
   </div>
