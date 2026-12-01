@@ -102,30 +102,15 @@ require 'includes/header.php';
           <select id="fradius" name="radius" onchange="this.form.submit()"><option value="">Any distance</option><?php foreach ([10, 25, 50, 100, 250] as $r): ?><option value="<?= $r ?>" <?= $radius === $r ? 'selected' : '' ?>>Within <?= $r ?> miles</option><?php endforeach; ?></select>
           <a class="small" href="<?= url('search.php?' . http_build_query(array_diff_key($_GET, ['lat' => 1, 'lng' => 1, 'radius' => 1, 'sort' => 1]))) ?>">Clear my location</a>
         <?php endif; ?>
-        <?php if ($states): ?>
-        <label class="flabel" for="fstate">State</label>
-        <select id="fstate" name="state" onchange="this.form.submit()"><option value="">All states</option><?php foreach ($states as $st): ?><option value="<?= $st['code'] ?>" <?= $filters['state'] === $st['code'] ? 'selected' : '' ?>><?= e($st['name']) ?> (<?= (int)$st['n'] ?>)</option><?php endforeach; ?></select>
-        <?php endif; ?>
-        <label class="flabel" for="ftreat">Condition treated</label>
-        <select id="ftreat" name="treatment" onchange="this.form.submit()"><option value="">Any condition</option><?php foreach ($treatments as $t): ?><option value="<?= e($t['slug']) ?>" <?= $filters['treatment'] === $t['slug'] ? 'selected' : '' ?>><?= e($t['name']) ?> (<?= (int)$t['n'] ?>)</option><?php endforeach; ?></select>
-        <label class="flabel">Provider type</label>
-        <div class="radio-list">
-          <label><input type="radio" name="category" value="" <?= !$filters['category_id'] ? 'checked' : '' ?> onchange="this.form.submit()"> All types</label>
-          <?php foreach ($topCats as $c): ?>
-            <label><input type="radio" name="category" value="<?= $c['id'] ?>" <?= ($cat && ($cat['id'] == $c['id'] || $cat['parent_id'] == $c['id'])) ? 'checked' : '' ?> onchange="this.form.submit()"> <?= e($c['name']) ?></label>
-          <?php endforeach; ?>
-        </div>
+        <?php // Keep filters that arrive from links (hero search, locations, category pages) ?>
+        <?php if ($filters['category_id']): ?><input type="hidden" name="category" value="<?= (int)$filters['category_id'] ?>"><?php endif; ?>
+        <?php if ($filters['state']): ?><input type="hidden" name="state" value="<?= e($filters['state']) ?>"><?php endif; ?>
+        <?php if ($filters['treatment'] !== ''): ?><input type="hidden" name="treatment" value="<?= e($filters['treatment']) ?>"><?php endif; ?>
         <label class="flabel">Options</label>
         <label class="check"><span class="switch"><input type="checkbox" name="telehealth" value="1" <?= $filters['telehealth'] ? 'checked' : '' ?> onchange="this.form.submit()"><span></span></span> Telehealth available</label>
         <label class="check"><span class="switch"><input type="checkbox" name="insurance" value="1" <?= $filters['insurance'] ? 'checked' : '' ?> onchange="this.form.submit()"><span></span></span> Accepts insurance</label>
         <label class="check"><span class="switch"><input type="checkbox" name="accepting" value="1" <?= $filters['accepting'] ? 'checked' : '' ?> onchange="this.form.submit()"><span></span></span> Accepting new patients</label>
         <label class="check"><span class="switch"><input type="checkbox" name="verified" value="1" <?= $filters['verified'] ? 'checked' : '' ?> onchange="this.form.submit()"><span></span></span> Verified only</label>
-        <label class="flabel">Minimum rating</label>
-        <div class="rating-filter">
-          <?php foreach ([0 => 'Any', 5 => '5', 4 => '4+', 3 => '3+'] as $r => $l): ?>
-            <label class="<?= $filters['rating'] == $r ? 'on' : '' ?>"><input type="radio" name="rating" value="<?= $r ?: '' ?>" <?= $filters['rating'] == $r ? 'checked' : '' ?> onchange="this.form.submit()"><?= $r ? '<i class="fa-solid fa-star"></i> ' : '' ?><?= $l ?></label>
-          <?php endforeach; ?>
-        </div>
         <?php if (get('sort')): ?><input type="hidden" name="sort" value="<?= e(get('sort')) ?>"><?php endif; ?>
         <button class="btn btn-block" type="submit" style="margin-top:16px">Show results</button>
       </div>
@@ -168,8 +153,10 @@ require 'includes/header.php';
           <select id="sortSel" name="sort" onchange="this.form.submit()">
             <option value="">Recommended</option>
             <?php if ($lat !== null): ?><option value="distance" <?= $filters['sort'] === 'distance' ? 'selected' : '' ?>>Nearest first</option><?php endif; ?>
+            <?php if (setting('profile_reviews', '0') === '1'): ?>
             <option value="rating" <?= $filters['sort'] === 'rating' ? 'selected' : '' ?>>Highest rated</option>
             <option value="reviews" <?= $filters['sort'] === 'reviews' ? 'selected' : '' ?>>Most reviews</option>
+            <?php endif; ?>
             <option value="name" <?= $filters['sort'] === 'name' ? 'selected' : '' ?>>Name A–Z</option>
             <option value="newest" <?= $filters['sort'] === 'newest' ? 'selected' : '' ?>>Newest</option>
           </select>
@@ -216,7 +203,7 @@ require 'includes/header.php';
                   <?php if ($m['distance'] !== null): ?><span><i class="fa-solid fa-route"></i> <?= $m['distance'] < 10 ? number_format((float)$m['distance'], 1) : round((float)$m['distance']) ?> mi</span><?php endif; ?>
                 </div>
               </div>
-              <div class="dc-rate"><?php if ($m['review_count']): ?><b><i class="fa-solid fa-star"></i> <?= number_format((float)$m['avg_rating'], 1) ?></b><small><?= (int)$m['review_count'] ?> review<?= $m['review_count'] == 1 ? '' : 's' ?></small><?php else: ?><small>No reviews yet</small><?php endif; ?></div>
+              <?php if (setting('profile_reviews', '0') === '1'): ?><div class="dc-rate"><?php if ($m['review_count']): ?><b><i class="fa-solid fa-star"></i> <?= number_format((float)$m['avg_rating'], 1) ?></b><small><?= (int)$m['review_count'] ?> review<?= $m['review_count'] == 1 ? '' : 's' ?></small><?php else: ?><small>No reviews yet</small><?php endif; ?></div><?php endif; ?>
             </div>
             <p class="dc-about"><?= e(mb_strimwidth($m['tagline'] ?: strip_tags((string)$m['about']), 0, 150, '…')) ?></p>
             <?php if ($tr): ?><div class="dc-tags"><?php foreach ($tr as $t): ?><span><?= e($t) ?></span><?php endforeach; ?><?php if ($more): ?><span class="more">+<?= $more ?></span><?php endif; ?></div><?php endif; ?>

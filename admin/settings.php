@@ -41,6 +41,7 @@ $groups = [
         'enable_claims'        => ['"Claim this listing" on', 'bool', ''],
         'enable_ads'           => ['Show banner ads', 'bool', ''],
         'enable_chat'          => ['Enable live chat on listings', 'bool', ''],
+        'profile_reviews'      => ['Show reviews on provider profiles', 'bool', 'Shows the rating, reviews and the "Write a review" form on each listing'],
         'quote_max_matches'    => ['Maximum providers per quote request', 'number', ''],
         'maintenance_mode'     => ['Maintenance mode (site closed to visitors)', 'bool', ''],
         'allow_user_accounts'  => ['Allow patients / users to create free accounts', 'bool', ''],

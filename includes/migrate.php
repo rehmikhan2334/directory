@@ -4,7 +4,7 @@
 // Each request runs only one small query (the db_version check).
 // =====================================================
 
-define('DB_VERSION', 11);
+define('DB_VERSION', 12);
 
 function column_exists($table, $column)
 {
@@ -49,6 +49,7 @@ function run_migrations()
     if ($version < 9) migrate_v9();
     if ($version < 10) migrate_v10();
     if ($version < 11) migrate_v11();
+    if ($version < 12) migrate_v12();
 
     mysqli_query($conn, "INSERT INTO settings (skey, svalue) VALUES ('db_version', '" . DB_VERSION . "')
                          ON DUPLICATE KEY UPDATE svalue = VALUES(svalue)");
@@ -509,4 +510,47 @@ function migrate_v11()
     $set('meta_title', 'CareCompass - Find Trusted Ketamine Care Providers', 'Ketamine Advisor - Find Trusted Ketamine Care Providers');
     $set('logo_tagline', 'Guidance to trusted care', 'Guidance to safe care');
     mysqli_query($conn, "UPDATE ads SET title = REPLACE(title, 'CareCompass', 'Ketamine Advisor'), description = REPLACE(description, 'CareCompass', 'Ketamine Advisor')");
+}
+
+/** v12: provider sub-categories, experience fields on profiles */
+function migrate_v12()
+{
+    global $conn;
+    require_once __DIR__ . '/functions.php';
+    $cols = array_column(db_all("SHOW COLUMNS FROM member_profiles"), 'Field');
+    if (!in_array('experience_years', $cols, true)) mysqli_query($conn, "ALTER TABLE member_profiles ADD experience_years SMALLINT NULL, ADD experience TEXT NULL");
+
+    $subs = [
+        'clinic'  => ['IV Ketamine Infusions' => 'iv|infusion', 'Esketamine (Spravato)' => 'spravato|esketamine', 'IM Ketamine Injections' => 'intramuscular|\bim\b|injection', 'At-Home Ketamine (Telehealth)' => 'at-home|home|telehealth|lozenge', 'Ketamine for Chronic Pain' => 'pain'],
+        'therap'  => ['Ketamine-Assisted Psychotherapy (KAP)' => 'kap|psychotherapy|assisted', 'Integration Therapy' => 'integration', 'Trauma & PTSD Therapy' => 'trauma|ptsd', 'Couples & Group Sessions' => 'couple|group'],
+        'coach'   => ['Integration Coaching' => 'integration', 'Preparation Coaching' => 'prepar', 'Wellness & Lifestyle Coaching' => 'wellness|lifestyle|habit'],
+        'retreat' => ['Ketamine-Assisted Retreats' => 'ketamine|assisted', 'Integration Retreats' => 'integration', 'Wellness Retreats' => 'wellness|nature|yoga'],
+        'doula'   => ['End-of-Life Anxiety Support' => 'anxiety|distress', 'Family & Caregiver Support' => 'family|caregiver', 'Legacy & Vigil Planning' => 'legacy|vigil|planning'],
+    ];
+    foreach (db_all("SELECT id, name, icon FROM categories WHERE parent_id IS NULL") as $parent) {
+        $key = null;
+        foreach ($subs as $k => $_) if (stripos($parent['name'], $k) !== false) { $key = $k; break; }
+        if (!$key || db_val("SELECT COUNT(*) FROM categories WHERE parent_id = ?", [$parent['id']])) continue;
+        $ids = [];
+        foreach ($subs[$key] as $name => $kw) {
+            $ids[$name] = db_exec("INSERT INTO categories (parent_id, name, slug, icon) VALUES (?, ?, ?, ?)",
+                [$parent['id'], $name, unique_slug('categories', $name), $parent['icon']]);
+        }
+        // Demo listings only: pick sub-categories from the listing's own services text
+        $members = db_all("SELECT p.user_id, CONCAT_WS(' ', p.services, p.about, p.tagline) AS txt FROM member_categories mc
+                           JOIN member_profiles p ON p.user_id = mc.user_id JOIN users u ON u.id = p.user_id
+                           WHERE mc.category_id = ? AND u.is_demo = 1", [$parent['id']]);
+        foreach ($members as $mm) {
+            $picked = [];
+            foreach ($subs[$key] as $name => $kw) if (preg_match('/' . $kw . '/i', (string)$mm['txt'])) $picked[] = $ids[$name];
+            if (!$picked) $picked = array_slice(array_values($ids), 0, 2);
+            foreach (array_slice($picked, 0, 4) as $cid) db_exec("INSERT IGNORE INTO member_categories (user_id, category_id) VALUES (?, ?)", [$mm['user_id'], $cid]);
+        }
+    }
+    // Demo experience text (demo listings only, clearly labelled)
+    foreach (db_all("SELECT p.user_id, p.company FROM member_profiles p JOIN users u ON u.id = p.user_id WHERE u.is_demo = 1 AND p.experience IS NULL") as $mm) {
+        $yrs = 4 + abs(crc32($mm['company'])) % 15;
+        db_exec("UPDATE member_profiles SET experience_years = ?, experience = ? WHERE user_id = ?", [$yrs,
+            "Our team has supported patients for over $yrs years, with care plans built around a thorough first assessment, close monitoring during every session and planned follow-up afterwards.\nWe work alongside patients' existing doctors and therapists so that treatment fits into their wider care.\n(Demo listing — sample text.)", $mm['user_id']]);
+    }
 }

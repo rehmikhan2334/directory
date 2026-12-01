@@ -47,10 +47,15 @@ if (is_post()) {
             [$company, unique_slug('member_profiles', $company, $id, 'user_id'), post('tagline'), post('phone'), $website, post('address'), $cityId, $lat, $lng, $state, substr(post('zip'), 0, 20), $pubEmail, $id]);
         db_exec("UPDATE users SET name = ? WHERE id = ?", [post('name') ?: $me['name'], $id]);
 
-        $selected = array_slice(array_map('intval', $_POST['categories'] ?? []), 0, (int)$myPlan['max_categories']);
+        // Plan limit counts main categories only; sub-categories (services) are unlimited
+        $posted = array_map('intval', $_POST['categories'] ?? []);
+        $parentIds = array_column(db_all("SELECT id FROM categories WHERE parent_id IS NULL"), 'id');
+        $mainSel = array_values(array_filter($posted, fn($c) => in_array($c, $parentIds)));
+        $keepMain = array_slice($mainSel, 0, (int)$myPlan['max_categories']);
+        $selected = array_values(array_filter($posted, fn($c) => !in_array($c, $parentIds) || in_array($c, $keepMain)));
         db_exec("DELETE FROM member_categories WHERE user_id = ?", [$id]);
         foreach ($selected as $cid) db_exec("INSERT IGNORE INTO member_categories (user_id, category_id) VALUES (?, ?)", [$id, $cid]);
-        if (count($_POST['categories'] ?? []) > (int)$myPlan['max_categories']) {
+        if (count($mainSel) > (int)$myPlan['max_categories']) {
             flash('info', 'Your plan allows ' . (int)$myPlan['max_categories'] . ' categories. Upgrade to add more.');
         }
     } elseif ($section === 'photo') {
@@ -78,7 +83,8 @@ if (is_post()) {
         db_exec("UPDATE member_profiles SET hours=?, booking_url=?, facebook=?, instagram=?, linkedin=?, lat=?, lng=? WHERE user_id=?",
             [post('hours'), $booking, post('facebook'), post('instagram'), post('linkedin'), $lat, $lng, $id]);
     } elseif ($section === 'about') {
-        db_exec("UPDATE member_profiles SET about = ? WHERE user_id = ?", [post('about'), $id]);
+        $yrs = post('experience_years') !== '' ? max(0, min(80, (int)post('experience_years'))) : null;
+        db_exec("UPDATE member_profiles SET about = ?, experience_years = ?, experience = ? WHERE user_id = ?", [post('about'), $yrs, post('experience'), $id]);
     }
     flash('success', $sections[$section][0] . ' saved.');
     redirect($back);
@@ -127,10 +133,31 @@ require '../includes/account_header.php';
       <label>Public email <span class="muted small">(optional — shown on your profile; enquiries always reach your login email)</span></label>
       <input type="email" name="public_email" value="<?= e($p['public_email'] ?? '') ?>">
     </div></div>
-    <div class="panel"><div class="panel-head"><h2><i class="fa-solid fa-layer-group"></i> Categories <span class="muted small" style="font-weight:400">(max <?= (int)$myPlan['max_categories'] ?>)</span></h2></div><div class="panel-body">
-      <div class="checks">
-        <?php foreach ($categories as $c): ?><label class="check"><input type="checkbox" name="categories[]" value="<?= $c['id'] ?>" <?= in_array($c['id'], $myCats) ? 'checked' : '' ?>> <?= $c['parent_id'] ? '— ' : '' ?><?= e($c['name']) ?></label><?php endforeach; ?>
+    <div class="panel"><div class="panel-head"><h2><i class="fa-solid fa-layer-group"></i> Categories &amp; services</h2></div><div class="panel-body">
+      <p class="help" style="margin-top:0">Choose up to <?= (int)$myPlan['max_categories'] ?> main categor<?= (int)$myPlan['max_categories'] === 1 ? 'y' : 'ies' ?>, then tick the services you offer. Services appear in the "Services &amp; treatments" section of your listing.</p>
+      <div class="cat-groups">
+        <?php foreach (array_filter($categories, fn($c) => !$c['parent_id']) as $pc): $kids = array_filter($categories, fn($c) => (int)$c['parent_id'] === (int)$pc['id']); ?>
+          <div class="cat-group">
+            <label class="check cat-main"><input type="checkbox" name="categories[]" value="<?= $pc['id'] ?>" <?= in_array($pc['id'], $myCats) ? 'checked' : '' ?>> <?= e($pc['name']) ?></label>
+            <?php if ($kids): ?><div class="cat-subs">
+              <?php foreach ($kids as $c): ?><label class="check"><input type="checkbox" name="categories[]" value="<?= $c['id'] ?>" <?= in_array($c['id'], $myCats) ? 'checked' : '' ?>> <?= e($c['name']) ?></label><?php endforeach; ?>
+            </div><?php endif; ?>
+          </div>
+        <?php endforeach; ?>
       </div>
+      <style>
+        .cat-groups{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+        .cat-group{border:1px solid var(--border);border-radius:12px;padding:12px 14px}
+        .cat-main{font-weight:700}
+        .cat-subs{display:grid;gap:2px;margin:6px 0 0 4px;padding-left:12px;border-left:2px solid var(--border)}
+      </style>
+      <script>
+      document.querySelectorAll('.cat-group').forEach(function(g){
+        var main = g.querySelector('.cat-main input');
+        g.querySelectorAll('.cat-subs input').forEach(function(i){ i.addEventListener('change', function(){ if (i.checked) main.checked = true; }); });
+        main.addEventListener('change', function(){ if (!main.checked) g.querySelectorAll('.cat-subs input').forEach(function(i){ i.checked = false; }); });
+      });
+      </script>
     </div></div>
 
   <?php elseif ($section === 'photo'): ?>
@@ -271,6 +298,13 @@ require '../includes/account_header.php';
       <p class="help" style="margin-top:0">Describe your approach, team and patient experience. Please avoid promising outcomes or cures.</p>
       <textarea name="about" rows="12" placeholder="Tell patients about your practice, your team and what to expect at a first visit..."><?= e($p['about']) ?></textarea>
       <p class="help"><span id="aboutCount"><?= mb_strlen((string)$p['about']) ?></span> characters</p>
+    </div></div>
+    <div class="panel" style="margin-top:24px"><div class="panel-head"><h2><i class="fa-solid fa-award"></i> Experience</h2></div><div class="panel-body">
+      <label>Years of experience</label>
+      <input type="number" name="experience_years" min="0" max="80" value="<?= e($p['experience_years'] ?? '') ?>" placeholder="e.g. 10" style="max-width:200px">
+      <label>Experience <span class="muted small">(background, training and approach — one paragraph per line)</span></label>
+      <textarea name="experience" rows="6" placeholder="Describe your team's background, training and how long you have offered ketamine care..."><?= e($p['experience'] ?? '') ?></textarea>
+      <p class="help">Shown in the "Experience" section of your listing. Only include experience you can document.</p>
     </div></div>
     <script>document.querySelector('textarea[name=about]').addEventListener('input',function(){document.getElementById('aboutCount').textContent=this.value.length;});</script>
   <?php endif; ?>

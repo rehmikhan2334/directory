@@ -149,8 +149,8 @@ if ($__img !== '' && !preg_match('#^https?://#', $__img)) $__img = site_base_url
               <div><span>Plan</span><b><?= $__plan ? e($__plan['name']) : e($__roleLabel) ?></b></div>
               <?php if ($__prof): ?><div><span>Listing</span><b><?= $__prof['verified'] ? '<i class="fa-solid fa-circle-check" style="color:var(--primary)"></i> Verified' : 'Not verified' ?></b></div><?php endif; ?>
             </div>
-            <a class="btn btn-block um-cta" href="<?= url(dashboard_url($u)) ?>"><i class="fa-solid fa-gauge-high"></i> Go to dashboard</a>
             <nav class="um-links">
+              <a href="<?= url(dashboard_url($u)) ?>"><i class="fa-solid fa-gauge-high"></i> Dashboard</a>
               <?php if ($u['role'] === 'user'): ?>
                 <a href="<?= url('user/saved.php') ?>"><i class="fa-regular fa-heart"></i> Saved providers</a>
                 <a href="<?= url('user/searches.php') ?>"><i class="fa-regular fa-bookmark"></i> Saved searches</a>

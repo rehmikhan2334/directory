@@ -36,7 +36,7 @@ if (is_post()) {
         send_email($m['email'], 'new_lead', ['name' => $m['owner'], 'company' => $m['company'], 'lead_name' => $name, 'lead_email' => $email,
             'lead_phone' => post('phone'), 'lead_message' => post('message')]);
         flash('success', 'Your message has been sent. The business will contact you soon.');
-    } elseif (post('action') === 'review') {
+    } elseif (post('action') === 'review' && setting('profile_reviews', '0') === '1') {
         $rating = max(1, min(5, (int)post('rating')));
         $status = setting('auto_approve_reviews') === '1' ? 'approved' : 'pending';
         db_exec("INSERT INTO reviews (member_id, name, email, rating, comment, status, user_id) VALUES (?, ?, ?, ?, ?, ?, ?)",
@@ -74,6 +74,8 @@ if ($cats) {
 }
 
 $pageTitle = $m['company'] . ($m['city_name'] ? ' - ' . $m['city_name'] : '');
+$mainCats = array_values(array_filter($cats, fn($c) => empty($c['parent_id'])));
+$subCats = array_values(array_filter($cats, fn($c) => !empty($c['parent_id'])));
 $treat = db_all("SELECT t.* FROM treatments t JOIN member_treatments mt ON mt.treatment_id = t.id WHERE mt.user_id = ? ORDER BY t.sort_order, t.name", [(int)$m['uid']]);
 $lines = fn($t) => array_values(array_filter(array_map('trim', preg_split('/\r?\n/', (string)$t))));
 $services = $lines($m['services'] ?? '');
@@ -92,7 +94,7 @@ if ($m['lat'] !== null) $ld['geo'] = ['@type' => 'GeoCoordinates', 'latitude' =>
 if ($treat) $ld['medicalSpecialty'] = array_column($treat, 'name');
 // Ratings structured data only from real (non-demo) reviews
 $realReviews = array_filter($reviews, fn($r) => empty($r['is_demo']));
-if (count($realReviews) >= 1) $ld['aggregateRating'] = ['@type' => 'AggregateRating', 'ratingValue' => round(array_sum(array_column($realReviews, 'rating')) / count($realReviews), 1), 'reviewCount' => count($realReviews)];
+if (setting('profile_reviews', '0') === '1' && count($realReviews) >= 1) $ld['aggregateRating'] = ['@type' => 'AggregateRating', 'ratingValue' => round(array_sum(array_column($realReviews, 'rating')) / count($realReviews), 1), 'reviewCount' => count($realReviews)];
 $jsonLd = [$ld, ['@context' => 'https://schema.org', '@type' => 'BreadcrumbList', 'itemListElement' => [
     ['@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => site_base_url() . url('')],
     ['@type' => 'ListItem', 'position' => 2, 'name' => 'Find a Provider', 'item' => site_base_url() . url('search.php')],
@@ -101,6 +103,7 @@ require 'includes/header.php';
 $showContact = $plan && $plan['show_contact'];
 $chatOn = setting('enable_chat', '1') === '1';
 $verified = !empty($m['verified']);
+$showReviews = setting('profile_reviews', '0') === '1';
 ?>
 <div class="profile-cover">
   <?php if ($m['cover']): ?><img src="<?= img_url($m['cover']) ?>" alt=""><?php endif; ?>
@@ -117,13 +120,13 @@ $verified = !empty($m['verified']);
       </h1>
       <?php if ($m['tagline']): ?><p class="muted" style="margin-bottom:8px"><?= e($m['tagline']) ?></p><?php endif; ?>
       <div class="meta">
-        <?php if ($reviews): ?><span class="rating"><?= stars($avg) ?> <?= number_format($avg, 1) ?> <span class="muted">(<?= count($reviews) ?> reviews)</span></span><?php endif; ?>
+        <?php if ($showReviews && $reviews): ?><span class="rating"><?= stars($avg) ?> <?= number_format($avg, 1) ?> <span class="muted">(<?= count($reviews) ?> reviews)</span></span><?php endif; ?>
         <?php if ($place): ?><span><i class="fa-solid fa-location-dot"></i> <?= e($place) ?></span><?php endif; ?>
         <?php if (!empty($m['telehealth'])): ?><span><i class="fa-solid fa-video"></i> Telehealth</span><?php endif; ?>
         <?php if (!empty($m['accepting_new'])): ?><span style="color:#059669"><i class="fa-solid fa-user-plus"></i> Accepting new patients</span><?php endif; ?>
         <span><i class="fa-regular fa-eye"></i> <?= number_format((int)$m['views']) ?> views</span>
       </div>
-      <div class="tags"><?php foreach ($cats as $c): ?><a class="tag" href="<?= url('search.php?category=' . $c['id']) ?>"><i class="<?= e($c['icon']) ?>"></i> <?= e($c['name']) ?></a><?php endforeach; ?></div>
+      <div class="tags"><?php foreach ($mainCats as $c): ?><a class="tag" href="<?= url('search.php?category=' . $c['id']) ?>"><i class="<?= e($c['icon']) ?>"></i> <?= e($c['name']) ?></a><?php endforeach; ?></div>
     </div>
     <div class="profile-actions">
       <div class="share-wrap">
@@ -145,9 +148,10 @@ $verified = !empty($m['verified']);
   </div>
   <nav class="profile-nav">
     <a href="#about">About</a>
-    <?php if ($treat || $services || $credentials): ?><a href="#services">Services</a><?php endif; ?>
+    <?php if (!empty($m['experience']) || !empty($m['experience_years'])): ?><a href="#experience">Experience</a><?php endif; ?>
+    <?php if ($subCats): ?><a href="#services">Services</a><?php endif; ?>
     <?php if ($photos): ?><a href="#photos">Photos (<?= count($photos) ?>)</a><?php endif; ?>
-    <a href="#reviews">Reviews (<?= count($reviews) ?>)</a>
+    <?php if ($showReviews): ?><a href="#reviews">Reviews (<?= count($reviews) ?>)</a><?php endif; ?>
     <a href="#location">Location</a>
     <?php if ($posts): ?><a href="#posts">Posts</a><?php endif; ?>
     <a href="#contact">Contact</a>
@@ -165,23 +169,26 @@ $verified = !empty($m['verified']);
       </div>
     </div>
 
-    <?php if ($treat || $services || $credentials): ?>
+    <?php if (!empty($m['experience']) || !empty($m['experience_years'])): ?>
+    <div class="card" id="experience">
+      <h2 class="card-title"><i class="fa-solid fa-award"></i> Experience</h2>
+      <div class="exp-wrap">
+        <?php if (!empty($m['experience_years'])): ?>
+          <div class="exp-years"><b><?= (int)$m['experience_years'] ?>+</b><span>years of<br>experience</span></div>
+        <?php endif; ?>
+        <?php if (!empty($m['experience'])): ?><div class="exp-text"><?php foreach ($lines($m['experience']) as $para): ?><p><?= e($para) ?></p><?php endforeach; ?></div><?php endif; ?>
+      </div>
+    </div>
+    <?php endif; ?>
+
+    <?php if ($subCats): ?>
     <div class="card" id="services">
       <h2 class="card-title"><i class="fa-solid fa-notes-medical"></i> Services &amp; treatments</h2>
-      <?php if ($treat): ?>
-        <h3 class="sub-title">Conditions treated</h3>
-        <div class="tags"><?php foreach ($treat as $t): ?><a class="tag" href="<?= url('search.php?treatment=' . urlencode($t['slug'])) ?>"><?= e($t['name']) ?></a><?php endforeach; ?></div>
-      <?php endif; ?>
-      <div class="grid grid-2" style="margin-top:14px">
-        <?php if ($services): ?><div><h3 class="sub-title">Services offered</h3><ul class="check-list"><?php foreach ($services as $sv): ?><li><i class="fa-solid fa-check"></i> <?= e($sv) ?></li><?php endforeach; ?></ul></div><?php endif; ?>
-        <?php if ($credentials): ?><div><h3 class="sub-title">Credentials <span class="muted small" style="font-weight:400">(as provided by the practice)</span></h3><ul class="check-list"><?php foreach ($credentials as $cr): ?><li><i class="fa-solid fa-user-doctor"></i> <?= e($cr) ?></li><?php endforeach; ?></ul></div><?php endif; ?>
-      </div>
-      <div class="avail">
-        <span class="<?= !empty($m['accepting_new']) ? 'on' : '' ?>"><i class="fa-solid fa-<?= !empty($m['accepting_new']) ? 'check' : 'xmark' ?>"></i> Accepting new patients</span>
-        <span class="<?= !empty($m['telehealth']) ? 'on' : '' ?>"><i class="fa-solid fa-<?= !empty($m['telehealth']) ? 'check' : 'xmark' ?>"></i> Telehealth</span>
-        <span class="<?= !empty($m['accepts_insurance']) ? 'on' : '' ?>"><i class="fa-solid fa-<?= !empty($m['accepts_insurance']) ? 'check' : 'xmark' ?>"></i> Insurance accepted</span>
-      </div>
-      <p class="small muted" style="margin-top:12px"><?= $verified ? '<i class="fa-solid fa-circle-check" style="color:var(--primary)"></i> ' . e(setting('site_name')) . ' has reviewed this provider\'s licence details.' : 'This listing has not been verified by ' . e(setting('site_name')) . '. Please confirm credentials directly with the provider.' ?></p>
+      <ul class="sub-cats">
+        <?php foreach ($subCats as $sc): ?>
+          <li><a href="<?= url('search.php?category=' . $sc['id']) ?>"><span><i class="fa-solid fa-check"></i></span><?= e($sc['name']) ?></a></li>
+        <?php endforeach; ?>
+      </ul>
     </div>
     <?php endif; ?>
 
@@ -194,6 +201,7 @@ $verified = !empty($m['verified']);
     </div>
     <?php endif; ?>
 
+    <?php if ($showReviews): ?>
     <div class="card" id="reviews">
       <h2 class="card-title"><i class="fa-solid fa-star"></i> Reviews</h2>
       <?php if ($reviews): ?>
@@ -244,6 +252,7 @@ $verified = !empty($m['verified']);
         <button class="btn" type="submit"><i class="fa-solid fa-paper-plane"></i> Submit Review</button>
       </form>
     </div>
+    <?php endif; ?>
 
     <?php $mapQ = trim(($m['lat'] !== null ? $m['lat'] . ',' . $m['lng'] : $m['address'] . ' ' . $m['city_name'])); if ($mapQ !== ''): ?>
     <div class="card" id="location">
