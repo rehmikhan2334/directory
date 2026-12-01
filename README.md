@@ -46,7 +46,7 @@ Brilliant Directories jaisa directory / membership platform, plain PHP aur MySQL
 Demo staff login: `editor@example.com` / `editor123`
 
 ## v8 — Modern redesign + platform features
-- **Brand:** original CareCompass logo set in `assets/brand/` (SVG + PNG, light/dark, icon, favicon). Design system: `/brand.php`
+- **Brand:** original Ketamine Advisor logo set in `assets/brand/` (SVG + PNG, light/dark, icon, favicon). Design system: `/brand.php`
 - **Header:** sticky glass header, dropdown menus (Find Providers, Treatments, Resources), mobile drawer, notification bell,
   logged-in user menu (photo, "Welcome back", status, plan, dashboard, quick links, logout)
 - **Homepage:** "studio" hero (live provider card, animated map, counters), conditions grid, FAQ, newsletter

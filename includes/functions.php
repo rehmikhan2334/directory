@@ -344,7 +344,7 @@ function link_url($u)
     return preg_match('#^(https?:|mailto:|tel:|\#)#i', $u) ? $u : url($u);
 }
 
-/** CareCompass brand mark (inline SVG, colours follow the theme) */
+/** Ketamine Advisor brand mark (inline SVG, colours follow the theme) */
 function brand_mark_svg($size = 40)
 {
     // Ring + four-point compass star (north/east accent, south/west deep)

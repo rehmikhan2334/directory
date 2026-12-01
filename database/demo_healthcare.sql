@@ -633,9 +633,9 @@ UPDATE plans SET features_text = 'Basic practice profile\nList services & condit
 UPDATE plans SET features_text = 'All Standard features\nEligible for verified badge (after review)\nHighlight credentials\nPatient reviews\nUp to 15 photos\nPriority in search results' WHERE id = 2;
 UPDATE plans SET features_text = 'All Verified features\nTop placement in search\nFeatured profile highlight\nFeatured on homepage & category pages\nUp to 100 photos\nPriority support' WHERE id = 3;
 
-UPDATE settings SET svalue = 'CareCompass' WHERE skey = 'site_name';
+UPDATE settings SET svalue = 'Ketamine Advisor' WHERE skey = 'site_name';
 UPDATE settings SET svalue = 'A trusted directory of ketamine care providers' WHERE skey = 'site_tagline';
-UPDATE settings SET svalue = 'CareCompass - Find Trusted Ketamine Care Providers' WHERE skey = 'meta_title';
+UPDATE settings SET svalue = 'Ketamine Advisor - Find Trusted Ketamine Care Providers' WHERE skey = 'meta_title';
 UPDATE settings SET svalue = 'Search ketamine clinics, therapists, coaches, retreats and end-of-life doulas by state, city, ZIP and condition.' WHERE skey = 'meta_description';
 UPDATE settings SET svalue = 'A directory to help you find and compare ketamine care providers. Educational information only, not medical advice.' WHERE skey = 'footer_text';
 UPDATE settings SET svalue = '$' WHERE skey = 'currency';
@@ -644,8 +644,8 @@ UPDATE settings SET svalue = '-98.5795' WHERE skey = 'map_default_lng';
 UPDATE settings SET svalue = '+1 (555) 010-0100' WHERE skey = 'contact_phone';
 UPDATE settings SET svalue = 'Austin, TX, United States' WHERE skey = 'contact_address';
 DELETE FROM settings WHERE skey IN ('homepage', 'menus');
-INSERT INTO settings (skey, svalue) VALUES ('logo_tagline', 'Guidance to trusted care'), ('demo_mode', '1') ON DUPLICATE KEY UPDATE svalue = VALUES(svalue);
+INSERT INTO settings (skey, svalue) VALUES ('logo_tagline', 'Guidance to safe care'), ('demo_mode', '1') ON DUPLICATE KEY UPDATE svalue = VALUES(svalue);
 
 INSERT INTO ads (title, image, link, position, advertiser, start_date, end_date, status) VALUES
-('List your practice on CareCompass', 'https://picsum.photos/seed/ad-list-practice/1200/200', 'https://example.com', 'home_middle', 'CareCompass (demo ad)', CURDATE(), DATE_ADD(CURDATE(), INTERVAL 90 DAY), 'active'),
+('List your practice on Ketamine Advisor', 'https://picsum.photos/seed/ad-list-practice/1200/200', 'https://example.com', 'home_middle', 'Ketamine Advisor (demo ad)', CURDATE(), DATE_ADD(CURDATE(), INTERVAL 90 DAY), 'active'),
 ('Integration resources (demo ad)', 'https://picsum.photos/seed/ad-integration/600/500', 'https://example.com', 'sidebar', 'Demo advertiser', CURDATE(), DATE_ADD(CURDATE(), INTERVAL 90 DAY), 'active');

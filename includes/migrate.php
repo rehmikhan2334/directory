@@ -4,7 +4,7 @@
 // Har request par sirf ek chhoti query (db_version check) chalti hai.
 // =====================================================
 
-define('DB_VERSION', 10);
+define('DB_VERSION', 11);
 
 function column_exists($table, $column)
 {
@@ -48,6 +48,7 @@ function run_migrations()
     if ($version < 8) migrate_v8();
     if ($version < 9) migrate_v9();
     if ($version < 10) migrate_v10();
+    if ($version < 11) migrate_v11();
 
     mysqli_query($conn, "INSERT INTO settings (skey, svalue) VALUES ('db_version', '" . DB_VERSION . "')
                          ON DUPLICATE KEY UPDATE svalue = VALUES(svalue)");
@@ -494,4 +495,18 @@ function migrate_v10()
     db_exec("UPDATE ads SET image = ? WHERE image LIKE '%picsum%' AND position = 'sidebar'", [stock_img(7176175, 600)]);
     if (!setting('page_hero_image')) save_setting('page_hero_image', stock_img(2437296, 1920));
     db_exec("DELETE FROM settings WHERE skey IN ('homepage', 'menus')"); // new default homepage layout + navigation
+}
+
+/** v11: rename the demo brand to Ketamine Advisor (only if the old demo name is still set) */
+function migrate_v11()
+{
+    global $conn;
+    $set = function ($k, $old, $new) use ($conn) {
+        $st = mysqli_prepare($conn, "UPDATE settings SET svalue = ? WHERE skey = ? AND svalue = ?");
+        mysqli_stmt_bind_param($st, 'sss', $new, $k, $old); mysqli_stmt_execute($st);
+    };
+    $set('site_name', 'CareCompass', 'Ketamine Advisor');
+    $set('meta_title', 'CareCompass - Find Trusted Ketamine Care Providers', 'Ketamine Advisor - Find Trusted Ketamine Care Providers');
+    $set('logo_tagline', 'Guidance to trusted care', 'Guidance to safe care');
+    mysqli_query($conn, "UPDATE ads SET title = REPLACE(title, 'CareCompass', 'Ketamine Advisor'), description = REPLACE(description, 'CareCompass', 'Ketamine Advisor')");
 }

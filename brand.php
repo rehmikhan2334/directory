@@ -14,16 +14,16 @@ $colors = [
     ['Sand', '#FAF8F6', 'Page background'],
     ['Slate', '#5B6B7A', 'Secondary text'],
 ];
-$files = ['carecompass-logo.svg' => 'Logo — light background (SVG)', 'carecompass-logo.png' => 'Logo — light background (PNG)',
-          'carecompass-logo-dark.svg' => 'Logo — dark background (SVG)', 'carecompass-logo-dark.png' => 'Logo — dark background (PNG)',
-          'carecompass-mark.svg' => 'Icon only (SVG)', 'carecompass-mark-512.png' => 'Icon only (PNG 512)',
-          'carecompass-mark-white.svg' => 'Icon — on colour (SVG)', 'favicon.svg' => 'Favicon (SVG)', 'favicon-32.png' => 'Favicon (PNG 32)',
+$files = ['ketamineadvisor-logo.svg' => 'Logo — light background (SVG)', 'ketamineadvisor-logo.png' => 'Logo — light background (PNG)',
+          'ketamineadvisor-logo-dark.svg' => 'Logo — dark background (SVG)', 'ketamineadvisor-logo-dark.png' => 'Logo — dark background (PNG)',
+          'ketamineadvisor-mark.svg' => 'Icon only (SVG)', 'ketamineadvisor-mark-512.png' => 'Icon only (PNG 512)',
+          'ketamineadvisor-mark-white.svg' => 'Icon — on colour (SVG)', 'favicon.svg' => 'Favicon (SVG)', 'favicon-32.png' => 'Favicon (PNG 32)',
           'apple-touch-icon.png' => 'App icon (PNG 180)', 'icon-512.png' => 'App icon (PNG 512)'];
 ?>
 <section class="page-head">
   <div class="container">
     <div class="breadcrumb"><a href="<?= url('index.php') ?>">Home</a> / Brand</div>
-    <h1>CareCompass brand &amp; design system</h1>
+    <h1>Ketamine Advisor brand &amp; design system</h1>
     <p>The building blocks used across the platform. Change colours and logo any time in Admin › Settings › Branding.</p>
   </div>
 </section>
@@ -31,10 +31,10 @@ $files = ['carecompass-logo.svg' => 'Logo — light background (SVG)', 'carecomp
   <h2 class="reveal">Logo</h2>
   <p class="muted">The mark is an open ring — a "C" for care — with a compass needle pointing out through the opening: guidance that leads somewhere. The ember half points toward care; the deep half anchors it.</p>
   <div class="ds-logos reveal">
-    <div style="background:#fff"><img src="<?= url('assets/brand/carecompass-logo.svg') ?>" alt="CareCompass logo"></div>
-    <div style="background:#14213D"><img src="<?= url('assets/brand/carecompass-logo-dark.svg') ?>" alt="CareCompass logo on dark"></div>
-    <div style="background:#E6F2F1"><img src="<?= url('assets/brand/carecompass-mark.svg') ?>" alt="" style="width:96px !important;height:96px !important"></div>
-    <div style="background:#0E5C63"><img src="<?= url('assets/brand/carecompass-mark-white.svg') ?>" alt="" style="width:96px !important;height:96px !important"></div>
+    <div style="background:#fff"><img src="<?= url('assets/brand/ketamineadvisor-logo.svg') ?>" alt="Ketamine Advisor logo"></div>
+    <div style="background:#14213D"><img src="<?= url('assets/brand/ketamineadvisor-logo-dark.svg') ?>" alt="Ketamine Advisor logo on dark"></div>
+    <div style="background:#E6F2F1"><img src="<?= url('assets/brand/ketamineadvisor-mark.svg') ?>" alt="" style="width:96px !important;height:96px !important"></div>
+    <div style="background:#0E5C63"><img src="<?= url('assets/brand/ketamineadvisor-mark-white.svg') ?>" alt="" style="width:96px !important;height:96px !important"></div>
   </div>
   <div class="ds-dl reveal"><?php foreach ($files as $f => $l): ?><a href="<?= url('assets/brand/' . $f) ?>" download><i class="fa-solid fa-download"></i> <?= e($l) ?></a><?php endforeach; ?></div>
   <p class="small muted">Clear space: keep at least the needle's width around the logo. Minimum size: 24px for the icon, 120px wide for the full logo. Don't recolour the needle or rotate the mark.</p>
