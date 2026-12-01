@@ -602,3 +602,8 @@ h1, h2, h3, h4 { color: var(--teal-ink); }
 @media (max-width: 760px) {
   .page-hero:not(.center), .page-head:not(.center) { background: linear-gradient(rgba(250, 248, 245, .9), rgba(250, 248, 245, .94)), var(--hero-photo) center / cover no-repeat !important; }
 }
+
+/* Smart sticky sidebars (top is set by site.js) */
+.ka-sticky { position: sticky !important; align-self: start !important; transition: none; }
+.layout-sidebar, .results-layout, .acct-wrap { align-items: start; }
+@media (max-width: 992px) { .ka-sticky { position: static !important; } }

@@ -140,3 +140,44 @@ document.querySelectorAll('[data-nl] form').forEach(function (f) {
     x.addEventListener('click', function () { inp.value = ''; upd(); inp.focus(); });
   });
 })();
+
+/* Smart sticky sidebars: short sidebars stick below the header; tall ones scroll with the page
+   and stick when their top or bottom edge is reached. They stop at the end of their column. */
+(function () {
+  var SEL = '.layout-sidebar > aside, .results-layout > .filters, .acct-side, .order-summary, .state-panel, .faq-nav';
+  var items = [], last = window.scrollY, GAP = 20;
+  function headerH() {
+    var h = document.querySelector('.site-header');
+    if (!h) return 0;
+    var cs = getComputedStyle(h);
+    return (cs.position === 'sticky' || cs.position === 'fixed') ? h.getBoundingClientRect().height : 0;
+  }
+  function setup() {
+    items = [];
+    var wide = window.innerWidth > 992;
+    document.querySelectorAll(SEL).forEach(function (el) {
+      el.classList.toggle('ka-sticky', wide);
+      el.style.top = '';
+      if (wide) items.push({ el: el, top: null });
+    });
+    update(true);
+  }
+  function update(reset) {
+    var y = window.scrollY, d = y - last, hh = headerH(), vh = window.innerHeight;
+    last = y;
+    items.forEach(function (it) {
+      var h = it.el.offsetHeight, maxTop = hh + GAP, minTop = Math.min(maxTop, vh - h - GAP);
+      if (reset || it.top === null) it.top = maxTop;
+      if (minTop >= maxTop) it.top = maxTop;                       // fits on screen: simple sticky
+      else it.top = Math.max(minTop, Math.min(maxTop, it.top - d)); // taller than screen: follow scroll
+      it.el.style.top = Math.round(it.top) + 'px';
+    });
+  }
+  var ticking = false;
+  window.addEventListener('scroll', function () {
+    if (!ticking) { ticking = true; requestAnimationFrame(function () { update(false); ticking = false; }); }
+  }, { passive: true });
+  var rt; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(setup, 120); });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setup); else setup();
+  window.addEventListener('load', function () { update(true); });
+})();
