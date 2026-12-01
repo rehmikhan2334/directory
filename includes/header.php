@@ -48,8 +48,8 @@ if ($__img !== '' && !preg_match('#^https?://#', $__img)) $__img = site_base_url
 <link rel="stylesheet" href="<?= url('assets/css/style.css') ?>?v=5">
 <link rel="stylesheet" href="<?= url('assets/css/theme.css') ?>?v=6">
 <link rel="stylesheet" href="<?= url('assets/css/modern.css') ?>?v=2">
-<link rel="stylesheet" href="<?= url('assets/css/ka.css') ?>?v=5">
-<style>:root{--primary:<?= e(setting('primary_color', '#0e5c63')) ?>;--accent:<?= e(setting('accent_color', '#f97316')) ?>;--dark:<?= e(setting('dark_color', '#1f2d41')) ?>;--hero-photo:url('<?= str_replace(["'", '<', '\\'], '', html_entity_decode(img_url(setting('page_hero_image', stock_img(2437296, 1920))))) ?>');}</style>
+<link rel="stylesheet" href="<?= url('assets/css/ka.css') ?>?v=6">
+<style>:root{--primary:<?= e(setting('primary_color', '#0e5c63')) ?>;--accent:<?= e(setting('accent_color', '#f97316')) ?>;--dark:<?= e(setting('dark_color', '#1f2d41')) ?>;--hero-photo:url('<?= str_replace(["'", '<', '\\'], '', html_entity_decode(img_url(setting('page_hero_image', stock_img(4266947, 1920))))) ?>');}</style>
 <?php if (setting('favicon')): ?><link rel="icon" href="<?= img_url(setting('favicon')) ?>"><?php else: ?>
 <link rel="icon" type="image/svg+xml" href="<?= url('assets/brand/favicon.svg') ?>"><link rel="icon" type="image/png" sizes="32x32" href="<?= url('assets/brand/favicon-32.png') ?>"><link rel="apple-touch-icon" href="<?= url('assets/brand/apple-touch-icon.png') ?>"><?php endif; ?>
 <meta name="theme-color" content="<?= e(setting('primary_color', '#0e5c63')) ?>">

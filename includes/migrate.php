@@ -4,7 +4,7 @@
 // Each request runs only one small query (the db_version check).
 // =====================================================
 
-define('DB_VERSION', 13);
+define('DB_VERSION', 14);
 
 function column_exists($table, $column)
 {
@@ -51,6 +51,7 @@ function run_migrations()
     if ($version < 11) migrate_v11();
     if ($version < 12) migrate_v12();
     if ($version < 13) migrate_v13();
+    if ($version < 14) migrate_v14();
 
     mysqli_query($conn, "INSERT INTO settings (skey, svalue) VALUES ('db_version', '" . DB_VERSION . "')
                          ON DUPLICATE KEY UPDATE svalue = VALUES(svalue)");
@@ -495,7 +496,7 @@ function migrate_v10()
     }
     db_exec("UPDATE ads SET image = ? WHERE image LIKE '%picsum%' AND position = 'home_middle'", [stock_img(4266944, 1000)]);
     db_exec("UPDATE ads SET image = ? WHERE image LIKE '%picsum%' AND position = 'sidebar'", [stock_img(7176175, 600)]);
-    if (!setting('page_hero_image')) save_setting('page_hero_image', stock_img(2437296, 1920));
+    if (!setting('page_hero_image')) save_setting('page_hero_image', stock_img(4266947, 1920));
     db_exec("DELETE FROM settings WHERE skey IN ('homepage', 'menus')"); // new default homepage layout + navigation
 }
 
@@ -562,4 +563,11 @@ function migrate_v13()
     global $conn;
     $cols = array_column(db_all("SHOW COLUMNS FROM member_profiles"), 'Field');
     if (!in_array('twitter', $cols, true)) mysqli_query($conn, "ALTER TABLE member_profiles ADD twitter VARCHAR(255) NULL, ADD youtube VARCHAR(255) NULL, ADD tiktok VARCHAR(255) NULL");
+}
+
+/** v14: professional clinic photo for inner page heroes (only if the old default is still set) */
+function migrate_v14()
+{
+    require_once __DIR__ . '/functions.php';
+    if (setting('page_hero_image') === stock_img(2437296, 1920)) save_setting('page_hero_image', stock_img(4266947, 1920));
 }

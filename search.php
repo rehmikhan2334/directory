@@ -58,11 +58,17 @@ $metaDesc = 'Compare ' . strtolower($what) . ($where ? ' in ' . $where : '') . '
 $hasFilters = (bool)array_filter([$filters['q'], $filters['category_id'], $filters['city_id'], $filters['state'], $filters['zip'], $filters['loc_text'], $filters['treatment'], $filters['telehealth'], $filters['insurance'], $filters['accepting'], $filters['rating'], $filters['verified'], $lat]);
 if ($page > 1 || get('sort') || $lat !== null || $filters['q'] !== '') $noindex = true;
 
-// Featured strip (first page only)
+// Featured providers slider (first page only): featured plans first, topped up with verified listings so at least 4 show
 $featured = [];
-if ($page === 1 && $lat === null) {
-    [$fRows] = search_members(['category_id' => $filters['category_id'], 'city_id' => $filters['city_id'], 'state' => $filters['state'], 'treatment' => $filters['treatment'], 'q' => $filters['q']], 30, 0);
-    $featured = array_slice(array_values(array_filter($fRows, fn($r) => $r['featured'])), 0, 3);
+if ($page === 1) {
+    $fSql = member_select_sql() . " WHERE u.role = 'member' AND u.status = 'active' AND %s
+             ORDER BY pl.featured DESC, p.verified DESC, pl.search_priority DESC, avg_rating DESC, p.company LIMIT 12";
+    $featured = db_all(sprintf($fSql, 'pl.featured = 1'));
+    if (count($featured) < 4) {
+        $have = array_column($featured, 'id') ?: [0];
+        $featured = array_merge($featured, db_all(sprintf($fSql, 'p.verified = 1 AND u.id NOT IN (' . implode(',', array_map('intval', $have)) . ')')));
+        $featured = array_slice($featured, 0, max(4, count($featured)));
+    }
 }
 $keep = function ($except = []) {
     $out = '';
@@ -84,6 +90,73 @@ require 'includes/header.php';
 </section>
 
 
+
+<?php if ($featured): ?>
+<section class="fp-sec" aria-labelledby="fpTitle">
+  <div class="container">
+    <div class="fp-head">
+      <span class="fp-eyebrow"><i></i>Top professionals<i></i></span>
+      <h2 id="fpTitle">Featured Providers</h2>
+      <p>Hand-picked practices from across the country, highlighted by our team.</p>
+    </div>
+    <div class="fp-slider" data-fp>
+      <button class="fp-nav prev" type="button" aria-label="Previous providers"><i class="fa-solid fa-chevron-left"></i></button>
+      <div class="fp-track">
+        <?php foreach ($featured as $f): $furl = url('profile.php?slug=' . urlencode($f['slug'])); $fPlace = trim(($f['city_name'] ?? '') . ($f['state_code'] ? ', ' . $f['state_code'] : ''), ', '); ?>
+        <article class="fp-card">
+          <a class="fp-img" href="<?= $furl ?>" tabindex="-1" aria-hidden="true">
+            <img src="<?= $f['cover'] ? img_url($f['cover']) : e(stock_img(4266947, 600)) ?>" alt="" loading="lazy">
+            <span class="fp-badge"><i class="fa-solid fa-star"></i> <?= $f['featured'] ? 'Featured' : 'Verified' ?></span>
+            <span class="fp-logo"><img src="<?= img_url($f['logo']) ?>" alt=""></span>
+          </a>
+          <div class="fp-body">
+            <h3><a href="<?= $furl ?>"><?= e($f['company']) ?></a><?php if ($f['verified']): ?> <i class="fa-solid fa-circle-check" title="Verified: licence details reviewed"></i><?php endif; ?></h3>
+            <?php if ($f['tagline']): ?><p class="fp-tag"><?= e($f['tagline']) ?></p><?php endif; ?>
+            <div class="fp-meta">
+              <?php if ($fPlace): ?><span><i class="fa-solid fa-location-dot"></i> <?= e($fPlace) ?></span><?php endif; ?>
+              <?php if ($f['cat_name']): ?><span><i class="<?= e($f['cat_icon'] ?: 'fa-solid fa-stethoscope') ?>"></i> <?= e($f['cat_name']) ?></span><?php endif; ?>
+            </div>
+            <p class="fp-about"><?= e(mb_strimwidth(trim(strip_tags((string)$f['about'])), 0, 120, '…')) ?></p>
+            <div class="fp-foot">
+              <a class="fp-more" href="<?= $furl ?>">View profile <i class="fa-solid fa-arrow-right"></i></a>
+              <?php if (setting('profile_reviews', '1') === '1' && $f['review_count']): ?><span class="fp-rate"><i class="fa-solid fa-star"></i> <?= number_format((float)$f['avg_rating'], 1) ?></span><?php endif; ?>
+            </div>
+          </div>
+        </article>
+        <?php endforeach; ?>
+      </div>
+      <button class="fp-nav next" type="button" aria-label="Next providers"><i class="fa-solid fa-chevron-right"></i></button>
+    </div>
+    <div class="fp-dots" aria-hidden="true"></div>
+  </div>
+</section>
+<script>
+(function(){
+  var root = document.querySelector('[data-fp]'); if (!root) return;
+  var track = root.querySelector('.fp-track'), dots = document.querySelector('.fp-dots'), cards = track.children, timer;
+  function per(){ var w = track.clientWidth, c = cards[0]; return c ? Math.max(1, Math.floor((w + 20) / (c.offsetWidth + 20) + 0.05)) : 1; }
+  function pages(){ return Math.max(1, Math.ceil(cards.length / per())); }
+  function off(k){ return cards[k].offsetLeft - cards[0].offsetLeft; }
+  function cur(){ var best = 0, d = Infinity; for (var k = 0; k < cards.length; k++) { var x = Math.abs(off(k) - track.scrollLeft); if (x < d) { d = x; best = k; } } return Math.round(best / per()); }
+  function go(i){ var n = pages(); i = (i + n) % n; track.scrollTo({left: off(Math.min(cards.length - 1, i * per())), behavior: 'smooth'}); }
+  function build(){
+    dots.innerHTML = ''; var n = pages();
+    root.classList.toggle('static', n < 2); dots.hidden = n < 2;
+    for (var i = 0; i < n; i++) { var b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', 'Go to slide ' + (i + 1)); (function(k){ b.onclick = function(){ go(k); restart(); }; })(i); dots.appendChild(b); }
+    mark();
+  }
+  function mark(){ var c = cur(); Array.prototype.forEach.call(dots.children, function(d, k){ d.classList.toggle('on', k === c); }); }
+  function restart(){ clearInterval(timer); if (pages() > 1 && !matchMedia('(prefers-reduced-motion: reduce)').matches) timer = setInterval(function(){ go(cur() + 1); }, 5000); }
+  root.querySelector('.prev').onclick = function(){ go(cur() - 1); restart(); };
+  root.querySelector('.next').onclick = function(){ go(cur() + 1); restart(); };
+  track.addEventListener('scroll', function(){ clearTimeout(track._t); track._t = setTimeout(mark, 80); });
+  root.addEventListener('mouseenter', function(){ clearInterval(timer); });
+  root.addEventListener('mouseleave', restart);
+  addEventListener('resize', function(){ clearTimeout(root._r); root._r = setTimeout(build, 150); });
+  build(); restart();
+})();
+</script>
+<?php endif; ?>
 
 <div class="container results-layout">
   <aside class="filters" id="filtersPanel">

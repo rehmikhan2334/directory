@@ -24,7 +24,7 @@ $pageTitle = 'Find Ketamine Providers by Location';
 $metaDesc = 'Explore ketamine clinics, clinicians and therapists on an interactive US map. Browse ' . $totalProviders . ' providers by state and city.';
 require 'includes/header.php';
 ?>
-<section class="page-hero loc-hero">
+<section class="page-hero loc-hero" style="--hero-photo:url('<?= stock_img(2437296, 1920) ?>')">
   <div class="container">
     <div class="breadcrumb"><a href="<?= url('index.php') ?>">Home</a> / Locations</div>
     <span class="eyebrow">Locations</span>
