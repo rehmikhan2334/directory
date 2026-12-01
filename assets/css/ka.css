@@ -592,15 +592,19 @@ h1, h2, h3, h4 { color: var(--teal-ink); }
 @media (max-width: 800px) { .fp-track { grid-auto-columns: calc((100% - 20px) / 2); } }
 @media (max-width: 540px) { .fp-track { grid-auto-columns: 86%; } .fp-nav { display: none; } }
 
-/* Inner page heroes: smoother, more even fade over the photo */
-.page-hero:not(.center), .page-head:not(.center) {
-  background:
-    linear-gradient(90deg, rgba(250, 248, 245, .97) 0%, rgba(250, 248, 245, .93) 30%, rgba(250, 248, 245, .72) 48%, rgba(250, 248, 245, .28) 70%, rgba(250, 248, 245, .08) 100%),
-    var(--hero-photo) center 40% / cover no-repeat !important;
-  background-color: var(--page-bg) !important;
+/* Inner page heroes: text on the left, photo shown clearly on the right with a soft edge */
+.page-hero:not(.center), .page-head:not(.center) { background: var(--page-bg) !important; isolation: isolate; }
+.page-hero:not(.center)::before, .page-head:not(.center)::before {
+  content: ""; position: absolute; top: 0; right: 0; bottom: 0; width: 60%; z-index: -1;
+  background: var(--hero-photo) center 30% / cover no-repeat;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, .55) 18%, #000 42%);
+          mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, .55) 18%, #000 42%);
+  animation: heroIn 1.1s ease-out both;
 }
-@media (max-width: 760px) {
-  .page-hero:not(.center), .page-head:not(.center) { background: linear-gradient(rgba(250, 248, 245, .9), rgba(250, 248, 245, .94)), var(--hero-photo) center / cover no-repeat !important; }
+@keyframes heroIn { from { opacity: 0; transform: scale(1.03); } to { opacity: 1; transform: none; } }
+.page-hero:not(.center) > .container, .page-head:not(.center) > .container { position: relative; z-index: 1; }
+@media (max-width: 900px) {
+  .page-hero:not(.center)::before, .page-head:not(.center)::before { width: 100%; opacity: .18; -webkit-mask-image: none; mask-image: none; animation: none; }
 }
 
 /* Sticky sidebars (class added by site.js on screens wider than 992px): plain sticky, no inner scroll */
