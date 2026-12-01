@@ -187,26 +187,81 @@ require '../includes/account_header.php';
         <label>LinkedIn</label><input type="text" name="linkedin" value="<?= e($p['linkedin']) ?>">
       </div></div>
     </div>
-    <div class="panel" style="margin-top:24px"><div class="panel-head"><h2><i class="fa-solid fa-map-pin"></i> Map Location</h2></div><div class="panel-body">
-      <p class="muted small">Click the map or drag the pin to set your exact location. This pin is used on search maps and for distance search.</p>
-      <div id="pickMap" style="height:320px;border-radius:12px;border:1px solid var(--border)"></div>
-      <div class="form-row">
-        <div><label>Latitude</label><input type="text" name="lat" id="latIn" value="<?= e($p['lat']) ?>"></div>
-        <div><label>Longitude</label><input type="text" name="lng" id="lngIn" value="<?= e($p['lng']) ?>"></div>
+    <?php
+      $gKey = trim((string)setting('google_maps_key', ''));
+      $addrQ = trim(implode(', ', array_filter([$p['address'] ?? '', $p['zip'] ?? ''])));
+      $defLat = (float)setting('map_default_lat', '31.5204'); $defLng = (float)setting('map_default_lng', '74.3587');
+    ?>
+    <div class="panel" style="margin-top:24px"><div class="panel-head"><h2><i class="fa-solid fa-map-location-dot"></i> Map Location</h2></div><div class="panel-body">
+      <p class="muted small"><?= $gKey ? 'Search your address, click the map or drag the red pin to set your exact location.' : 'Your pin on Google Maps. Use your current location, or paste coordinates from Google Maps (right-click the place → click the numbers to copy).' ?> This pin is shown on your listing and used for distance search.</p>
+      <div class="gpick-tools">
+        <?php if ($gKey): ?><div class="input-icon gpick-search"><i class="fa-solid fa-magnifying-glass"></i><input type="text" id="gpSearch" placeholder="Search address or place" autocomplete="off"></div><?php endif; ?>
+        <input type="text" id="gpPaste" placeholder="Paste &quot;lat, lng&quot; from Google Maps" autocomplete="off" aria-label="Paste coordinates">
+        <button type="button" class="btn btn-light btn-sm" id="gpMe"><i class="fa-solid fa-location-crosshairs"></i> Use my location</button>
       </div>
+      <div class="gpick-map">
+        <?php if ($gKey): ?><div id="pickMap"></div>
+        <?php else: ?><iframe id="pickFrame" loading="lazy" title="Google map preview" referrerpolicy="no-referrer-when-downgrade" src=""></iframe><?php endif; ?>
+      </div>
+      <div class="form-row">
+        <div><label>Latitude</label><input type="text" name="lat" id="latIn" value="<?= e($p['lat']) ?>" inputmode="decimal"></div>
+        <div><label>Longitude</label><input type="text" name="lng" id="lngIn" value="<?= e($p['lng']) ?>" inputmode="decimal"></div>
+      </div>
+      <p class="help" id="gpMsg" aria-live="polite"></p>
     </div></div>
-    <link rel="stylesheet" href="<?= url('assets/vendor/leaflet/leaflet.css') ?>">
-    <script src="<?= url('assets/vendor/leaflet/leaflet.js') ?>"></script>
+    <style>
+      .gpick-tools{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 12px}
+      .gpick-tools .gpick-search{flex:1 1 260px;margin:0}
+      .gpick-tools #gpPaste{flex:1 1 220px;margin:0}
+      .gpick-map{position:relative;height:340px;border-radius:14px;overflow:hidden;border:1px solid var(--border);background:#e8eef0}
+      .gpick-map #pickMap,.gpick-map iframe{width:100% !important;height:100% !important;border:0;display:block}
+      @media (max-width:560px){.gpick-map{height:260px}}
+    </style>
     <script>
     (function(){
-      var lat = parseFloat(document.getElementById('latIn').value) || <?= (float)setting('map_default_lat', '31.5204') ?>;
-      var lng = parseFloat(document.getElementById('lngIn').value) || <?= (float)setting('map_default_lng', '74.3587') ?>;
-      var map = L.map('pickMap').setView([lat, lng], 13);
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {attribution: '&copy; OpenStreetMap'}).addTo(map);
-      var mk = L.marker([lat, lng], {draggable: true}).addTo(map);
-      function setPos(ll){ mk.setLatLng(ll); document.getElementById('latIn').value = ll.lat.toFixed(7); document.getElementById('lngIn').value = ll.lng.toFixed(7); }
-      map.on('click', function(e){ setPos(e.latlng); });
-      mk.on('dragend', function(){ setPos(mk.getLatLng()); });
+      var latIn = document.getElementById('latIn'), lngIn = document.getElementById('lngIn'), msg = document.getElementById('gpMsg');
+      var DEF = {lat: <?= $defLat ?>, lng: <?= $defLng ?>}, ADDR = <?= json_encode($addrQ, JSON_HEX_TAG) ?>;
+      function cur(){ var a = parseFloat(latIn.value), b = parseFloat(lngIn.value); return (isFinite(a) && isFinite(b)) ? {lat: a, lng: b} : null; }
+      function say(t){ msg.textContent = t || ''; }
+      var api = { set: function(){} };
+      function setPos(ll, pan){ latIn.value = (+ll.lat).toFixed(7); lngIn.value = (+ll.lng).toFixed(7); api.set(ll, pan); }
+      window.__gpSet = setPos;
+      document.getElementById('gpPaste').addEventListener('input', function(){
+        var m = this.value.match(/(-?\d{1,2}(?:\.\d+)?)\s*[, ]\s*(-?\d{1,3}(?:\.\d+)?)/);
+        if (m && Math.abs(m[1]) <= 90 && Math.abs(m[2]) <= 180) { setPos({lat: +m[1], lng: +m[2]}, true); say('Pin updated from pasted coordinates.'); }
+      });
+      document.getElementById('gpMe').addEventListener('click', function(){
+        if (!navigator.geolocation) return say('Location is not available in this browser.');
+        say('Finding your location…');
+        navigator.geolocation.getCurrentPosition(function(p){ setPos({lat: p.coords.latitude, lng: p.coords.longitude}, true); say('Pin set to your current location.'); },
+          function(){ say('Could not get your location. Allow location access, or paste coordinates.'); }, {enableHighAccuracy: true, timeout: 10000});
+      });
+      [latIn, lngIn].forEach(function(i){ i.addEventListener('change', function(){ var c = cur(); if (c) api.set(c, true); }); });
+
+      <?php if ($gKey): ?>
+      window.initPick = function(){
+        var start = cur() || DEF;
+        var map = new google.maps.Map(document.getElementById('pickMap'), {center: start, zoom: cur() ? 15 : 12, mapTypeControl: false, streetViewControl: false, fullscreenControl: true});
+        var mk = new google.maps.Marker({position: start, map: map, draggable: true, animation: google.maps.Animation.DROP, title: 'Drag to your exact location'});
+        api.set = function(ll, pan){ mk.setPosition(ll); if (pan) { map.panTo(ll); if (map.getZoom() < 14) map.setZoom(15); } };
+        map.addListener('click', function(e){ setPos({lat: e.latLng.lat(), lng: e.latLng.lng()}); });
+        mk.addListener('dragend', function(){ var p = mk.getPosition(); setPos({lat: p.lat(), lng: p.lng()}); });
+        if (google.maps.places) {
+          var ac = new google.maps.places.Autocomplete(document.getElementById('gpSearch'), {fields: ['geometry', 'formatted_address']});
+          ac.addListener('place_changed', function(){ var pl = ac.getPlace(); if (pl.geometry) { var l = pl.geometry.location; setPos({lat: l.lat(), lng: l.lng()}, true); say('Pin moved to ' + (pl.formatted_address || 'the selected place') + '.'); } });
+          document.getElementById('gpSearch').addEventListener('keydown', function(e){ if (e.key === 'Enter') e.preventDefault(); });
+        }
+      };
+      window.gm_authFailure = function(){ say('Google Maps key was rejected. Check the key and its allowed websites in Google Cloud.'); };
+      var s = document.createElement('script');
+      s.src = 'https://maps.googleapis.com/maps/api/js?key=<?= rawurlencode($gKey) ?>&libraries=places&callback=initPick&loading=async';
+      s.async = true; s.onerror = function(){ say('Google Maps could not load.'); }; document.head.appendChild(s);
+      <?php else: ?>
+      var fr = document.getElementById('pickFrame');
+      api.set = function(ll){ fr.src = 'https://maps.google.com/maps?q=' + ll.lat + ',' + ll.lng + '&z=15&output=embed'; };
+      var c0 = cur();
+      if (c0) api.set(c0); else fr.src = 'https://maps.google.com/maps?q=' + encodeURIComponent(ADDR || (DEF.lat + ',' + DEF.lng)) + '&z=13&output=embed';
+      <?php endif; ?>
     })();
     </script>
 

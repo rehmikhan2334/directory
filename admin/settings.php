@@ -55,7 +55,7 @@ $groups = [
         'stripe_currency'        => ['Currency code', 'text', 'usd, eur, gbp, pkr ...'],
     ]],
     'maps' => ['Maps', 'fa-solid fa-map-location-dot', [
-        'google_maps_key' => ['Google Maps API key (optional)', 'text', 'Khali ho to results map OpenStreetMap (free) par chalega. Key ho to Google Maps.'],
+        'google_maps_key' => ['Google Maps API key (optional)', 'text', 'Key ho to member dashboard mein Google map par pin drag/click + address search chalega. Khali ho to Google map preview + "Use my location" chalega. Google Cloud mein Maps JavaScript API + Places API enable karein aur key ko apni website tak restrict karein.'],
         'map_default_lat' => ['Default map latitude', 'text', 'Jaise 31.5204 (Lahore)'],
         'map_default_lng' => ['Default map longitude', 'text', 'Jaise 74.3587'],
     ]],
