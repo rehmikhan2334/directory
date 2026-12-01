@@ -43,15 +43,15 @@ require '../includes/account_header.php';
   <div class="panel" style="margin:0">
     <div class="panel-head"><h2><i class="fa-solid fa-circle-user"></i> Manage Listing</h2></div>
     <div class="panel-body">
-      <div class="progress"><span style="width:<?= $complete ?>%"></span></div>
-      <p class="small muted" style="margin-bottom:16px">Profile <?= $complete ?>% complete</p>
+      <?php $p = $myProfile ?: []; require __DIR__ . '/../includes/listing_steps.php'; $__done = count(array_filter($stepDone)); $__pct = (int)round($__done / count($steps) * 100); $__next = array_key_first(array_filter($stepDone, fn($d) => !$d)); ?>
+      <div class="wiz-bar" style="margin-top:0"><span style="width:<?= $__pct ?>%"></span></div>
+      <p class="small muted" style="margin:8px 0 14px"><?= $__pct ?>% complete · <?= $__done ?> of <?= count($steps) ?> steps</p>
       <div class="listing-btns">
-        <a href="listing.php?section=basic"><i class="fa-solid fa-id-card"></i> Basic Information <i class="fa-solid fa-chevron-right"></i></a>
-        <a href="listing.php?section=photo"><i class="fa-solid fa-image"></i> Profile Photo & Cover <i class="fa-solid fa-chevron-right"></i></a>
-        <a href="listing.php?section=details"><i class="fa-solid fa-list-check"></i> Additional Details <i class="fa-solid fa-chevron-right"></i></a>
-        <a href="listing.php?section=about"><i class="fa-solid fa-align-left"></i> About Me <i class="fa-solid fa-chevron-right"></i></a>
-        <a href="photos.php"><i class="fa-solid fa-images"></i> Photo Gallery <i class="fa-solid fa-chevron-right"></i></a>
+        <?php foreach ($steps as $k => [$lb, $ic]): ?>
+          <a href="<?= $k === 'gallery' ? 'photos.php' : 'listing.php?section=' . $k ?>"><i class="<?= $ic ?>"></i> <?= e($lb) ?> <?php if (!empty($stepDone[$k])): ?><i class="fa-solid fa-circle-check" style="color:#059669;margin-left:auto"></i><?php else: ?><i class="fa-solid fa-chevron-right"></i><?php endif; ?></a>
+        <?php endforeach; ?>
       </div>
+      <?php if ($__next): ?><a class="btn btn-block" style="margin-top:14px;justify-content:center" href="<?= $__next === 'gallery' ? 'photos.php' : 'listing.php?section=' . $__next ?>">Continue: <?= e($steps[$__next][0]) ?> <i class="fa-solid fa-arrow-right"></i></a><?php endif; ?>
     </div>
   </div>
   <div class="panel" style="margin:0">

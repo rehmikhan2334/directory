@@ -4,7 +4,7 @@
 // Each request runs only one small query (the db_version check).
 // =====================================================
 
-define('DB_VERSION', 12);
+define('DB_VERSION', 13);
 
 function column_exists($table, $column)
 {
@@ -50,6 +50,7 @@ function run_migrations()
     if ($version < 10) migrate_v10();
     if ($version < 11) migrate_v11();
     if ($version < 12) migrate_v12();
+    if ($version < 13) migrate_v13();
 
     mysqli_query($conn, "INSERT INTO settings (skey, svalue) VALUES ('db_version', '" . DB_VERSION . "')
                          ON DUPLICATE KEY UPDATE svalue = VALUES(svalue)");
@@ -553,4 +554,12 @@ function migrate_v12()
         db_exec("UPDATE member_profiles SET experience_years = ?, experience = ? WHERE user_id = ?", [$yrs,
             "Our team has supported patients for over $yrs years, with care plans built around a thorough first assessment, close monitoring during every session and planned follow-up afterwards.\nWe work alongside patients' existing doctors and therapists so that treatment fits into their wider care.\n(Demo listing — sample text.)", $mm['user_id']]);
     }
+}
+
+/** v13: more social links on listings */
+function migrate_v13()
+{
+    global $conn;
+    $cols = array_column(db_all("SHOW COLUMNS FROM member_profiles"), 'Field');
+    if (!in_array('twitter', $cols, true)) mysqli_query($conn, "ALTER TABLE member_profiles ADD twitter VARCHAR(255) NULL, ADD youtube VARCHAR(255) NULL, ADD tiktok VARCHAR(255) NULL");
 }

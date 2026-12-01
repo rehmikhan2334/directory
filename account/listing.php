@@ -1,16 +1,7 @@
 <?php
-// Manage Listing: Basic Information / Profile Photo / Additional Details / About Me
+// Manage Listing: step-by-step listing builder
 require '_init.php';
 $id = (int)$me['id'];
-
-$sections = [
-    'basic'   => ['Basic Information', 'fa-solid fa-id-card'],
-    'photo'   => ['Profile Photo & Cover', 'fa-solid fa-image'],
-    'care'    => ['Services & Treatments', 'fa-solid fa-notes-medical'],
-    'details' => ['Additional Details', 'fa-solid fa-list-check'],
-    'about'   => ['About Me', 'fa-solid fa-align-left'],
-];
-$section = isset($sections[get('section')]) ? get('section') : 'basic';
 
 // Create the listing row if it does not exist
 if (!$myProfile) {
@@ -19,34 +10,45 @@ if (!$myProfile) {
 }
 $p = $myProfile;
 
+require __DIR__ . '/../includes/listing_steps.php';
+$legacy = ['details' => 'hours'];
+$section = get('section');
+$section = $legacy[$section] ?? $section;
+if (!isset($steps[$section]) || $section === 'gallery') $section = 'basic';
+$keys = array_keys($steps);
+$pos = array_search($section, $keys, true);
+$nextKey = $keys[$pos + 1] ?? null;
+$prevKey = $pos > 0 ? $keys[$pos - 1] : null;
+$stepUrl = fn($k) => $k === 'gallery' ? 'account/photos.php' : 'account/listing.php?section=' . $k;
+
 if (is_post()) {
     csrf_check();
-    $back = 'account/listing.php?section=' . $section;
+    $back = $stepUrl($section);
 
     if ($section === 'basic') {
         $company = post('company');
-        if ($company === '') {
-            flash('error', 'Practice / business name is required.');
-            redirect($back);
-        }
+        if ($company === '') { flash('error', 'Practice / business name is required.'); redirect($back); }
         $website = post('website');
         if ($website !== '' && !preg_match('#^https?://#i', $website)) $website = 'https://' . $website;
+        $pubEmail = post('public_email');
+        if ($pubEmail !== '' && !valid_email($pubEmail)) $pubEmail = '';
+        db_exec("UPDATE member_profiles SET company=?, slug=?, tagline=?, phone=?, website=?, public_email=? WHERE user_id=?",
+            [$company, unique_slug('member_profiles', $company, $id, 'user_id'), post('tagline'), post('phone'), $website, $pubEmail, $id]);
+        db_exec("UPDATE users SET name = ? WHERE id = ?", [post('name') ?: $me['name'], $id]);
+    } elseif ($section === 'location') {
         $cityId = ((int)post('city_id')) ?: null;
-        // If the city changed and no map location is set, use the city's centre
-        $lat = $p['lat'];
-        $lng = $p['lng'];
-        if ($cityId && ($cityId != $p['city_id'] || $lat === null)) {
+        $lat = post('lat') !== '' ? max(-90, min(90, (float)post('lat'))) : null;
+        $lng = post('lng') !== '' ? max(-180, min(180, (float)post('lng'))) : null;
+        // No pin yet (or the city changed without moving the pin): use the city's centre
+        if ($cityId && ($lat === null || ($cityId != $p['city_id'] && (string)$lat === (string)(float)$p['lat']))) {
             $cc = db_one("SELECT lat, lng FROM cities WHERE id = ?", [$cityId]);
             if ($cc && $cc['lat'] !== null) { $lat = $cc['lat']; $lng = $cc['lng']; }
         }
         $state = strtoupper(substr(post('state_code'), 0, 2));
         if ($state === '' && $cityId) $state = (string)db_val("SELECT state_code FROM cities WHERE id = ?", [$cityId]);
-        $pubEmail = post('public_email');
-        if ($pubEmail !== '' && !valid_email($pubEmail)) $pubEmail = '';
-        db_exec("UPDATE member_profiles SET company=?, slug=?, tagline=?, phone=?, website=?, address=?, city_id=?, lat=?, lng=?, state_code=?, zip=?, public_email=? WHERE user_id=?",
-            [$company, unique_slug('member_profiles', $company, $id, 'user_id'), post('tagline'), post('phone'), $website, post('address'), $cityId, $lat, $lng, $state, substr(post('zip'), 0, 20), $pubEmail, $id]);
-        db_exec("UPDATE users SET name = ? WHERE id = ?", [post('name') ?: $me['name'], $id]);
-
+        db_exec("UPDATE member_profiles SET address=?, city_id=?, state_code=?, zip=?, lat=?, lng=? WHERE user_id=?",
+            [post('address'), $cityId, $state, substr(post('zip'), 0, 20), $lat, $lng, $id]);
+    } elseif ($section === 'categories') {
         // Plan limit counts main categories only; sub-categories (services) are unlimited
         $posted = array_map('intval', $_POST['categories'] ?? []);
         $parentIds = array_column(db_all("SELECT id FROM categories WHERE parent_id IS NULL"), 'id');
@@ -55,39 +57,40 @@ if (is_post()) {
         $selected = array_values(array_filter($posted, fn($c) => !in_array($c, $parentIds) || in_array($c, $keepMain)));
         db_exec("DELETE FROM member_categories WHERE user_id = ?", [$id]);
         foreach ($selected as $cid) db_exec("INSERT IGNORE INTO member_categories (user_id, category_id) VALUES (?, ?)", [$id, $cid]);
-        if (count($mainSel) > (int)$myPlan['max_categories']) {
-            flash('info', 'Your plan allows ' . (int)$myPlan['max_categories'] . ' categories. Upgrade to add more.');
-        }
+        if (count($mainSel) > (int)$myPlan['max_categories']) flash('info', 'Your plan allows ' . (int)$myPlan['max_categories'] . ' main categories. Upgrade to add more.');
+    } elseif ($section === 'care') {
+        db_exec("UPDATE member_profiles SET accepts_insurance=?, telehealth=?, accepting_new=? WHERE user_id=?",
+            [post('accepts_insurance') ? 1 : 0, post('telehealth') ? 1 : 0, post('accepting_new') ? 1 : 0, $id]);
+        db_exec("DELETE FROM member_treatments WHERE user_id = ?", [$id]);
+        foreach (array_map('intval', $_POST['treatments'] ?? []) as $tid) db_exec("INSERT IGNORE INTO member_treatments (user_id, treatment_id) VALUES (?, ?)", [$id, $tid]);
     } elseif ($section === 'photo') {
         try {
             $logo = upload_image('logo', 'logos');
             $cover = upload_image('cover', 'covers');
-        } catch (Exception $ex) {
-            flash('error', $ex->getMessage());
-            redirect($back);
-        }
+        } catch (Exception $ex) { flash('error', $ex->getMessage()); redirect($back); }
         if ($logo) { delete_upload($p['logo']); db_exec("UPDATE member_profiles SET logo = ? WHERE user_id = ?", [$logo, $id]); }
         if ($cover) { delete_upload($p['cover']); db_exec("UPDATE member_profiles SET cover = ? WHERE user_id = ?", [$cover, $id]); }
         if (post('remove_logo')) { delete_upload($p['logo']); db_exec("UPDATE member_profiles SET logo = '' WHERE user_id = ?", [$id]); }
         if (post('remove_cover')) { delete_upload($p['cover']); db_exec("UPDATE member_profiles SET cover = '' WHERE user_id = ?", [$id]); }
-    } elseif ($section === 'care') {
-        db_exec("UPDATE member_profiles SET services=?, credentials=?, accepts_insurance=?, telehealth=?, accepting_new=? WHERE user_id=?",
-            [post('services'), post('credentials'), post('accepts_insurance') ? 1 : 0, post('telehealth') ? 1 : 0, post('accepting_new') ? 1 : 0, $id]);
-        db_exec("DELETE FROM member_treatments WHERE user_id = ?", [$id]);
-        foreach (array_map('intval', $_POST['treatments'] ?? []) as $tid) db_exec("INSERT IGNORE INTO member_treatments (user_id, treatment_id) VALUES (?, ?)", [$id, $tid]);
-    } elseif ($section === 'details') {
-        $booking = post('booking_url');
-        if ($booking !== '' && !preg_match('#^https?://#i', $booking)) $booking = 'https://' . $booking;
-        $lat = post('lat') !== '' ? max(-90, min(90, (float)post('lat'))) : null;
-        $lng = post('lng') !== '' ? max(-180, min(180, (float)post('lng'))) : null;
-        db_exec("UPDATE member_profiles SET hours=?, booking_url=?, facebook=?, instagram=?, linkedin=?, lat=?, lng=? WHERE user_id=?",
-            [post('hours'), $booking, post('facebook'), post('instagram'), post('linkedin'), $lat, $lng, $id]);
     } elseif ($section === 'about') {
         $yrs = post('experience_years') !== '' ? max(0, min(80, (int)post('experience_years'))) : null;
         db_exec("UPDATE member_profiles SET about = ?, experience_years = ?, experience = ? WHERE user_id = ?", [post('about'), $yrs, post('experience'), $id]);
+    } elseif ($section === 'hours') {
+        $booking = post('booking_url');
+        if ($booking !== '' && !preg_match('#^https?://#i', $booking)) $booking = 'https://' . $booking;
+        db_exec("UPDATE member_profiles SET hours=?, booking_url=? WHERE user_id=?", [post('hours'), $booking, $id]);
+    } elseif ($section === 'social') {
+        $vals = [];
+        foreach (['facebook', 'instagram', 'linkedin', 'twitter', 'youtube', 'tiktok'] as $k) {
+            $v = trim(post($k));
+            if ($v !== '' && !preg_match('#^https?://#i', $v)) $v = 'https://' . ltrim($v, '/');
+            $vals[] = substr($v, 0, 255);
+        }
+        $vals[] = $id;
+        db_exec("UPDATE member_profiles SET facebook=?, instagram=?, linkedin=?, twitter=?, youtube=?, tiktok=? WHERE user_id=?", $vals);
     }
-    flash('success', $sections[$section][0] . ' saved.');
-    redirect($back);
+    flash('success', $steps[$section][0] . ' saved.');
+    redirect(post('go') === 'next' && $nextKey ? $stepUrl($nextKey) : $back);
 }
 
 $cities = db_all("SELECT * FROM cities ORDER BY name");
@@ -97,31 +100,37 @@ $treatments = db_all("SELECT * FROM treatments ORDER BY sort_order, name");
 $myTreat = array_column(db_all("SELECT treatment_id FROM member_treatments WHERE user_id = ?", [$id]), 'treatment_id');
 $myCats = array_column(db_all("SELECT category_id FROM member_categories WHERE user_id = ?", [$id]), 'category_id');
 
-$pageTitle = $sections[$section][0];
-$pageIcon = $sections[$section][1];
+$pageTitle = 'Manage Listing';
+$pageIcon = 'fa-solid fa-pen-ruler';
 require '../includes/account_header.php';
+listing_stepper($steps, $section);
 ?>
-<div class="sec-tabs">
-  <?php foreach ($sections as $k => [$l, $ic]): ?><a class="<?= $k === $section ? 'active' : '' ?>" href="?section=<?= $k ?>"><i class="<?= $ic ?>"></i> <?= e($l) ?></a><?php endforeach; ?>
-</div>
-
-<form method="post" enctype="multipart/form-data" class="form">
+<form method="post" enctype="multipart/form-data" class="form wiz-form">
   <?= csrf_field() ?>
+  <div class="wiz-card">
+    <div class="wiz-card-head">
+      <span class="wiz-num"><?= $pos + 1 ?></span>
+      <div><h2><?= e($steps[$section][0]) ?></h2><p><?= e($steps[$section][2]) ?></p></div>
+    </div>
+    <div class="wiz-body">
 
   <?php if ($section === 'basic'): ?>
-    <div class="panel"><div class="panel-head"><h2><i class="fa-solid fa-house-medical"></i> Practice</h2></div><div class="panel-body">
       <div class="form-row">
-        <div><label>Practice / Business Name *</label><input type="text" name="company" value="<?= e($p['company']) ?>" required></div>
-        <div><label>Contact Person</label><input type="text" name="name" value="<?= e($me['name']) ?>"></div>
+        <div><label>Practice / business name *</label><input type="text" name="company" value="<?= e($p['company']) ?>" required></div>
+        <div><label>Contact person</label><input type="text" name="name" value="<?= e($me['name']) ?>"></div>
       </div>
-      <label>Tagline <span class="muted small">(shown in search results)</span></label>
-      <input type="text" name="tagline" value="<?= e($p['tagline']) ?>" maxlength="255">
+      <label>Tagline <span class="muted small">(one line, shown in search results)</span></label>
+      <input type="text" name="tagline" value="<?= e($p['tagline']) ?>" maxlength="255" placeholder="e.g. Supervised ketamine care with a medical team">
       <div class="form-row">
-        <div><label>Phone</label><input type="text" name="phone" value="<?= e($p['phone']) ?>"></div>
-        <div><label>Website</label><input type="text" name="website" value="<?= e($p['website']) ?>"></div>
+        <div><label>Phone</label><input type="text" name="phone" value="<?= e($p['phone']) ?>" placeholder="(555) 000-0000"></div>
+        <div><label>Website</label><input type="text" name="website" value="<?= e($p['website']) ?>" placeholder="https://"></div>
       </div>
+      <label>Public email <span class="muted small">(optional — enquiries always reach your login email)</span></label>
+      <input type="email" name="public_email" value="<?= e($p['public_email'] ?? '') ?>">
+
+  <?php elseif ($section === 'location'): ?>
       <div class="form-row">
-        <div><label>Street Address</label><input type="text" name="address" value="<?= e($p['address']) ?>"></div>
+        <div><label>Street address</label><input type="text" name="address" value="<?= e($p['address']) ?>"></div>
         <div><label>City</label>
           <select name="city_id"><option value="">Select city</option><?php foreach ($cities as $c): ?><option value="<?= $c['id'] ?>" <?= $p['city_id'] == $c['id'] ? 'selected' : '' ?>><?= e($c['name']) ?><?= $c['state_code'] ? ', ' . e($c['state_code']) : '' ?></option><?php endforeach; ?></select></div>
       </div>
@@ -130,96 +139,12 @@ require '../includes/account_header.php';
           <select name="state_code"><option value="">Select state</option><?php foreach ($states as $st): ?><option value="<?= $st['code'] ?>" <?= ($p['state_code'] ?? '') === $st['code'] ? 'selected' : '' ?>><?= e($st['name']) ?></option><?php endforeach; ?></select></div>
         <div><label>ZIP code</label><input type="text" name="zip" value="<?= e($p['zip'] ?? '') ?>" maxlength="20" inputmode="numeric"></div>
       </div>
-      <label>Public email <span class="muted small">(optional — shown on your profile; enquiries always reach your login email)</span></label>
-      <input type="email" name="public_email" value="<?= e($p['public_email'] ?? '') ?>">
-    </div></div>
-    <div class="panel"><div class="panel-head"><h2><i class="fa-solid fa-layer-group"></i> Categories &amp; services</h2></div><div class="panel-body">
-      <p class="help" style="margin-top:0">Choose up to <?= (int)$myPlan['max_categories'] ?> main categor<?= (int)$myPlan['max_categories'] === 1 ? 'y' : 'ies' ?>, then tick the services you offer. Services appear in the "Services &amp; treatments" section of your listing.</p>
-      <div class="cat-groups">
-        <?php foreach (array_filter($categories, fn($c) => !$c['parent_id']) as $pc): $kids = array_filter($categories, fn($c) => (int)$c['parent_id'] === (int)$pc['id']); ?>
-          <div class="cat-group">
-            <label class="check cat-main"><input type="checkbox" name="categories[]" value="<?= $pc['id'] ?>" <?= in_array($pc['id'], $myCats) ? 'checked' : '' ?>> <?= e($pc['name']) ?></label>
-            <?php if ($kids): ?><div class="cat-subs">
-              <?php foreach ($kids as $c): ?><label class="check"><input type="checkbox" name="categories[]" value="<?= $c['id'] ?>" <?= in_array($c['id'], $myCats) ? 'checked' : '' ?>> <?= e($c['name']) ?></label><?php endforeach; ?>
-            </div><?php endif; ?>
-          </div>
-        <?php endforeach; ?>
-      </div>
-      <style>
-        .cat-groups{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
-        .cat-group{border:1px solid var(--border);border-radius:12px;padding:12px 14px}
-        .cat-main{font-weight:700}
-        .cat-subs{display:grid;gap:2px;margin:6px 0 0 4px;padding-left:12px;border-left:2px solid var(--border)}
-      </style>
-      <script>
-      document.querySelectorAll('.cat-group').forEach(function(g){
-        var main = g.querySelector('.cat-main input');
-        g.querySelectorAll('.cat-subs input').forEach(function(i){ i.addEventListener('change', function(){ if (i.checked) main.checked = true; }); });
-        main.addEventListener('change', function(){ if (!main.checked) g.querySelectorAll('.cat-subs input').forEach(function(i){ i.checked = false; }); });
-      });
-      </script>
-    </div></div>
-
-  <?php elseif ($section === 'photo'): ?>
-    <div class="grid grid-2">
-      <div class="panel" style="margin:0"><div class="panel-head"><h2><i class="fa-solid fa-circle-user"></i> Logo / Profile Photo</h2></div><div class="panel-body center">
-        <img src="<?= img_url($p['logo']) ?>" alt="" style="width:160px !important;height:160px !important;max-width:160px !important;border-radius:50%;object-fit:cover;margin:0 auto 16px;border:4px solid var(--primary-soft)">
-        <input type="file" name="logo" accept="image/*">
-        <p class="help">Square image, at least 300×300px (JPG/PNG/WEBP, max <?= MAX_UPLOAD_MB ?>MB)</p>
-        <?php if ($p['logo']): ?><label class="check" style="justify-content:center"><input type="checkbox" name="remove_logo" value="1"> Remove photo</label><?php endif; ?>
-      </div></div>
-      <div class="panel" style="margin:0"><div class="panel-head"><h2><i class="fa-solid fa-panorama"></i> Cover Photo</h2></div><div class="panel-body">
-        <?php if ($p['cover']): ?><img class="thumb-wide" src="<?= img_url($p['cover']) ?>" alt="" style="height:160px !important"><?php else: ?><div class="empty" style="padding:40px;border:2px dashed var(--border);border-radius:12px;margin-bottom:12px"><i class="fa-regular fa-image"></i>No cover photo</div><?php endif; ?>
-        <input type="file" name="cover" accept="image/*">
-        <p class="help">Wide image, 1400×500px recommended</p>
-        <?php if ($p['cover']): ?><label class="check"><input type="checkbox" name="remove_cover" value="1"> Remove cover</label><?php endif; ?>
-      </div></div>
-    </div>
-
-  <?php elseif ($section === 'care'): ?>
-    <div class="panel"><div class="panel-head"><h2><i class="fa-solid fa-notes-medical"></i> Conditions &amp; treatments</h2></div><div class="panel-body">
-      <p class="muted small">Select the conditions you treat. Patients can filter search results by these.</p>
-      <div class="checks">
-        <?php foreach ($treatments as $t): ?><label class="check"><input type="checkbox" name="treatments[]" value="<?= $t['id'] ?>" <?= in_array($t['id'], $myTreat) ? 'checked' : '' ?>> <?= e($t['name']) ?></label><?php endforeach; ?>
-      </div>
-    </div></div>
-    <div class="grid grid-2">
-      <div class="panel" style="margin:0"><div class="panel-head"><h2><i class="fa-solid fa-list-ul"></i> Services offered</h2></div><div class="panel-body">
-        <label>One service per line</label>
-        <textarea name="services" rows="7" placeholder="IV ketamine infusions&#10;Esketamine (Spravato)&#10;Integration therapy"><?= e($p['services'] ?? '') ?></textarea>
-      </div></div>
-      <div class="panel" style="margin:0"><div class="panel-head"><h2><i class="fa-solid fa-user-doctor"></i> Credentials</h2></div><div class="panel-body">
-        <label>Licences, board certifications, memberships (one per line)</label>
-        <textarea name="credentials" rows="7" placeholder="MD, Board-certified anesthesiologist&#10;Licensed in Texas"><?= e($p['credentials'] ?? '') ?></textarea>
-        <p class="help">Only list credentials you can document. Our team may ask for proof before showing a verified badge.</p>
-      </div></div>
-    </div>
-    <div class="panel" style="margin-top:24px"><div class="panel-head"><h2><i class="fa-solid fa-circle-info"></i> Availability</h2></div><div class="panel-body">
-      <label class="check"><span class="switch"><input type="checkbox" name="accepting_new" value="1" <?= !empty($p['accepting_new']) ? 'checked' : '' ?>><span></span></span> Accepting new patients</label>
-      <label class="check"><span class="switch"><input type="checkbox" name="telehealth" value="1" <?= !empty($p['telehealth']) ? 'checked' : '' ?>><span></span></span> Telehealth consultations available</label>
-      <label class="check"><span class="switch"><input type="checkbox" name="accepts_insurance" value="1" <?= !empty($p['accepts_insurance']) ? 'checked' : '' ?>><span></span></span> Accepts insurance (for some services)</label>
-    </div></div>
-
-  <?php elseif ($section === 'details'): ?>
-    <div class="grid grid-2">
-      <div class="panel" style="margin:0"><div class="panel-head"><h2><i class="fa-regular fa-clock"></i> Hours & Booking</h2></div><div class="panel-body">
-        <label>Opening Hours</label>
-        <textarea name="hours" rows="5" placeholder="Mon-Fri: 9:00 AM - 6:00 PM&#10;Saturday: 10:00 AM - 2:00 PM&#10;Sunday: Closed"><?= e($p['hours']) ?></textarea>
-        <label>Booking / Appointment link <span class="muted small">("Book a Consultation" button)</span></label>
-        <input type="text" name="booking_url" value="<?= e($p['booking_url'] ?? '') ?>" placeholder="https://calendly.com/...">
-      </div></div>
-      <div class="panel" style="margin:0"><div class="panel-head"><h2><i class="fa-solid fa-share-nodes"></i> Social Links</h2></div><div class="panel-body">
-        <label>Facebook</label><input type="text" name="facebook" value="<?= e($p['facebook']) ?>">
-        <label>Instagram</label><input type="text" name="instagram" value="<?= e($p['instagram']) ?>">
-        <label>LinkedIn</label><input type="text" name="linkedin" value="<?= e($p['linkedin']) ?>">
-      </div></div>
-    </div>
     <?php
       $gKey = trim((string)setting('google_maps_key', ''));
       $addrQ = trim(implode(', ', array_filter([$p['address'] ?? '', $p['zip'] ?? ''])));
       $defLat = (float)setting('map_default_lat', '31.5204'); $defLng = (float)setting('map_default_lng', '74.3587');
     ?>
-    <div class="panel" style="margin-top:24px"><div class="panel-head"><h2><i class="fa-solid fa-map-location-dot"></i> Map Location</h2></div><div class="panel-body">
+    <div class="wiz-sub"><h3><i class="fa-solid fa-map-location-dot"></i> Map pin</h3>
       <p class="muted small"><?= $gKey ? 'Search your address, click the map or drag the red pin to set your exact location.' : 'Your pin on Google Maps. Use your current location, or paste coordinates from Google Maps (right-click the place → click the numbers to copy).' ?> This pin is shown on your listing and used for distance search.</p>
       <div class="gpick-tools">
         <?php if ($gKey): ?><div class="input-icon gpick-search"><i class="fa-solid fa-magnifying-glass"></i><input type="text" id="gpSearch" placeholder="Search address or place" autocomplete="off"></div><?php endif; ?>
@@ -235,7 +160,7 @@ require '../includes/account_header.php';
         <div><label>Longitude</label><input type="text" name="lng" id="lngIn" value="<?= e($p['lng']) ?>" inputmode="decimal"></div>
       </div>
       <p class="help" id="gpMsg" aria-live="polite"></p>
-    </div></div>
+    </div>
     <style>
       .gpick-tools{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 12px}
       .gpick-tools .gpick-search{flex:1 1 260px;margin:0}
@@ -292,23 +217,91 @@ require '../includes/account_header.php';
     })();
     </script>
 
-  <?php else: ?>
-    <div class="panel"><div class="panel-head"><h2><i class="fa-solid fa-align-left"></i> About your practice</h2></div><div class="panel-body">
-      <label>Description <span class="muted small">(the "About" section of your profile)</span></label>
-      <p class="help" style="margin-top:0">Describe your approach, team and patient experience. Please avoid promising outcomes or cures.</p>
-      <textarea name="about" rows="12" placeholder="Tell patients about your practice, your team and what to expect at a first visit..."><?= e($p['about']) ?></textarea>
-      <p class="help"><span id="aboutCount"><?= mb_strlen((string)$p['about']) ?></span> characters</p>
-    </div></div>
-    <div class="panel" style="margin-top:24px"><div class="panel-head"><h2><i class="fa-solid fa-award"></i> Experience</h2></div><div class="panel-body">
-      <label>Years of experience</label>
-      <input type="number" name="experience_years" min="0" max="80" value="<?= e($p['experience_years'] ?? '') ?>" placeholder="e.g. 10" style="max-width:200px">
-      <label>Experience <span class="muted small">(background, training and approach — one paragraph per line)</span></label>
-      <textarea name="experience" rows="6" placeholder="Describe your team's background, training and how long you have offered ketamine care..."><?= e($p['experience'] ?? '') ?></textarea>
-      <p class="help">Shown in the "Experience" section of your listing. Only include experience you can document.</p>
-    </div></div>
-    <script>document.querySelector('textarea[name=about]').addEventListener('input',function(){document.getElementById('aboutCount').textContent=this.value.length;});</script>
+
+  <?php elseif ($section === 'categories'): ?>
+      <p class="help" style="margin-top:0">Choose up to <?= (int)$myPlan['max_categories'] ?> main categor<?= (int)$myPlan['max_categories'] === 1 ? 'y' : 'ies' ?>, then tick the services you offer. Services appear in the "Services &amp; treatments" section of your listing.</p>
+      <div class="cat-groups">
+        <?php foreach (array_filter($categories, fn($c) => !$c['parent_id']) as $pc): $kids = array_filter($categories, fn($c) => (int)$c['parent_id'] === (int)$pc['id']); ?>
+          <div class="cat-group">
+            <label class="check cat-main"><input type="checkbox" name="categories[]" value="<?= $pc['id'] ?>" <?= in_array($pc['id'], $myCats) ? 'checked' : '' ?>> <?= e($pc['name']) ?></label>
+            <?php if ($kids): ?><div class="cat-subs">
+              <?php foreach ($kids as $c): ?><label class="check"><input type="checkbox" name="categories[]" value="<?= $c['id'] ?>" <?= in_array($c['id'], $myCats) ? 'checked' : '' ?>> <?= e($c['name']) ?></label><?php endforeach; ?>
+            </div><?php endif; ?>
+          </div>
+        <?php endforeach; ?>
+      </div>
+      <script>
+      document.querySelectorAll('.cat-group').forEach(function(g){
+        var main = g.querySelector('.cat-main input');
+        g.querySelectorAll('.cat-subs input').forEach(function(i){ i.addEventListener('change', function(){ if (i.checked) main.checked = true; }); });
+        main.addEventListener('change', function(){ if (!main.checked) g.querySelectorAll('.cat-subs input').forEach(function(i){ i.checked = false; }); });
+      });
+      </script>
+
+  <?php elseif ($section === 'care'): ?>
+      <label style="margin-top:0">Conditions you treat <span class="muted small">(patients can filter search results by these)</span></label>
+      <div class="chip-checks">
+        <?php foreach ($treatments as $t): ?><label><input type="checkbox" name="treatments[]" value="<?= $t['id'] ?>" <?= in_array($t['id'], $myTreat) ? 'checked' : '' ?>><span><?= e($t['name']) ?></span></label><?php endforeach; ?>
+      </div>
+      <div class="wiz-sub"><h3><i class="fa-solid fa-circle-info"></i> Availability</h3>
+        <label class="check"><span class="switch"><input type="checkbox" name="accepting_new" value="1" <?= !empty($p['accepting_new']) ? 'checked' : '' ?>><span></span></span> Accepting new patients</label>
+        <label class="check"><span class="switch"><input type="checkbox" name="telehealth" value="1" <?= !empty($p['telehealth']) ? 'checked' : '' ?>><span></span></span> Telehealth consultations available</label>
+        <label class="check"><span class="switch"><input type="checkbox" name="accepts_insurance" value="1" <?= !empty($p['accepts_insurance']) ? 'checked' : '' ?>><span></span></span> Accepts insurance (for some services)</label>
+      </div>
+
+  <?php elseif ($section === 'photo'): ?>
+      <div class="grid grid-2">
+        <div class="upload-box">
+          <h3>Logo / profile photo</h3>
+          <img src="<?= img_url($p['logo']) ?>" alt="" class="up-logo">
+          <input type="file" name="logo" accept="image/*">
+          <p class="help">Square image, at least 300×300px (JPG, PNG or WEBP, max <?= MAX_UPLOAD_MB ?>MB)</p>
+          <?php if ($p['logo']): ?><label class="check"><input type="checkbox" name="remove_logo" value="1"> Remove photo</label><?php endif; ?>
+        </div>
+        <div class="upload-box">
+          <h3>Cover photo</h3>
+          <?php if ($p['cover']): ?><img class="up-cover" src="<?= img_url($p['cover']) ?>" alt=""><?php else: ?><div class="up-empty"><i class="fa-regular fa-image"></i>No cover photo yet</div><?php endif; ?>
+          <input type="file" name="cover" accept="image/*">
+          <p class="help">Wide image, 1400×500px recommended</p>
+          <?php if ($p['cover']): ?><label class="check"><input type="checkbox" name="remove_cover" value="1"> Remove cover</label><?php endif; ?>
+        </div>
+      </div>
+
+  <?php elseif ($section === 'about'): ?>
+      <label style="margin-top:0">Description <span class="muted small">(the "About" section of your listing)</span></label>
+      <textarea name="about" rows="9" placeholder="Tell patients about your practice, your team and what to expect at a first visit..."><?= e($p['about']) ?></textarea>
+      <p class="help"><span id="aboutCount"><?= mb_strlen((string)$p['about']) ?></span> characters · please avoid promising outcomes or cures.</p>
+      <div class="wiz-sub"><h3><i class="fa-solid fa-award"></i> Experience</h3>
+        <label>Years of experience</label>
+        <input type="number" name="experience_years" min="0" max="80" value="<?= e($p['experience_years'] ?? '') ?>" placeholder="e.g. 10" style="max-width:200px">
+        <label>Experience <span class="muted small">(background, training and approach — one paragraph per line)</span></label>
+        <textarea name="experience" rows="6" placeholder="Describe your team's background, training and how long you have offered ketamine care..."><?= e($p['experience'] ?? '') ?></textarea>
+      </div>
+      <script>document.querySelector('textarea[name=about]').addEventListener('input',function(){document.getElementById('aboutCount').textContent=this.value.length;});</script>
+
+  <?php elseif ($section === 'hours'): ?>
+      <label style="margin-top:0">Opening hours <span class="muted small">(one line per day or range)</span></label>
+      <textarea name="hours" rows="6" placeholder="Mon–Fri: 9:00 AM – 6:00 PM&#10;Saturday: 10:00 AM – 2:00 PM&#10;Sunday: Closed"><?= e($p['hours']) ?></textarea>
+      <label>Booking / appointment link <span class="muted small">(used by the "Book a Consultation" button)</span></label>
+      <input type="text" name="booking_url" value="<?= e($p['booking_url'] ?? '') ?>" placeholder="https://calendly.com/...">
+
+  <?php elseif ($section === 'social'): ?>
+      <div class="social-grid">
+        <?php foreach (['facebook' => ['Facebook', 'fa-facebook-f', 'facebook.com/yourpractice'], 'instagram' => ['Instagram', 'fa-instagram', 'instagram.com/yourpractice'], 'linkedin' => ['LinkedIn', 'fa-linkedin-in', 'linkedin.com/company/yourpractice'], 'twitter' => ['X (Twitter)', 'fa-x-twitter', 'x.com/yourpractice'], 'youtube' => ['YouTube', 'fa-youtube', 'youtube.com/@yourpractice'], 'tiktok' => ['TikTok', 'fa-tiktok', 'tiktok.com/@yourpractice']] as $k => [$lb, $ic, $ph]): ?>
+          <label class="soc-field soc-<?= $k ?>"><span class="soc-ic"><i class="fa-brands <?= $ic ?>"></i></span><span class="soc-in"><b><?= $lb ?></b><input type="text" name="<?= $k ?>" value="<?= e($p[$k] ?? '') ?>" placeholder="<?= e($ph) ?>"></span></label>
+        <?php endforeach; ?>
+      </div>
+      <p class="help">Links appear as icons on your listing. Leave a field empty to hide it.</p>
   <?php endif; ?>
 
-  <button class="btn btn-lg" type="submit"><i class="fa-solid fa-floppy-disk"></i> Save Changes</button>
+    </div>
+    <div class="wiz-foot">
+      <?php if ($prevKey): ?><a class="btn btn-light" href="<?= url($stepUrl($prevKey)) ?>"><i class="fa-solid fa-arrow-left"></i> Back</a><?php else: ?><span></span><?php endif; ?>
+      <div class="wiz-foot-r">
+        <button class="btn btn-light" type="submit" name="go" value="stay"><i class="fa-regular fa-floppy-disk"></i> Save</button>
+        <?php if ($nextKey): ?><button class="btn" type="submit" name="go" value="next">Save &amp; continue <i class="fa-solid fa-arrow-right"></i></button><?php endif; ?>
+      </div>
+    </div>
+  </div>
 </form>
 <?php require '../includes/account_footer.php'; ?>

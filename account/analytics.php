@@ -24,12 +24,11 @@ $checks = [
     ['Tagline', !empty($myProfile['tagline']), 'listing.php?section=basic'],
     ['About (150+ characters)', mb_strlen((string)($myProfile['about'] ?? '')) >= 150, 'listing.php?section=about'],
     ['Phone', !empty($myProfile['phone']), 'listing.php?section=basic'],
-    ['City, state & ZIP', !empty($myProfile['city_id']) && !empty($myProfile['zip']), 'listing.php?section=basic'],
+    ['City, state & ZIP', !empty($myProfile['city_id']) && !empty($myProfile['zip']), 'listing.php?section=location'],
     ['Conditions treated', (bool)db_val("SELECT COUNT(*) FROM member_treatments WHERE user_id = ?", [$id]), 'listing.php?section=care'],
-    ['Services offered', !empty($myProfile['services']), 'listing.php?section=care'],
-    ['Credentials', !empty($myProfile['credentials']), 'listing.php?section=care'],
-    ['Map location', $myProfile['lat'] !== null, 'listing.php?section=details'],
-    ['Opening hours', !empty($myProfile['hours']), 'listing.php?section=details'],
+    ['Services offered', (bool)db_val("SELECT COUNT(*) FROM member_categories mc JOIN categories c ON c.id = mc.category_id WHERE mc.user_id = ? AND c.parent_id IS NOT NULL", [$id]), 'listing.php?section=categories'],
+    ['Map location', $myProfile['lat'] !== null, 'listing.php?section=location'],
+    ['Opening hours', !empty($myProfile['hours']), 'listing.php?section=hours'],
     ['Verified badge', !empty($myProfile['verified']), 'verify.php'],
 ];
 $done = count(array_filter($checks, fn($c) => $c[1]));

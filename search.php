@@ -153,7 +153,7 @@ require 'includes/header.php';
           <select id="sortSel" name="sort" onchange="this.form.submit()">
             <option value="">Recommended</option>
             <?php if ($lat !== null): ?><option value="distance" <?= $filters['sort'] === 'distance' ? 'selected' : '' ?>>Nearest first</option><?php endif; ?>
-            <?php if (setting('profile_reviews', '0') === '1'): ?>
+            <?php if (setting('profile_reviews', '1') === '1'): ?>
             <option value="rating" <?= $filters['sort'] === 'rating' ? 'selected' : '' ?>>Highest rated</option>
             <option value="reviews" <?= $filters['sort'] === 'reviews' ? 'selected' : '' ?>>Most reviews</option>
             <?php endif; ?>
@@ -203,7 +203,7 @@ require 'includes/header.php';
                   <?php if ($m['distance'] !== null): ?><span><i class="fa-solid fa-route"></i> <?= $m['distance'] < 10 ? number_format((float)$m['distance'], 1) : round((float)$m['distance']) ?> mi</span><?php endif; ?>
                 </div>
               </div>
-              <?php if (setting('profile_reviews', '0') === '1'): ?><div class="dc-rate"><?php if ($m['review_count']): ?><b><i class="fa-solid fa-star"></i> <?= number_format((float)$m['avg_rating'], 1) ?></b><small><?= (int)$m['review_count'] ?> review<?= $m['review_count'] == 1 ? '' : 's' ?></small><?php else: ?><small>No reviews yet</small><?php endif; ?></div><?php endif; ?>
+              <?php if (setting('profile_reviews', '1') === '1'): ?><div class="dc-rate"><?php if ($m['review_count']): ?><b><i class="fa-solid fa-star"></i> <?= number_format((float)$m['avg_rating'], 1) ?></b><small><?= (int)$m['review_count'] ?> review<?= $m['review_count'] == 1 ? '' : 's' ?></small><?php else: ?><small>No reviews yet</small><?php endif; ?></div><?php endif; ?>
             </div>
             <p class="dc-about"><?= e(mb_strimwidth($m['tagline'] ?: strip_tags((string)$m['about']), 0, 150, '…')) ?></p>
             <?php if ($tr): ?><div class="dc-tags"><?php foreach ($tr as $t): ?><span><?= e($t) ?></span><?php endforeach; ?><?php if ($more): ?><span class="more">+<?= $more ?></span><?php endif; ?></div><?php endif; ?>

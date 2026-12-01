@@ -48,7 +48,7 @@ if ($__img !== '' && !preg_match('#^https?://#', $__img)) $__img = site_base_url
 <link rel="stylesheet" href="<?= url('assets/css/style.css') ?>?v=5">
 <link rel="stylesheet" href="<?= url('assets/css/theme.css') ?>?v=6">
 <link rel="stylesheet" href="<?= url('assets/css/modern.css') ?>?v=2">
-<link rel="stylesheet" href="<?= url('assets/css/ka.css') ?>?v=4">
+<link rel="stylesheet" href="<?= url('assets/css/ka.css') ?>?v=5">
 <style>:root{--primary:<?= e(setting('primary_color', '#0e5c63')) ?>;--accent:<?= e(setting('accent_color', '#f97316')) ?>;--dark:<?= e(setting('dark_color', '#1f2d41')) ?>;--hero-photo:url('<?= str_replace(["'", '<', '\\'], '', html_entity_decode(img_url(setting('page_hero_image', stock_img(2437296, 1920))))) ?>');}</style>
 <?php if (setting('favicon')): ?><link rel="icon" href="<?= img_url(setting('favicon')) ?>"><?php else: ?>
 <link rel="icon" type="image/svg+xml" href="<?= url('assets/brand/favicon.svg') ?>"><link rel="icon" type="image/png" sizes="32x32" href="<?= url('assets/brand/favicon-32.png') ?>"><link rel="apple-touch-icon" href="<?= url('assets/brand/apple-touch-icon.png') ?>"><?php endif; ?>
@@ -144,25 +144,15 @@ if ($__img !== '' && !preg_match('#^https?://#', $__img)) $__img = site_base_url
                 <small><?= e($u['email']) ?></small>
               </div>
             </div>
-            <div class="um-meta">
-              <div><span>Status</span><b class="ok"><i class="fa-solid fa-circle"></i> <?= e(ucfirst($u['status'])) ?></b></div>
-              <div><span>Plan</span><b><?= $__plan ? e($__plan['name']) : e($__roleLabel) ?></b></div>
-              <?php if ($__prof): ?><div><span>Listing</span><b><?= $__prof['verified'] ? '<i class="fa-solid fa-circle-check" style="color:var(--primary)"></i> Verified' : 'Not verified' ?></b></div><?php endif; ?>
-            </div>
             <nav class="um-links">
               <a href="<?= url(dashboard_url($u)) ?>"><i class="fa-solid fa-gauge-high"></i> Dashboard</a>
               <?php if ($u['role'] === 'user'): ?>
                 <a href="<?= url('user/saved.php') ?>"><i class="fa-regular fa-heart"></i> Saved providers</a>
-                <a href="<?= url('user/searches.php') ?>"><i class="fa-regular fa-bookmark"></i> Saved searches</a>
-                <a href="<?= url('user/enquiries.php') ?>"><i class="fa-regular fa-paper-plane"></i> My enquiries</a>
-                <a href="<?= url('user/settings.php') ?>"><i class="fa-solid fa-gear"></i> Account settings</a>
+                <a href="<?= url('user/settings.php') ?>"><i class="fa-solid fa-gear"></i> Settings</a>
               <?php elseif ($__isMember): ?>
-                <?php if ($__prof): ?><a href="<?= url('profile.php?slug=' . urlencode($__prof['slug'])) ?>"><i class="fa-regular fa-eye"></i> View my listing</a><?php endif; ?>
-                <a href="<?= url('account/listing.php?section=basic') ?>"><i class="fa-regular fa-pen-to-square"></i> Edit listing</a>
-                <a href="<?= url('account/leads.php') ?>"><i class="fa-solid fa-inbox"></i> Enquiries</a>
-                <a href="<?= url('account/billing.php') ?>"><i class="fa-regular fa-credit-card"></i> Plan &amp; billing</a>
+                <a href="<?= url('account/listing.php') ?>"><i class="fa-solid fa-pen-ruler"></i> Manage listing</a>
+                <?php if ($__prof): ?><a href="<?= url('profile.php?slug=' . urlencode($__prof['slug'])) ?>"><i class="fa-regular fa-eye"></i> View listing</a><?php endif; ?>
               <?php else: ?>
-                <a href="<?= url('admin/members.php') ?>"><i class="fa-solid fa-users"></i> Members</a>
                 <a href="<?= url('admin/settings.php') ?>"><i class="fa-solid fa-gear"></i> Settings</a>
               <?php endif; ?>
             </nav>
