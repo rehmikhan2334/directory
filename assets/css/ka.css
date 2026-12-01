@@ -729,3 +729,4 @@ h1, h2, h3, h4 { color: var(--teal-ink); }
 }
 .chat-widget.open { flex-direction: column !important; } .chat-widget > * { flex-shrink: 0; } .chat-widget > .chat-body { flex: 1 1 auto !important; min-height: 0 !important; }
 .chat-widget > .chat-body { max-height: none !important; }
+.dc-row { display: flex; gap: 8px; align-items: stretch; } .dc-row input { flex: 1; min-width: 0; margin: 0 !important; height: 48px; } .dc-row .btn { height: 48px; margin: 0 !important; padding: 0 22px; }

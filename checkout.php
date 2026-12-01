@@ -105,7 +105,7 @@ require 'includes/header.php';
         <?= csrf_field() ?>
         <input type="hidden" name="plan" value="<?= (int)$plan['id'] ?>"><input type="hidden" name="cycle" value="<?= $cycle ?>">
         <label for="dc">Discount code (optional)</label>
-        <div style="display:flex;gap:8px"><input type="text" id="dc" name="discount_code" value="<?= e($code) ?>" style="text-transform:uppercase"><button class="btn btn-light" type="submit" name="apply" value="1">Apply</button></div>
+        <div class="dc-row"><input type="text" id="dc" name="discount_code" value="<?= e($code) ?>" placeholder="e.g. WELCOME10" style="text-transform:uppercase"><button class="btn btn-light" type="submit" name="apply" value="1">Apply</button></div>
         <?php if ($derr): ?><div class="alert alert-error" style="margin-top:10px"><?= e($derr) ?></div><?php elseif ($disc > 0): ?><div class="alert alert-success" style="margin-top:10px">Code applied: <?= money($disc) ?> off your first payment.</div><?php endif; ?>
 
         <label class="check" style="margin-top:18px !important"><input type="checkbox" name="agree" value="1"> I agree to the <a href="<?= url('page.php?slug=terms-of-service') ?>" target="_blank">Terms of Use</a>. My subscription renews automatically every <?= $cycle === 'yearly' ? 'year' : 'month' ?> until I cancel.</label>
