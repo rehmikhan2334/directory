@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # MySQL + PHP server (port 8080). PHP errors: /tmp/php-server.log
 cd "$(dirname "$0")/.."
-bash .devcontainer/db-start.sh || { echo "Pehle chalayein: bash .devcontainer/setup.sh"; exit 1; }
+bash .devcontainer/db-start.sh || { echo "Run this first: bash .devcontainer/setup.sh"; exit 1; }
 
 # --- PHP binary with mysqli ---
 PHPBIN=""
@@ -38,4 +38,9 @@ else
   echo "!! The site is not responding correctly. Server response:"
   echo "$OUT"
   echo "--- PHP log ---"; tail -5 /tmp/php-server.log
+fi
+
+# --- Watchdog: restart MySQL / PHP automatically if they stop (one instance only) ---
+if [ -z "$WATCH_CHILD" ] && ! pgrep -f ".devcontainer/watch.sh" >/dev/null 2>&1; then
+  setsid nohup bash .devcontainer/watch.sh >/dev/null 2>&1 &
 fi
