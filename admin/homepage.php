@@ -94,7 +94,8 @@ require '../includes/dash_header.php';
         <div>
           <label>Hero layout</label>
           <select name="hero[layout]">
-            <option value="studio" <?= $hero['layout'] === 'studio' ? 'selected' : '' ?>>Studio: animated map + live provider card (recommended)</option>
+            <option value="clinic" <?= $hero['layout'] === 'clinic' ? 'selected' : '' ?>>Clinic: photo hero with search bar (recommended)</option>
+            <option value="studio" <?= $hero['layout'] === 'studio' ? 'selected' : '' ?>>Studio: animated map + live provider card</option>
             <option value="split" <?= $hero['layout'] === 'split' ? 'selected' : '' ?>>Split: text left, photo right</option>
             <option value="background" <?= $hero['layout'] === 'background' ? 'selected' : '' ?>>Full background image</option>
           </select>
@@ -116,7 +117,7 @@ require '../includes/dash_header.php';
           </div>
         </div>
         <div>
-          <label>Side photo <span class="muted small">(split layout)</span></label>
+          <label>Hero photo <span class="muted small">(clinic and split layouts)</span></label>
           <?php if ($hero['side_image']): ?><img class="thumb-wide" src="<?= img_url($hero['side_image']) ?>" alt=""><?php endif; ?>
           <input type="file" name="hero_side" accept="image/*">
           <input type="text" name="hero[side_image]" value="<?= e($hero['side_image']) ?>" placeholder="or image URL" style="margin-top:6px">

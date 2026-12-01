@@ -4,7 +4,7 @@
 // Each request runs only one small query (the db_version check).
 // =====================================================
 
-define('DB_VERSION', 16);
+define('DB_VERSION', 17);
 
 function column_exists($table, $column)
 {
@@ -54,6 +54,7 @@ function run_migrations()
     if ($version < 14) migrate_v14();
     if ($version < 15) migrate_v15();
     if ($version < 16) migrate_v16();
+    if ($version < 17) migrate_v17();
 
     mysqli_query($conn, "INSERT INTO settings (skey, svalue) VALUES ('db_version', '" . DB_VERSION . "')
                          ON DUPLICATE KEY UPDATE svalue = VALUES(svalue)");
@@ -590,4 +591,15 @@ function migrate_v16()
 {
     require_once __DIR__ . '/functions.php';
     save_setting('demo_mode', '0');
+}
+
+/** v17: the Homepage Builder had no "clinic" option, so saving it switched the hero back to "studio". Restore clinic. */
+function migrate_v17()
+{
+    require_once __DIR__ . '/functions.php';
+    $saved = setting_json('homepage');
+    if (!empty($saved['hero']) && ($saved['hero']['layout'] ?? '') === 'studio') {
+        $saved['hero']['layout'] = 'clinic';
+        save_setting('homepage', json_encode($saved));
+    }
 }
