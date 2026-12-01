@@ -1,5 +1,5 @@
 <?php
-// "Get Quotes" - visitor request bhejta hai, system matching members ko lead deta hai
+// "Get Quotes" - a visitor sends a request; matching members receive it as a lead
 require 'includes/init.php';
 
 $categories = db_all("SELECT * FROM categories ORDER BY COALESCE(parent_id, id), parent_id IS NOT NULL, name");
@@ -13,12 +13,12 @@ if (is_post()) {
     $cityId = (int)post('city_id');
 
     if ($name === '' || !valid_email($email) || !$catId || post('message') === '') {
-        flash('error', 'Naam, sahi email, category aur message zaroori hain.');
+        flash('error', 'Please enter your name, a valid email, a category and a message.');
     } else {
         $leadId = db_exec("INSERT INTO leads (name, email, phone, message, category_id, city_id, source, user_id) VALUES (?, ?, ?, ?, ?, ?, 'quote', ?)",
             [$name, $email, post('phone'), post('message'), $catId, $cityId ?: null, current_user()['id'] ?? null]);
 
-        // Matching: same category (ya sub-category), same city, plan leads allow karta ho
+        // Matching: same category (or sub-category), same city, plan allows leads
         $sql = "SELECT u.id FROM users u
                 JOIN member_profiles p ON p.user_id = u.id
                 JOIN plans pl ON pl.id = u.plan_id
@@ -41,8 +41,8 @@ if (is_post()) {
                 'lead_phone' => post('phone'), 'lead_message' => post('message')]);
         }
         flash('success', count($matches)
-            ? 'Shukriya! Aapki request ' . count($matches) . ' professionals ko bhej di gayi hai. Woh jald rabta karenge.'
-            : 'Shukriya! Aapki request mil gayi hai. Hamari team jald rabta karegi.');
+            ? 'Thank you! Your request has been sent to ' . count($matches) . ' providers. They will contact you soon.'
+            : 'Thank you! We have received your request and our team will be in touch soon.');
         redirect('quote.php');
     }
 }

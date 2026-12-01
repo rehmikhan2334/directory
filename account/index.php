@@ -21,8 +21,8 @@ $pageTitle = 'My Dashboard';
 $pageIcon = 'fa-solid fa-house';
 require '../includes/account_header.php';
 ?>
-<?php if ($me['status'] === 'pending'): ?><div class="alert alert-info">Aapki listing admin approval ka intezar kar rahi hai. Approve hote hi search mein dikhegi.</div><?php endif; ?>
-<?php if ($pending): ?><div class="alert alert-info">Pending invoice: <b><?= e($pending['plan_name']) ?></b> — <?= money($pending['amount']) ?>. <a href="billing.php">Details dekhein</a></div><?php endif; ?>
+<?php if ($me['status'] === 'pending'): ?><div class="alert alert-info">Your listing is awaiting admin approval. It will appear in search as soon as it is approved.</div><?php endif; ?>
+<?php if ($pending): ?><div class="alert alert-info">Pending invoice: <b><?= e($pending['plan_name']) ?></b> — <?= money($pending['amount']) ?>. <a href="billing.php">View details</a></div><?php endif; ?>
 
 <div class="grid grid-4 stats">
   <?php foreach ($stats as [$ic, $v, $l]): ?><div class="card stat"><div class="stat-icon"><i class="<?= $ic ?>"></i></div><div><b><?= $v ?></b><span><?= $l ?></span></div></div><?php endforeach; ?>
@@ -73,7 +73,7 @@ require '../includes/account_header.php';
 <div class="panel" style="margin-top:24px">
   <div class="panel-head"><h2><i class="fa-regular fa-comments"></i> Recent Messages</h2><a class="btn btn-sm btn-light" href="messages.php">Open inbox</a></div>
   <div class="panel-body" style="padding:0">
-    <?php if (!$recentChats): ?><p class="muted" style="padding:22px;margin:0">Abhi koi chat nahi. Visitors aapki listing se live chat shuru kar sakte hain.</p><?php endif; ?>
+    <?php if (!$recentChats): ?><p class="muted" style="padding:22px;margin:0">No chats yet. Visitors can start a live chat from your listing.</p><?php endif; ?>
     <?php foreach ($recentChats as $c): ?>
       <a class="inbox-item" href="messages.php?c=<?= $c['id'] ?>">
         <div class="avatar"><?= e(mb_strtoupper(mb_substr($c['visitor_name'], 0, 1))) ?></div>

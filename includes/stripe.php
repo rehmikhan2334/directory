@@ -1,6 +1,6 @@
 <?php
-// Stripe (Checkout + Subscriptions + Webhooks) — bina SDK, sirf cURL.
-// Keys admin > Settings > Payments se aati hain. Key na ho to manual invoices chalti hain.
+// Stripe (Checkout + Subscriptions + Webhooks) — no SDK, cURL only.
+// Keys come from Admin > Settings > Payments. Without keys, manual invoices are used.
 
 function stripe_enabled()
 {
@@ -12,10 +12,10 @@ function stripe_currency()
     return strtolower(setting('stripe_currency', 'usd') ?: 'usd');
 }
 
-/** Stripe API call. Wapas: [array|null $data, string|null $error] */
+/** Stripe API call. Returns: [array|null $data, string|null $error] */
 function stripe_api($method, $path, $params = [])
 {
-    $url = (getenv('STRIPE_API_BASE') ?: 'https://api.stripe.com/v1/') . ltrim($path, '/'); // env override sirf local testing ke liye
+    $url = (getenv('STRIPE_API_BASE') ?: 'https://api.stripe.com/v1/') . ltrim($path, '/'); // env override for local testing only
     $ch = curl_init();
     $body = http_build_query($params);
     if ($method === 'GET' && $params) $url .= '?' . $body;
@@ -60,21 +60,21 @@ function stripe_verify_signature($payload, $header, $secret, $tolerance = 300)
     return false;
 }
 
-/** Plan price for a cycle (yearly agar set ho, warna monthly × 12) */
+/** Plan price for a cycle (yearly if set, otherwise monthly × 12) */
 function plan_price($plan, $cycle)
 {
     if ($cycle === 'yearly') return (float)($plan['price_yearly'] ?? 0) > 0 ? (float)$plan['price_yearly'] : (float)$plan['price'] * 12;
     return (float)$plan['price'];
 }
 
-/** Subscription ki current period end (purane aur naye API versions dono) */
+/** Subscription's current period end (old and new API versions) */
 function stripe_period_end($sub)
 {
     $ts = $sub['current_period_end'] ?? ($sub['items']['data'][0]['current_period_end'] ?? null);
     return $ts ? date('Y-m-d H:i:s', (int)$ts) : null;
 }
 
-/** Invoice object se subscription id */
+/** Subscription id from an invoice object */
 function stripe_invoice_sub($inv)
 {
     $s = $inv['subscription'] ?? ($inv['parent']['subscription_details']['subscription'] ?? null);
@@ -82,8 +82,8 @@ function stripe_invoice_sub($inv)
 }
 
 /**
- * Paid subscription activate / renew karo (idempotent — same stripe_ref dobara nahi likhta).
- * $ref = Stripe invoice ya checkout session id
+ * Activate / renew a paid subscription (idempotent — the same stripe_ref is never written twice).
+ * $ref = Stripe invoice or checkout session id
  */
 function activate_paid_plan($userId, $planId, $cycle, $periodEnd, $customerId, $subId, $ref, $amount)
 {
@@ -91,7 +91,7 @@ function activate_paid_plan($userId, $planId, $cycle, $periodEnd, $customerId, $
     $plan = db_one("SELECT * FROM plans WHERE id = ?", [(int)$planId]);
     if (!$u || !$plan) return false;
 
-    // Pehle se koi aur subscription chal rahi ho (plan change) to usay foran cancel karo
+    // If another subscription is already running (plan change), cancel it immediately
     if ($u['stripe_subscription_id'] && $subId && $u['stripe_subscription_id'] !== $subId) {
         stripe_api('DELETE', 'subscriptions/' . $u['stripe_subscription_id']);
     }
@@ -119,20 +119,20 @@ function activate_paid_plan($userId, $planId, $cycle, $periodEnd, $customerId, $
     return true;
 }
 
-/** Plan free par wapas (subscription khatam) */
+/** Move back to the free plan (subscription ended) */
 function downgrade_to_free($userId, $reason = 'canceled')
 {
     db_exec("UPDATE users SET plan_id = ?, subscription_status = ?, stripe_subscription_id = '', cancel_at_period_end = 0, plan_expires_at = NULL WHERE id = ?",
         [free_plan_id(), $reason, (int)$userId]);
 }
 
-/** Expired plans auto-downgrade (har request par sasta check, 1 dafa per 10 min) */
+/** Expired plans auto-downgrade (cheap check on each request, at most once per 10 minutes) */
 function expire_plans()
 {
     $last = (int)setting('plans_checked_at', '0');
     if (time() - $last < 600) return;
     save_setting('plans_checked_at', (string)time());
-    // 3 din grace: webhook der se aaye to renewal ko time mile
+    // 3-day grace period so a late webhook can still renew
     foreach (db_all("SELECT id, email, name FROM users WHERE plan_expires_at IS NOT NULL AND plan_expires_at < DATE_SUB(NOW(), INTERVAL 3 DAY) AND plan_id <> ?", [free_plan_id()]) as $u) {
         downgrade_to_free($u['id'], 'expired');
         send_email($u['email'], 'custom', ['name' => $u['name']], 'Your plan has expired - ' . setting('site_name'),

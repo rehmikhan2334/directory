@@ -1,5 +1,5 @@
 <?php
-// Live chat inbox: visitors ke messages aur jawab
+// Live chat inbox: messages from visitors and your replies
 require '_init.php';
 $id = (int)$me['id'];
 
@@ -19,7 +19,7 @@ $pageIcon = 'fa-regular fa-comments';
 require '../includes/account_header.php';
 ?>
 <?php if (!$convs): ?>
-  <div class="panel"><div class="empty"><i class="fa-regular fa-comments"></i><h3>Abhi koi chat nahi</h3><p>Jab koi visitor aapki listing se "Chat" karega, uske messages yahan aayenge.</p></div></div>
+  <div class="panel"><div class="empty"><i class="fa-regular fa-comments"></i><h3>No chats yet</h3><p>When a visitor starts a chat from your listing, their messages will appear here.</p></div></div>
 <?php else: ?>
 <div class="panel inbox">
   <div class="inbox-list">

@@ -21,9 +21,9 @@ if (is_post()) {
     $planId = (int)post('plan_id') ?: free_plan_id();
 
     $err = '';
-    if ($name === '' || $company === '' || !valid_email($email)) $err = 'Naam, company aur sahi email zaroori hain.';
-    elseif (db_val("SELECT COUNT(*) FROM users WHERE email = ? AND id <> ?", [$email, $id])) $err = 'Yeh email kisi aur member ka hai.';
-    elseif (!$id && strlen($password) < 6) $err = 'Naye member ke liye password (6+ characters) zaroori hai.';
+    if ($name === '' || $company === '' || !valid_email($email)) $err = 'Name, company and a valid email are required.';
+    elseif (db_val("SELECT COUNT(*) FROM users WHERE email = ? AND id <> ?", [$email, $id])) $err = 'This email belongs to another member.';
+    elseif (!$id && strlen($password) < 6) $err = 'New members need a password (6+ characters).';
 
     if ($err) {
         flash('error', $err);
@@ -46,20 +46,20 @@ if (is_post()) {
         db_exec("INSERT INTO member_profiles (company, slug, tagline, about, phone, website, address, city_id, user_id) VALUES (?,?,?,?,?,?,?,?,?)", array_merge($vals, [$id]));
     }
 
-    // Verification (sirf admin) — badge tabhi dikhta hai jab yahan tick ho
+    // Verification (admin only) — the badge only shows when this is ticked
     $wasVerified = (int)($profile['verified'] ?? 0);
     db_exec("UPDATE member_profiles SET verified = ?, state_code = ?, zip = ? WHERE user_id = ?", [post('verified') ? 1 : 0, strtoupper(substr(post('state_code'), 0, 2)), substr(post('zip'), 0, 20), $id]);
     if (post('verified') && !$wasVerified) log_activity('Provider verified', $company . ' (#' . $id . ')');
     db_exec("DELETE FROM member_treatments WHERE user_id = ?", [$id]);
     foreach (array_map('intval', $_POST['treatments'] ?? []) as $tid) db_exec("INSERT IGNORE INTO member_treatments (user_id, treatment_id) VALUES (?, ?)", [$id, $tid]);
 
-    // Admin ke liye category limit nahi
+    // No category limit for admin
     db_exec("DELETE FROM member_categories WHERE user_id = ?", [$id]);
     foreach (array_map('intval', $_POST['categories'] ?? []) as $cid) {
         db_exec("INSERT IGNORE INTO member_categories (user_id, category_id) VALUES (?, ?)", [$id, $cid]);
     }
 
-    flash('success', 'Member save ho gaya.');
+    flash('success', 'Member saved.');
     redirect('admin/member_edit.php?id=' . $id);
 }
 
@@ -76,7 +76,7 @@ require '../includes/dash_header.php';
       <h2>Account</h2>
       <label>Name *</label><input type="text" name="name" value="<?= e($u['name'] ?? '') ?>" required>
       <label>Email *</label><input type="email" name="email" value="<?= e($u['email'] ?? '') ?>" required>
-      <label>Password <?= $user ? '<small class="muted">(khali chhorein agar change nahi karna)</small>' : '*' ?></label>
+      <label>Password <?= $user ? '<small class="muted">(leave blank to keep current password)</small>' : '*' ?></label>
       <input type="password" name="password" <?= $user ? '' : 'required' ?>>
       <div class="form-row">
         <div><label>Plan</label>
@@ -86,7 +86,7 @@ require '../includes/dash_header.php';
           <select name="status"><?php foreach (['active', 'pending', 'suspended'] as $s): ?><option value="<?= $s ?>" <?= ($u['status'] ?? 'active') === $s ? 'selected' : '' ?>><?= ucfirst($s) ?></option><?php endforeach; ?></select>
         </div>
       </div>
-      <label>Admin notes <span class="muted small">(sirf admin ko dikhte hain)</span></label>
+      <label>Admin notes <span class="muted small">(visible to admins only)</span></label>
       <textarea name="notes" rows="3"><?= e($u['notes'] ?? '') ?></textarea>
       <?php if ($user): ?>
         <p class="muted small">Joined: <?= e($user['created_at']) ?> · Last login: <?= e($user['last_login'] ?: 'never') ?></p>

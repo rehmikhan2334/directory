@@ -1,4 +1,4 @@
-# Uploads folder mein PHP / scripts kabhi execute na hon
+# Never execute PHP / scripts in the uploads folder
 Options -Indexes
 <FilesMatch "\.(php|phtml|php\d|phar|pl|py|cgi|sh|asp|aspx|jsp)$">
   Require all denied

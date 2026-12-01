@@ -7,7 +7,7 @@ if (is_post()) {
     csrf_check();
     if (post('action') === 'delete') {
         db_exec("DELETE FROM discount_codes WHERE id = ?", [(int)post('id')]);
-        flash('success', 'Discount code delete ho gaya.');
+        flash('success', 'Discount code deleted.');
         redirect('admin/discounts.php');
     }
     $code = strtoupper(preg_replace('/[^A-Za-z0-9_-]/', '', post('code')));
@@ -15,15 +15,15 @@ if (is_post()) {
     $vals = [$code, post('type') === 'fixed' ? 'fixed' : 'percent', max(0, (float)post('value')), ((int)post('plan_id')) ?: null,
              max(0, (int)post('max_uses')), post('expires_at') ?: null, post('status') === 'inactive' ? 'inactive' : 'active'];
     if ($code === '' || (float)post('value') <= 0) {
-        flash('error', 'Code aur value zaroori hain.');
+        flash('error', 'Code and value are required.');
     } elseif (db_val("SELECT COUNT(*) FROM discount_codes WHERE code = ? AND id <> ?", [$code, $did])) {
-        flash('error', 'Yeh code pehle se maujood hai.');
+        flash('error', 'This code already exists.');
     } elseif ($did) {
         db_exec("UPDATE discount_codes SET code=?, type=?, value=?, plan_id=?, max_uses=?, expires_at=?, status=? WHERE id=?", array_merge($vals, [$did]));
-        flash('success', 'Discount code update ho gaya.');
+        flash('success', 'Discount code updated.');
     } else {
         db_exec("INSERT INTO discount_codes (code, type, value, plan_id, max_uses, expires_at, status) VALUES (?,?,?,?,?,?,?)", $vals);
-        flash('success', 'Discount code ban gaya.');
+        flash('success', 'Discount code created.');
     }
     redirect('admin/discounts.php');
 }
@@ -53,7 +53,7 @@ require '../includes/dash_header.php';
           </td>
         </tr>
       <?php endforeach; ?>
-      <?php if (!$codes): ?><tr><td colspan="7" class="muted">Abhi koi discount code nahi.</td></tr><?php endif; ?>
+      <?php if (!$codes): ?><tr><td colspan="7" class="muted">No discount codes yet.</td></tr><?php endif; ?>
     </table>
   </div>
   <div class="card">

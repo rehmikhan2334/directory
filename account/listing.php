@@ -12,7 +12,7 @@ $sections = [
 ];
 $section = isset($sections[get('section')]) ? get('section') : 'basic';
 
-// Listing row na ho to bana do
+// Create the listing row if it does not exist
 if (!$myProfile) {
     db_exec("INSERT INTO member_profiles (user_id, company, slug) VALUES (?, ?, ?)", [$id, $me['name'], unique_slug('member_profiles', $me['name'], 0, 'user_id')]);
     $myProfile = db_one("SELECT * FROM member_profiles WHERE user_id = ?", [$id]);
@@ -32,7 +32,7 @@ if (is_post()) {
         $website = post('website');
         if ($website !== '' && !preg_match('#^https?://#i', $website)) $website = 'https://' . $website;
         $cityId = ((int)post('city_id')) ?: null;
-        // City badli ho aur map location set na ho to city ka center
+        // If the city changed and no map location is set, use the city's centre
         $lat = $p['lat'];
         $lng = $p['lng'];
         if ($cityId && ($cityId != $p['city_id'] || $lat === null)) {

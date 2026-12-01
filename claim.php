@@ -8,7 +8,7 @@ if (!$m || setting('enable_claims', '1') !== '1') redirect('search.php');
 if (is_post()) {
     csrf_check();
     if (post('name') === '' || !valid_email(post('email'))) {
-        flash('error', 'Naam aur sahi email zaroori hain.');
+        flash('error', 'Please enter your name and a valid email.');
     } else {
         db_exec("INSERT INTO claims (member_id, name, email, phone, role, message) VALUES (?, ?, ?, ?, ?, ?)",
             [(int)$m['uid'], post('name'), post('email'), post('phone'), post('role'), post('message')]);

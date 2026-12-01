@@ -1,5 +1,5 @@
 <?php
-// Admin area ke har page ke top par
+// Included at the top of every admin page
 require __DIR__ . '/../includes/init.php';
 require_admin();
 
@@ -46,7 +46,7 @@ $adminPages = [
     'demo.php'           => ['fa-solid fa-flask', 'Demo Data', 'superadmin', 'System'],
     'password.php'       => ['fa-solid fa-key', 'My Password', null, 'System'],
 ];
-// Sub-pages jo menu mein nahi hain, lekin permission chahiye
+// Sub-pages that are not in the menu but still need a permission
 $subPagePerms = ['member_edit.php' => 'members', 'import.php' => 'members', 'impersonate.php' => 'members'];
 
 $canPage = function ($perm) {
@@ -58,7 +58,7 @@ $canPage = function ($perm) {
 $thisFile = basename($_SERVER['SCRIPT_NAME']);
 $needPerm = $adminPages[$thisFile][2] ?? ($subPagePerms[$thisFile] ?? null);
 if (!$canPage($needPerm)) {
-    flash('error', 'Aapko is section ki permission nahi hai.');
+    flash('error', 'You do not have permission to access this section.');
     redirect('admin/index.php');
 }
 
@@ -69,7 +69,7 @@ foreach ($adminPages as $file => [$icon, $label, $perm, $group]) {
     if ($canPage($perm)) $menuGroups[$group][$file] = [$icon, $label];
 }
 
-// Har POST action ka activity log
+// Activity log for every POST action
 if (is_post() && !in_array($thisFile, ['password.php'], true)) {
     $act = post('action') ?: 'save';
     $what = ucfirst(str_replace(['.php', '_'], ['', ' '], $thisFile));

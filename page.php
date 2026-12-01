@@ -28,7 +28,7 @@ require 'includes/header.php';
 </section>
 <div class="container section narrow-wide">
   <article class="card prose" style="padding:40px">
-    <?php // Admin ka likha hua HTML content (sirf admin/staff edit kar sakte hain) ?>
+    <?php // HTML content written by admin (only admin/staff can edit it) ?>
     <?= $page['content'] ?>
   </article>
 </div>

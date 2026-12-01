@@ -1,5 +1,5 @@
 <?php
-// Email verification: link se account verify, aur dobara link bhejna
+// Email verification: verify the account from the link, or resend the link
 require 'includes/init.php';
 
 $token = get('token');

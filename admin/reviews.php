@@ -14,7 +14,7 @@ if (is_post()) {
         flash('success', 'Review ' . $action . '.');
     } elseif ($action === 'delete') {
         db_exec("DELETE FROM reviews WHERE id = ?", [$rid]);
-        flash('success', 'Review delete ho gaya.');
+        flash('success', 'Review deleted.');
     }
     redirect('admin/reviews.php?status=' . urlencode(get('status', 'pending')));
 }
@@ -29,7 +29,7 @@ require '../includes/dash_header.php';
 <div class="tabs">
   <?php foreach (['pending', 'approved', 'rejected'] as $s): ?><a class="<?= $status === $s ? 'active' : '' ?>" href="?status=<?= $s ?>"><?= ucfirst($s) ?></a><?php endforeach; ?>
 </div>
-<?php if (!$reviews): ?><div class="card empty">Koi review nahi.</div><?php endif; ?>
+<?php if (!$reviews): ?><div class="card empty">No reviews.</div><?php endif; ?>
 <?php foreach ($reviews as $r): ?>
   <div class="card">
     <div class="lead-head">

@@ -1,5 +1,5 @@
 <?php
-// Forgot password: email par reset link (1 ghante ke liye valid)
+// Forgot password: reset link by email (valid for 1 hour)
 require 'includes/init.php';
 if (is_logged_in()) redirect(dashboard_url());
 

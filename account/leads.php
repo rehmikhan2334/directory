@@ -8,7 +8,7 @@ $leads = db_all("SELECT l.*, lm.is_read, c.name AS category, ci.name AS city
                  LEFT JOIN cities ci ON ci.id = l.city_id
                  WHERE lm.member_id = ? ORDER BY l.id DESC", [$id]);
 
-// Page khulte hi sab leads "read" mark
+// Mark all leads as "read" when the page opens
 db_exec("UPDATE lead_matches SET is_read = 1 WHERE member_id = ?", [$id]);
 
 $pageTitle = 'Leads';
@@ -16,9 +16,9 @@ $pageIcon = 'fa-solid fa-inbox';
 require '../includes/account_header.php';
 ?>
 <?php if (!$myPlan['receive_leads']): ?>
-  <div class="alert alert-info">Aapke current plan mein "Get Quotes" leads shamil nahi hain. <a href="billing.php">Upgrade karein</a>. Profile se aane wale direct messages yahan zaroor aayenge.</div>
+  <div class="alert alert-info">Your current plan does not include "Get Quotes" leads. <a href="billing.php">Upgrade your plan</a>. Direct messages from your profile will still appear here.</div>
 <?php endif; ?>
-<?php if (!$leads): ?><div class="card empty">Abhi koi lead nahi aayi.</div><?php endif; ?>
+<?php if (!$leads): ?><div class="card empty">No leads yet.</div><?php endif; ?>
 <?php foreach ($leads as $l): ?>
   <div class="card lead<?= $l['is_read'] ? '' : ' unread' ?>">
     <div class="lead-head">

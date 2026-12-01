@@ -2,7 +2,7 @@
 $u = current_user();
 $currentPage = basename($_SERVER['SCRIPT_NAME']);
 $navActive = fn($file, $extra = true) => ($currentPage === $file && $extra) ? ' class="active"' : '';
-// Maintenance mode: admin/staff ke ilawa sab ko notice
+// Maintenance mode: show a notice to everyone except admin/staff
 if (setting('maintenance_mode') === '1' && !is_admin() && !in_array($currentPage, ['login.php'], true)) {
     http_response_code(503);
     echo '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' . e(setting('site_name')) . '</title>'
@@ -48,7 +48,7 @@ if ($__img !== '' && !preg_match('#^https?://#', $__img)) $__img = site_base_url
 <link rel="stylesheet" href="<?= url('assets/css/style.css') ?>?v=5">
 <link rel="stylesheet" href="<?= url('assets/css/theme.css') ?>?v=6">
 <link rel="stylesheet" href="<?= url('assets/css/modern.css') ?>?v=2">
-<link rel="stylesheet" href="<?= url('assets/css/ka.css') ?>?v=2">
+<link rel="stylesheet" href="<?= url('assets/css/ka.css') ?>?v=3">
 <style>:root{--primary:<?= e(setting('primary_color', '#0e5c63')) ?>;--accent:<?= e(setting('accent_color', '#f97316')) ?>;--dark:<?= e(setting('dark_color', '#1f2d41')) ?>;--hero-photo:url('<?= str_replace(["'", '<', '\\'], '', html_entity_decode(img_url(setting('page_hero_image', stock_img(2437296, 1920))))) ?>');}</style>
 <?php if (setting('favicon')): ?><link rel="icon" href="<?= img_url(setting('favicon')) ?>"><?php else: ?>
 <link rel="icon" type="image/svg+xml" href="<?= url('assets/brand/favicon.svg') ?>"><link rel="icon" type="image/png" sizes="32x32" href="<?= url('assets/brand/favicon-32.png') ?>"><link rel="apple-touch-icon" href="<?= url('assets/brand/apple-touch-icon.png') ?>"><?php endif; ?>
@@ -60,7 +60,7 @@ if ($__img !== '' && !preg_match('#^https?://#', $__img)) $__img = site_base_url
 </head>
 <body>
 <?php if (!empty($_SESSION['impersonator_id'])): ?>
-<div class="impersonate-bar"><i class="fa-solid fa-user-secret"></i> Aap member ke taur par logged in hain. <a href="<?= url('admin/stop_impersonate.php') ?>">Admin par wapas jayein</a></div>
+<div class="impersonate-bar"><i class="fa-solid fa-user-secret"></i> You are logged in as a member. <a href="<?= url('admin/stop_impersonate.php') ?>">Return to admin</a></div>
 <?php endif; ?>
 <?php if (setting('demo_mode') === '1'): ?>
 <div class="demo-bar"><i class="fa-solid fa-flask"></i> Demo site — provider listings, reviews and people shown here are fictional samples, not real healthcare providers.</div>

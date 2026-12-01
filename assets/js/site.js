@@ -77,3 +77,66 @@ document.querySelectorAll('[data-nl] form').forEach(function (f) {
       }).catch(function () { f.submit(); });
   });
 });
+
+/* Custom category dropdown for the hero search (enhances the native <select>) */
+(function () {
+  document.querySelectorAll('[data-ks-select]').forEach(function (field) {
+    var sel = field.querySelector('select'), label = field.querySelector('b');
+    if (!sel) return;
+    var allText = label.textContent;
+    var btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'ks-btn';
+    btn.setAttribute('aria-haspopup', 'listbox'); btn.setAttribute('aria-expanded', 'false');
+    btn.innerHTML = '<em></em><i class="fa-solid fa-chevron-down" aria-hidden="true"></i>';
+    var menu = document.createElement('ul');
+    menu.className = 'ks-menu'; menu.setAttribute('role', 'listbox'); menu.tabIndex = -1;
+    var items = [];
+    Array.prototype.forEach.call(sel.options, function (o, i) {
+      var li = document.createElement('li');
+      li.setAttribute('role', 'option'); li.dataset.value = o.value; li.id = 'ksopt-' + i;
+      var ic = o.value === '' ? 'fa-solid fa-border-all' : (o.dataset.icon || 'fa-solid fa-stethoscope');
+      li.innerHTML = '<span class="ks-ic"><i class="' + ic + '"></i></span><span class="ks-txt"></span><i class="fa-solid fa-check ks-tick" aria-hidden="true"></i>';
+      li.querySelector('.ks-txt').textContent = o.value === '' ? 'All categories' : o.text;
+      li.addEventListener('click', function () { choose(i); close(); btn.focus(); });
+      li.addEventListener('mousemove', function () { hl(i); });
+      menu.appendChild(li); items.push(li);
+    });
+    sel.hidden = true; sel.tabIndex = -1;
+    sel.parentNode.appendChild(btn); field.appendChild(menu);
+    field.classList.add('enhanced');
+    var cur = 0;
+    function hl(i) { items.forEach(function (li, k) { li.classList.toggle('hl', k === i); }); cur = i; menu.setAttribute('aria-activedescendant', items[i].id); }
+    function choose(i) {
+      sel.selectedIndex = i;
+      items.forEach(function (li, k) { li.classList.toggle('sel', k === i); li.setAttribute('aria-selected', k === i ? 'true' : 'false'); });
+      var o = sel.options[i];
+      label.textContent = o.value === '' ? allText : o.text;
+      btn.querySelector('em').textContent = o.value === '' ? o.text : 'Category selected';
+      field.classList.toggle('has-val', o.value !== '');
+    }
+    function open() { field.classList.add('open'); btn.setAttribute('aria-expanded', 'true'); hl(sel.selectedIndex); var a = items[sel.selectedIndex]; if (a) menu.scrollTop = a.offsetTop - 60; }
+    function close() { field.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); }
+    choose(sel.selectedIndex);
+    btn.addEventListener('click', function (e) { e.stopPropagation(); field.classList.contains('open') ? close() : open(); });
+    field.addEventListener('click', function (e) { if (e.target === field || e.target.tagName === 'B' || e.target.classList.contains('fa-table-cells-large')) { e.stopPropagation(); open(); btn.focus(); } });
+    btn.addEventListener('keydown', function (e) {
+      var isOpen = field.classList.contains('open');
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault(); if (!isOpen) return open();
+        hl((cur + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length);
+        items[cur].scrollIntoView({ block: 'nearest' });
+      } else if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault(); if (isOpen) { choose(cur); close(); } else open();
+      } else if (e.key === 'Escape' || e.key === 'Tab') close();
+    });
+    document.addEventListener('click', function (e) { if (!field.contains(e.target)) close(); });
+  });
+
+  document.querySelectorAll('.ks-loc').forEach(function (f) {
+    var inp = f.querySelector('input'), x = f.querySelector('.ks-clear');
+    if (!inp || !x) return;
+    function upd() { x.hidden = !inp.value; }
+    inp.addEventListener('input', upd); upd();
+    x.addEventListener('click', function () { inp.value = ''; upd(); inp.focus(); });
+  });
+})();

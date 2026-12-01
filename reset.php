@@ -1,5 +1,5 @@
 <?php
-// Reset password (forgot.php ke link se)
+// Reset password (from the forgot.php link)
 require 'includes/init.php';
 
 $token = get('token') ?: post('token');

@@ -1,5 +1,5 @@
 <?php
-// Favorites toggle (JSON) — logged-in users ke liye server-side save
+// Favorites toggle (JSON) — saved server-side for logged-in users
 require 'includes/init.php';
 header('Content-Type: application/json');
 $u = current_user();

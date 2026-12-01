@@ -7,7 +7,7 @@ if (is_post()) {
     csrf_check();
     if (post('action') === 'reset') {
         save_setting('menus', '');
-        flash('success', 'Menus default par reset ho gaye.');
+        flash('success', 'Menus reset to default.');
         redirect('admin/menus.php');
     }
     $out = [];
@@ -20,7 +20,7 @@ if (is_post()) {
         }
     }
     save_setting('menus', json_encode($out, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
-    flash('success', 'Menus save ho gaye.');
+    flash('success', 'Menus saved.');
     redirect('admin/menus.php');
 }
 
@@ -39,11 +39,11 @@ require '../includes/dash_header.php';
           <?php foreach ($items as $i => $it): ?>
             <div class="menu-row">
               <input type="text" name="menu[<?= $key ?>][<?= $i ?>][label]" value="<?= e($it['label']) ?>" placeholder="New link label">
-              <input type="text" name="menu[<?= $key ?>][<?= $i ?>][url]" value="<?= e($it['url']) ?>" placeholder="search.php ya https://...">
+              <input type="text" name="menu[<?= $key ?>][<?= $i ?>][url]" value="<?= e($it['url']) ?>" placeholder="search.php or https://...">
               <button type="button" class="btn btn-sm btn-light" onclick="this.parentNode.querySelectorAll('input').forEach(i=>i.value='')" title="Remove"><i class="fa-solid fa-xmark"></i></button>
             </div>
           <?php endforeach; ?>
-          <p class="help">Link hatane ke liye label khali kar dein. Naye link ke liye khali rows bharein (save ke baad aur khali rows aa jayengi).</p>
+          <p class="help">Clear a label to remove that link. Fill in the empty rows to add links (more empty rows appear after saving).</p>
         </div>
       <?php endforeach; ?>
       <button class="btn btn-lg" type="submit"><i class="fa-solid fa-floppy-disk"></i> Save Menus</button>
@@ -57,11 +57,11 @@ require '../includes/dash_header.php';
       <div class="row-item"><code>contact.php</code><span class="muted small">Contact</span></div>
       <?php foreach (post_types() as $t => $l): ?><div class="row-item"><code>posts.php?type=<?= $t ?></code><span class="muted small"><?= e($l) ?></span></div><?php endforeach; ?>
       <?php foreach ($pagesList as $p): ?><div class="row-item"><code>page.php?slug=<?= e($p['slug']) ?></code><span class="muted small"><?= e($p['title']) ?></span></div><?php endforeach; ?>
-      <p class="help" style="margin-top:12px">"Company" footer column khud Pages se banta hai (jin pages par "Footer mein dikhayein" on hai).</p>
+      <p class="help" style="margin-top:12px">The "Company" footer column is built from Pages that have "Show link in footer" turned on.</p>
     </div>
   </div>
 </form>
-<form method="post" onsubmit="return confirm('Saare menus default par reset karein?')" style="margin-top:14px">
+<form method="post" onsubmit="return confirm('Reset all menus to default?')" style="margin-top:14px">
   <?= csrf_field() ?><input type="hidden" name="action" value="reset"><button class="btn btn-sm btn-light"><i class="fa-solid fa-rotate-left"></i> Reset to default</button>
 </form>
 <?php require '../includes/dash_footer.php'; ?>

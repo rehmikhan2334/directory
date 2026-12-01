@@ -1,6 +1,6 @@
 -- =====================================================
 -- Brilliant Directory - Database Schema (MySQL / MariaDB)
--- phpMyAdmin > Import se yeh file import karein
+-- Import this file via phpMyAdmin > Import
 -- =====================================================
 
 SET NAMES utf8mb4;
@@ -177,7 +177,7 @@ CREATE TABLE settings (
 -- =====================================================
 -- Demo data
 -- Admin login:  admin@example.com  / admin123
--- Member login: member@example.com / member123 (sab demo members ka password: member123)
+-- Member login: member@example.com / member123 (all demo members use the password: member123)
 -- =====================================================
 
 INSERT INTO plans (id, name, description, price, billing_cycle, max_photos, max_categories, max_posts, search_priority, featured, show_contact, receive_leads, sort_order) VALUES

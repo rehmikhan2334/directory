@@ -1,5 +1,5 @@
 <?php
-// Homepage Builder: hero section aur har section admin se control hota hai
+// Homepage Builder: the hero and every section are controlled from admin
 require '_init.php';
 
 $cfg = homepage_config();
@@ -10,7 +10,7 @@ if (is_post()) {
 
     if (post('action') === 'reset') {
         save_setting('homepage', '');
-        flash('success', 'Homepage default settings par reset ho gaya.');
+        flash('success', 'Homepage reset to default settings.');
         redirect('admin/homepage.php');
     }
 
@@ -67,7 +67,7 @@ if (is_post()) {
     }
 
     save_setting('homepage', json_encode(['hero' => $hero, 'sections' => $sections], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
-    flash('success', 'Homepage save ho gaya. Website par changes live hain.');
+    flash('success', 'Homepage saved. Your changes are now live.');
     redirect('admin/homepage.php');
 }
 
@@ -78,7 +78,7 @@ require '../includes/dash_header.php';
 <form method="post" enctype="multipart/form-data" class="form">
   <?= csrf_field() ?>
   <div class="card welcome">
-    <div><h2>Homepage Builder</h2><p>Hero section, har section ka title, on/off aur order yahan se control karein.</p></div>
+    <div><h2>Homepage Builder</h2><p>Control the hero and each section's title, visibility and order here.</p></div>
     <div class="actions">
       <a class="btn btn-light" href="<?= url('index.php') ?>" target="_blank"><i class="fa-solid fa-eye"></i> Preview</a>
       <button class="btn btn-light" type="submit"><i class="fa-solid fa-floppy-disk"></i> Save Homepage</button>
@@ -102,7 +102,7 @@ require '../includes/dash_header.php';
           <input type="text" name="hero[badge]" value="<?= e($hero['badge']) ?>">
           <label>Main heading</label>
           <input type="text" name="hero[title]" value="<?= e($hero['title']) ?>">
-          <label>Highlighted words <span class="muted small">(heading ka hissa jo gradient color mein dikhe)</span></label>
+          <label>Highlighted words <span class="muted small">(part of the heading shown in the accent colour)</span></label>
           <input type="text" name="hero[highlight]" value="<?= e($hero['highlight']) ?>">
           <label>Sub heading</label>
           <textarea name="hero[subtitle]" rows="3"><?= e($hero['subtitle']) ?></textarea>
@@ -119,7 +119,7 @@ require '../includes/dash_header.php';
           <label>Side photo <span class="muted small">(split layout)</span></label>
           <?php if ($hero['side_image']): ?><img class="thumb-wide" src="<?= img_url($hero['side_image']) ?>" alt=""><?php endif; ?>
           <input type="file" name="hero_side" accept="image/*">
-          <input type="text" name="hero[side_image]" value="<?= e($hero['side_image']) ?>" placeholder="ya image URL" style="margin-top:6px">
+          <input type="text" name="hero[side_image]" value="<?= e($hero['side_image']) ?>" placeholder="or image URL" style="margin-top:6px">
           <label>Background image</label>
           <?php if ($hero['bg_image']): ?><img class="thumb-wide" src="<?= img_url($hero['bg_image']) ?>" alt=""><?php endif; ?>
           <input type="file" name="hero_bg" accept="image/*">
@@ -128,16 +128,16 @@ require '../includes/dash_header.php';
           <label>Dark overlay: <b id="ovv"><?= (int)$hero['overlay'] ?>%</b></label>
           <input type="range" name="hero[overlay]" min="0" max="100" value="<?= (int)$hero['overlay'] ?>" oninput="document.getElementById('ovv').textContent=this.value+'%'" style="width:100%">
           <div class="checks" style="margin-top:16px">
-            <label class="check"><input type="checkbox" name="hero[show_search]" value="1" <?= $hero['show_search'] ? 'checked' : '' ?>> Search box dikhayein</label>
-            <label class="check"><input type="checkbox" name="hero[show_popular]" value="1" <?= $hero['show_popular'] ? 'checked' : '' ?>> Popular searches dikhayein</label>
-            <label class="check"><input type="checkbox" name="hero[show_stats]" value="1" <?= $hero['show_stats'] ? 'checked' : '' ?>> Stats (businesses, reviews...) dikhayein</label>
+            <label class="check"><input type="checkbox" name="hero[show_search]" value="1" <?= $hero['show_search'] ? 'checked' : '' ?>> Show search box</label>
+            <label class="check"><input type="checkbox" name="hero[show_popular]" value="1" <?= $hero['show_popular'] ? 'checked' : '' ?>> Show popular searches</label>
+            <label class="check"><input type="checkbox" name="hero[show_stats]" value="1" <?= $hero['show_stats'] ? 'checked' : '' ?>> Show stats (providers, reviews...)</label>
           </div>
         </div>
       </div>
     </div>
   </details>
 
-  <h3 style="margin:28px 0 12px">Homepage Sections <span class="muted small" style="font-weight:400">· order number chhota = upar</span></h3>
+  <h3 style="margin:28px 0 12px">Homepage Sections <span class="muted small" style="font-weight:400">· lower order number = higher on the page</span></h3>
   <?php foreach ($cfg['sections'] as $k => $sec): ?>
     <details class="acc">
       <summary>
@@ -149,11 +149,11 @@ require '../includes/dash_header.php';
       <div class="acc-body">
         <div class="form-row">
           <div><label>Order</label><input type="number" name="sec[<?= $k ?>][order]" value="<?= (int)$sec['order'] ?>"></div>
-          <?php if (isset($sec['limit'])): ?><div><label>Kitne items dikhayein</label><input type="number" min="1" max="24" name="sec[<?= $k ?>][limit]" value="<?= (int)$sec['limit'] ?>"></div><?php endif; ?>
+          <?php if (isset($sec['limit'])): ?><div><label>Number of items</label><input type="number" min="1" max="24" name="sec[<?= $k ?>][limit]" value="<?= (int)$sec['limit'] ?>"></div><?php endif; ?>
           <div><label>Small label (eyebrow)</label><input type="text" name="sec[<?= $k ?>][eyebrow]" value="<?= e($sec['eyebrow']) ?>"></div>
         </div>
         <?php if ($k === 'ad'): ?>
-          <p class="muted small" style="margin-top:12px">Yeh section "Banner Ads" mein position <b>home_middle</b> wala active ad dikhata hai.</p>
+          <p class="muted small" style="margin-top:12px">This section shows the active ad from "Banner Ads" with position <b>home_middle</b>.</p>
         <?php endif; ?>
         <label>Title</label><input type="text" name="sec[<?= $k ?>][title]" value="<?= e($sec['title']) ?>">
         <label>Subtitle</label><input type="text" name="sec[<?= $k ?>][subtitle]" value="<?= e($sec['subtitle']) ?>">
@@ -167,7 +167,7 @@ require '../includes/dash_header.php';
               <input type="text" name="sec[how][steps][<?= $i ?>][text]" value="<?= e($st['text']) ?>" placeholder="Short description">
             </div>
           <?php endforeach; ?>
-          <p class="help">Khali title wala step show nahi hoga. Icons: fontawesome.com/icons</p>
+          <p class="help">Steps with an empty title are hidden. Icons: fontawesome.com/icons</p>
         <?php endif; ?>
         <?php if ($k === 'trust'): ?>
           <label>Points <span class="muted small">({count} = total businesses)</span></label>
@@ -190,7 +190,7 @@ require '../includes/dash_header.php';
           <label>Image</label>
           <?php if ($sec['image']): ?><img class="thumb-wide" src="<?= img_url($sec['image']) ?>" alt=""><?php endif; ?>
           <input type="file" name="providers_img" accept="image/*">
-          <input type="text" name="sec[providers][image]" value="<?= e($sec['image']) ?>" placeholder="ya image URL" style="margin-top:6px">
+          <input type="text" name="sec[providers][image]" value="<?= e($sec['image']) ?>" placeholder="or image URL" style="margin-top:6px">
         <?php endif; ?>
         <?php if ($k === 'cta'): ?>
           <div class="form-row">
@@ -208,7 +208,7 @@ require '../includes/dash_header.php';
     <button class="btn btn-lg" type="submit"><i class="fa-solid fa-floppy-disk"></i> Save Homepage</button>
   </div>
 </form>
-<form method="post" onsubmit="return confirm('Homepage ki saari settings default par reset karein?')" style="margin-top:14px">
+<form method="post" onsubmit="return confirm('Reset all homepage settings to default?')" style="margin-top:14px">
   <?= csrf_field() ?><input type="hidden" name="action" value="reset">
   <button class="btn btn-sm btn-light" type="submit"><i class="fa-solid fa-rotate-left"></i> Reset to default</button>
 </form>

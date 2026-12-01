@@ -6,7 +6,7 @@ if (is_post()) {
     $inv = db_one("SELECT * FROM invoices WHERE id = ?", [(int)post('id')]);
     if ($inv && post('action') === 'paid' && $inv['status'] !== 'paid') {
         db_exec("UPDATE invoices SET status = 'paid', paid_at = NOW(), method = ? WHERE id = ?", [post('method') ?: 'manual', (int)$inv['id']]);
-        // Manual payment: plan ek period (month / year) ke liye active
+        // Manual payment: activate the plan for one period (month / year)
         $cyc = ($inv['billing_cycle'] ?? 'monthly') === 'yearly' ? 'yearly' : 'monthly';
         if ($inv['plan_id']) db_exec("UPDATE users SET plan_id = ?, billing_cycle = ?, subscription_status = 'active', cancel_at_period_end = 0,
             plan_expires_at = DATE_ADD(GREATEST(NOW(), COALESCE(plan_expires_at, NOW())), INTERVAL " . ($cyc === 'yearly' ? '1 YEAR' : '1 MONTH') . ") WHERE id = ?",
@@ -14,10 +14,10 @@ if (is_post()) {
         if ($inv['discount_code']) db_exec("UPDATE discount_codes SET used = used + 1 WHERE code = ?", [$inv['discount_code']]);
         $iu = db_one("SELECT u.name, u.email, pl.name AS plan FROM users u LEFT JOIN plans pl ON pl.id = ? WHERE u.id = ?", [(int)$inv['plan_id'], (int)$inv['user_id']]);
         if ($iu) send_email($iu['email'], 'invoice_paid', ['name' => $iu['name'], 'plan' => $iu['plan'], 'amount' => money($inv['amount'])]);
-        flash('success', 'Invoice paid mark ho gayi aur member ka plan activate ho gaya.');
+        flash('success', 'Invoice marked as paid and the member\'s plan is now active.');
     } elseif ($inv && post('action') === 'cancelled') {
         db_exec("UPDATE invoices SET status = 'cancelled' WHERE id = ?", [(int)$inv['id']]);
-        flash('success', 'Invoice cancel ho gayi.');
+        flash('success', 'Invoice cancelled.');
     }
     redirect('admin/invoices.php?status=' . urlencode(get('status')));
 }
@@ -55,7 +55,7 @@ require '../includes/dash_header.php';
         <?php endif; ?></td>
       </tr>
     <?php endforeach; ?>
-    <?php if (!$invoices): ?><tr><td colspan="8" class="muted">Koi invoice nahi.</td></tr><?php endif; ?>
+    <?php if (!$invoices): ?><tr><td colspan="8" class="muted">No invoices.</td></tr><?php endif; ?>
   </table>
 </div>
 <?php require '../includes/dash_footer.php'; ?>

@@ -1,5 +1,5 @@
 <?php
-// Patient / user area ke har page ke top par
+// Included at the top of every patient / user area page
 require __DIR__ . '/../includes/init.php';
 require_user();
 $me = current_user();

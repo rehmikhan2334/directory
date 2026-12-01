@@ -27,8 +27,8 @@ function distance_sql()
 }
 
 /**
- * "loc" free text ko samjho: ZIP, state (code/name), "City, ST" ya city name.
- * Wapas: ['type' => zip|state|city|text, ...]
+ * Parse the free-text "loc": ZIP, state (code/name), "City, ST" or a city name.
+ * Returns: ['type' => zip|state|city|text, ...]
  */
 function parse_location($loc)
 {
@@ -46,7 +46,7 @@ function parse_location($loc)
 
 /**
  * $filters: q, category_id, city_id, state, zip, loc_text, treatment (slug), telehealth, insurance, accepting,
- *           verified, rating, lat, lng, radius, sort.  Wapas: [rows, total]
+ *           verified, rating, lat, lng, radius, sort.  Returns: [rows, total]
  */
 function search_members($filters, $limit = 12, $offset = 0)
 {
@@ -72,7 +72,7 @@ function search_members($filters, $limit = 12, $offset = 0)
     if (!empty($filters['city_id'])) { $where[] = "p.city_id = ?"; $params[] = (int)$filters['city_id']; }
     if (!empty($filters['state'])) { $where[] = "p.state_code = ?"; $params[] = $filters['state']; }
     if (!empty($filters['zip'])) {
-        // Exact ZIP ya same 3-digit area
+        // Exact ZIP or the same 3-digit area
         $where[] = "(p.zip = ? OR LEFT(p.zip, 3) = ?)";
         array_push($params, $filters['zip'], substr($filters['zip'], 0, 3));
     }
@@ -125,7 +125,7 @@ function search_members($filters, $limit = 12, $offset = 0)
 /**
  * Natural-language search: "PTSD clinic in Austin with telehealth that takes insurance"
  * -> treatment=ptsd, category=Clinics, city=Austin, telehealth=1, insurance=1. Uses only real DB values.
- * Wapas: [filters array, leftover keyword text, human summary]
+ * Returns: [filters array, leftover keyword text, human summary]
  */
 function parse_natural_query($q)
 {

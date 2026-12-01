@@ -1,11 +1,11 @@
 <?php
 // =====================================================
 // MySQLi database connection + simple helper functions
-// Saari queries prepared statements se hoti hain (SQL injection safe)
+// All queries use prepared statements (safe from SQL injection)
 // =====================================================
 
 if (!function_exists('mysqli_connect')) {
-    die('PHP mysqli extension install nahi hai. Server par mysqli enable karein (php.ini mein extension=mysqli).');
+    die('The PHP mysqli extension is not installed. Enable mysqli on the server (extension=mysqli in php.ini).');
 }
 
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
@@ -14,12 +14,12 @@ try {
     try {
         $conn = mysqli_connect(DB_HOST, DB_USER, DB_PASS);
     } catch (mysqli_sql_exception $e) {
-        // "No such file or directory": socket nahi mila, TCP (127.0.0.1) se dobara koshish
+        // "No such file or directory": socket not found, retry over TCP (127.0.0.1)
         if (DB_HOST === 'localhost') $conn = mysqli_connect('127.0.0.1', DB_USER, DB_PASS);
         else throw $e;
     }
     mysqli_set_charset($conn, 'utf8mb4');
-    // Database na ho to banane ki koshish (agar user ko permission ho)
+    // Try to create the database if it is missing (when the user has permission)
     try {
         mysqli_select_db($conn, DB_NAME);
     } catch (mysqli_sql_exception $e) {
@@ -28,15 +28,15 @@ try {
     }
 } catch (mysqli_sql_exception $e) {
     $hint = stripos($e->getMessage(), 'No such file') !== false || stripos($e->getMessage(), 'refused') !== false
-        ? '<br><br><b>MySQL server chal nahi raha.</b> Codespace terminal mein chalayein: <code>bash .devcontainer/setup.sh &amp;&amp; bash .devcontainer/start.sh</code>'
-        : (stripos($e->getMessage(), 'Access denied') !== false ? '<br><br><b>config.php</b> mein DB_USER / DB_PASS check karein.' : '');
+        ? '<br><br><b>The MySQL server is not running.</b> Run this in the Codespace terminal: <code>bash .devcontainer/setup.sh &amp;&amp; bash .devcontainer/start.sh</code>'
+        : (stripos($e->getMessage(), 'Access denied') !== false ? '<br><br>Check DB_USER / DB_PASS in <b>config.php</b>.' : '');
     die(DEBUG ? 'Database connection failed: ' . htmlspecialchars($e->getMessage()) . $hint : 'Database connection failed.');
 }
 
-// Auto-install: agar tables nahi hain to install.sql (tables + demo data) khud import ho jaye
+// Auto-install: if no tables exist, import install.sql (tables + demo data) automatically
 if (mysqli_num_rows(mysqli_query($conn, "SHOW TABLES LIKE 'settings'")) === 0) {
     $sql = @file_get_contents(__DIR__ . '/../install.sql');
-    if (!$sql) die('install.sql file nahi mili. Isay site ke root folder mein rakhein.');
+    if (!$sql) die('install.sql was not found. Place it in the site root folder.');
     try {
         mysqli_multi_query($conn, $sql);
         do {
@@ -47,7 +47,7 @@ if (mysqli_num_rows(mysqli_query($conn, "SHOW TABLES LIKE 'settings'")) === 0) {
     }
 }
 
-// Purani database ho to naye features ki tables/columns khud add ho jayen
+// Add tables/columns for new features to an older database automatically
 require_once __DIR__ . '/migrate.php';
 try {
     run_migrations();
@@ -56,7 +56,7 @@ try {
 }
 
 /**
- * Query chalao. $params ki values ? ki jagah lagengi.
+ * Run a query. $params values replace the ? placeholders.
  * Example: db_query("SELECT * FROM users WHERE id = ?", [5]);
  */
 function db_query($sql, $params = [])
@@ -84,7 +84,7 @@ function db_all($sql, $params = [])
     return $res ? mysqli_fetch_all($res, MYSQLI_ASSOC) : [];
 }
 
-/** Sirf pehli row */
+/** First row only */
 function db_one($sql, $params = [])
 {
     $stmt = db_query($sql, $params);
@@ -100,7 +100,7 @@ function db_val($sql, $params = [])
     return $row ? reset($row) : null;
 }
 
-/** INSERT / UPDATE / DELETE - insert id ya affected rows wapas karta hai */
+/** INSERT / UPDATE / DELETE - returns the insert id or affected rows */
 function db_exec($sql, $params = [])
 {
     global $conn;

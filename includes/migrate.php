@@ -1,7 +1,7 @@
 <?php
 // =====================================================
-// Database migrations: purani database ko khud naye version par le aata hai.
-// Har request par sirf ek chhoti query (db_version check) chalti hai.
+// Database migrations: automatically upgrades an older database to the current version.
+// Each request runs only one small query (the db_version check).
 // =====================================================
 
 define('DB_VERSION', 11);
@@ -19,7 +19,7 @@ function run_sql_file($file)
     global $conn;
     $sql = @file_get_contents($file);
     if (!$sql) return;
-    // Har statement alag chalao: koi ek fail ho (jaise demo data ka user maujood na ho) to baqi phir bhi chalein
+    // Run each statement separately so one failure (e.g. a missing demo user) does not stop the rest
     $parts = preg_split('/;\s*\n(?=\s*(?:INSERT|UPDATE|DELETE|CREATE|ALTER|SET|DROP|REPLACE|--|$))/i', $sql . "\n");
     foreach ($parts as $stmt) {
         $stmt = trim(preg_replace('/^\s*--.*$/m', '', $stmt));
@@ -27,7 +27,7 @@ function run_sql_file($file)
         try {
             mysqli_query($conn, $stmt);
         } catch (mysqli_sql_exception $e) {
-            // demo data skip; asal tables/settings pehle hi ban chuke hain
+            // skip demo data; the real tables/settings already exist
         }
     }
 }
@@ -167,7 +167,7 @@ function migrate_v2()
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 
-    // --- Demo data (sirf tab jab pages table khali ho) ---
+    // --- Demo data (only when the pages table is empty) ---
     $hasPages = mysqli_fetch_row(mysqli_query($conn, "SELECT COUNT(*) FROM pages"))[0];
     if (!$hasPages) run_sql_file(__DIR__ . '/../database/demo_v2.sql');
 }
@@ -214,7 +214,7 @@ function migrate_v4()
 {
     global $conn;
     $q = fn($sql) => mysqli_query($conn, $sql);
-    // Naya theme (teal + orange). Sirf tab badlo jab purana default color laga ho.
+    // New theme (teal + orange). Only change colours still set to the old defaults.
     $q("UPDATE settings SET svalue = '#0e5c63' WHERE skey = 'primary_color' AND LOWER(svalue) IN ('#4f46e5', '')");
     $q("INSERT IGNORE INTO settings (skey, svalue) VALUES ('accent_color', '#f97316'), ('dark_color', '#1f2d41')");
     // Category photos (homepage "Browse by category")
@@ -336,7 +336,7 @@ function migrate_v5()
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
     run_sql_file(__DIR__ . '/../database/states.sql');
 
-    // Healthcare demo: sirf purani general demo database ko badlo (asli data ko kabhi nahi)
+    // Healthcare demo: only replace the old general demo database (never real data)
     $oldDemo = mysqli_fetch_row(mysqli_query($conn, "SELECT COUNT(*) FROM users WHERE email = 'member@example.com'"))[0]
         && !mysqli_fetch_row(mysqli_query($conn, "SELECT COUNT(*) FROM settings WHERE skey = 'niche'"))[0];
     if ($oldDemo) run_sql_file(__DIR__ . '/../database/demo_healthcare.sql');
@@ -360,7 +360,7 @@ function migrate_v6()
         if (!$ex) {
             db_exec("INSERT INTO pages (title, slug, content, show_in_footer, sort_order, status) VALUES (?, ?, ?, ?, ?, 'published')", [$title, $slug, $html, $footer, $order]);
         } elseif (strtotime($ex['updated_at']) - strtotime($ex['created_at']) < 5) {
-            // Admin ne kabhi edit nahi kiya: healthcare version se replace
+            // Never edited by admin: replace with the healthcare version
             db_exec("UPDATE pages SET title = ?, content = ?, sort_order = ? WHERE id = ?", [$title, $html, $order, (int)$ex['id']]);
         }
     }

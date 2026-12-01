@@ -1,5 +1,5 @@
 <?php
-// Stripe Checkout se wapsi (success). Webhook bhi yahi kaam karta hai; jo pehle aaye.
+// Return from Stripe Checkout (success). The webhook does the same work; whichever arrives first wins.
 require 'includes/init.php';
 require_login();
 $me = current_user();

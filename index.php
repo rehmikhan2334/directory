@@ -1,5 +1,5 @@
 <?php
-// Homepage: saara content admin > Homepage Builder se aata hai
+// Homepage: all content comes from Admin > Homepage Builder
 require 'includes/init.php';
 require_once 'includes/search_query.php';
 
@@ -48,25 +48,28 @@ if ($hero['enabled']):
 ?>
 <?php if ($hero['layout'] === 'clinic'):
     $heroImg = $hero['side_image'] ?: stock_img(7579831, 1400);
-    $heroCats = db_all("SELECT id, name FROM categories WHERE parent_id IS NULL ORDER BY name"); ?>
+    $heroCats = db_all("SELECT id, name, icon FROM categories WHERE parent_id IS NULL ORDER BY name"); ?>
 <section class="ka-hero">
-  <div class="ka-hero-img" style="background-image:url('<?= e(img_url($heroImg)) ?>')" role="img" aria-label="A clinician talking with a patient"></div>
-  <div class="ka-hero-shade" aria-hidden="true"></div>
+  <div class="ka-hero-bg">
+    <div class="ka-hero-img" style="background-image:url('<?= e(img_url($heroImg)) ?>')" role="img" aria-label="A clinician talking with a patient"></div>
+    <div class="ka-hero-shade" aria-hidden="true"></div>
+  </div>
   <div class="container ka-hero-inner">
     <div class="ka-hero-copy">
       <h1 class="reveal"><?= $title ?></h1>
       <?php if ($hero['subtitle'] !== ''): ?><p class="reveal"><?= e($hero['subtitle']) ?></p><?php endif; ?>
       <?php if ($hero['show_search']): ?>
       <form class="ka-search reveal" action="<?= url('search.php') ?>" method="get" role="search">
-        <label class="ks-field">
+        <div class="ks-field ks-cat" data-ks-select>
           <i class="fa-solid fa-table-cells-large"></i>
           <span><b>All Categories</b>
-            <select name="category" aria-label="Category"><option value="">Clinics, Coaches, Retreats…</option><?php foreach ($heroCats as $hc): ?><option value="<?= $hc['id'] ?>"><?= e($hc['name']) ?></option><?php endforeach; ?></select>
+            <select name="category" aria-label="Category"><option value="">Clinics, Coaches, Retreats…</option><?php foreach ($heroCats as $hc): ?><option value="<?= $hc['id'] ?>" data-icon="<?= e($hc['icon'] ?: 'fa-solid fa-stethoscope') ?>"><?= e($hc['name']) ?></option><?php endforeach; ?></select>
           </span>
-        </label>
+        </div>
         <label class="ks-field ks-loc">
           <i class="fa-solid fa-location-dot"></i>
-          <span><b>City or ZIP Code</b><input type="text" name="loc" placeholder="Search your area" autocomplete="off" data-suggest="loc"></span>
+          <span><b>City or ZIP Code</b><input type="text" name="loc" placeholder="Search your area" autocomplete="off" data-suggest="loc" aria-label="City or ZIP code"></span>
+          <button type="button" class="ks-clear" aria-label="Clear location" hidden><i class="fa-solid fa-xmark"></i></button>
         </label>
         <button class="btn" type="submit"><i class="fa-solid fa-magnifying-glass"></i> Search</button>
       </form>

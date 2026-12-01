@@ -1,8 +1,8 @@
-# SEO-friendly URLs (Admin > Settings > SEO > "SEO-friendly URLs" on karein)
+# SEO-friendly URLs (Admin > Settings > SEO > turn on "SEO-friendly URLs")
 Options -Indexes
 <IfModule mod_rewrite.c>
 RewriteEngine On
-# Agar site sub-folder mein hai to: RewriteBase /folder/
+# If the site is in a sub-folder: RewriteBase /folder/
 RewriteRule ^robots\.txt$ robots.php [L]
 RewriteRule ^provider/([A-Za-z0-9-]+)/?$ profile.php?slug=$1 [L,QSA]
 RewriteRule ^blog/?$ blog.php [L,QSA]

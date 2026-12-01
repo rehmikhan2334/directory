@@ -1,5 +1,5 @@
 <?php
-// Member posts: Articles, Events, Discussions, Jobs, Deals (har type ka alag page)
+// Member posts: Articles, Events, Discussions, Jobs, Deals (one page per type)
 require '_init.php';
 $id = (int)$me['id'];
 $types = post_types();
@@ -22,7 +22,7 @@ if (is_post()) {
         if ($p) {
             delete_upload($p['image']);
             db_exec("DELETE FROM posts WHERE id = ?", [(int)$p['id']]);
-            flash('success', 'Post delete ho gayi.');
+            flash('success', 'Post deleted.');
         }
         redirect($back);
     }
@@ -30,12 +30,12 @@ if (is_post()) {
     $postId = (int)post('id');
     $existing = $postId ? db_one("SELECT * FROM posts WHERE id = ? AND user_id = ?", [$postId, $id]) : null;
     if (!$existing && $count >= $max) {
-        flash('error', "Aapke plan mein sirf $max posts allowed hain. Zyada ke liye plan upgrade karein.");
+        flash('error', "Your plan allows $max posts. Upgrade your plan to add more.");
         redirect($back);
     }
     $ptype = isset($types[post('type')]) ? post('type') : $type;
     if (post('title') === '') {
-        flash('error', 'Title zaroori hai.');
+        flash('error', 'Title is required.');
         redirect($back . '&new=1');
     }
     try {
@@ -91,7 +91,7 @@ require '../includes/account_header.php';
           <div><label>Status</label><select name="status"><option value="published">Published</option><option value="draft" <?= ($f['status'] ?? '') === 'draft' ? 'selected' : '' ?>>Draft</option></select></div>
         </div>
         <button class="btn" type="submit" <?= !$edit && $count >= $max ? 'disabled' : '' ?>><i class="fa-solid fa-paper-plane"></i> <?= $edit ? 'Update' : 'Publish' ?></button>
-        <?php if (!$edit && $count >= $max): ?><p class="help">Post limit poori ho gayi (<?= $count ?>/<?= $max ?>). <a href="billing.php">Upgrade karein</a></p><?php endif; ?>
+        <?php if (!$edit && $count >= $max): ?><p class="help">Post limit reached (<?= $count ?>/<?= $max ?>). <a href="billing.php">Upgrade your plan</a></p><?php endif; ?>
       </form>
     </div>
   </div>
@@ -114,7 +114,7 @@ require '../includes/account_header.php';
           </td>
         </tr>
       <?php endforeach; ?>
-      <?php if (!$posts): ?><tr><td colspan="4"><div class="empty"><i class="<?= $icons[$type] ?>"></i>Abhi koi <?= strtolower(e($labels[$type])) ?> nahi. <a href="?type=<?= $type ?>&new=1">Pehli post banayein</a></div></td></tr><?php endif; ?>
+      <?php if (!$posts): ?><tr><td colspan="4"><div class="empty"><i class="<?= $icons[$type] ?>"></i>No <?= strtolower(e($labels[$type])) ?> yet. <a href="?type=<?= $type ?>&new=1">Create your first one</a></div></td></tr><?php endif; ?>
     </table>
   </div>
 </div>

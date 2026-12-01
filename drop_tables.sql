@@ -1,7 +1,7 @@
 -- =====================================================
--- Brilliant Directory: saari tables DELETE karne ke liye
--- phpMyAdmin > database select > SQL (ya Import) > yeh chalayein
--- DHYAN: is se in tables ka saara data hamesha ke liye delete ho jayega
+-- Brilliant Directory: DELETE all tables
+-- phpMyAdmin > select database > SQL (or Import) > run this
+-- WARNING: this permanently deletes all data in these tables
 -- =====================================================
 
 SET FOREIGN_KEY_CHECKS = 0;

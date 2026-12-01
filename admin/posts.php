@@ -8,11 +8,11 @@ if (is_post()) {
     $action = post('action');
     if (in_array($action, ['published', 'pending', 'draft'], true)) {
         db_exec("UPDATE posts SET status = ? WHERE id = ?", [$action, $pid]);
-        flash('success', 'Post status update ho gaya.');
+        flash('success', 'Post status updated.');
     } elseif ($action === 'delete') {
         delete_upload(db_val("SELECT image FROM posts WHERE id = ?", [$pid]));
         db_exec("DELETE FROM posts WHERE id = ?", [$pid]);
-        flash('success', 'Post delete ho gayi.');
+        flash('success', 'Post deleted.');
     }
     redirect('admin/posts.php?type=' . urlencode(get('type')));
 }
@@ -45,7 +45,7 @@ require '../includes/dash_header.php';
         </form></td>
       </tr>
     <?php endforeach; ?>
-    <?php if (!$posts): ?><tr><td colspan="6" class="muted">Koi post nahi.</td></tr><?php endif; ?>
+    <?php if (!$posts): ?><tr><td colspan="6" class="muted">No posts.</td></tr><?php endif; ?>
   </table>
 </div>
 <?php require '../includes/dash_footer.php'; ?>

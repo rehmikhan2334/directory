@@ -5,24 +5,24 @@ require '_init.php';
 $groups = [
     'general' => ['General', 'fa-solid fa-sliders', [
         'site_name'     => ['Site name', 'text', ''],
-        'site_tagline'  => ['Tagline', 'text', 'Chhota sa slogan, title aur footer mein use hota hai'],
+        'site_tagline'  => ['Tagline', 'text', 'A short slogan used in the page title and footer'],
         'currency'      => ['Currency symbol', 'text', 'Jaise $, Rs, AED'],
         'per_page'      => ['Results per page', 'number', ''],
         'footer_text'   => ['Footer text', 'textarea', ''],
     ]],
     'branding' => ['Branding', 'fa-solid fa-palette', [
-        'site_logo'     => ['Logo', 'image', 'PNG/SVG-like transparent logo, height ~40px par dikhta hai'],
+        'site_logo'     => ['Logo', 'image', 'Transparent PNG or SVG logo, displayed at about 40px high'],
         'favicon'       => ['Favicon', 'image', 'Square image 64×64'],
-        'logo_tagline'  => ['Logo tagline', 'text', 'Logo ke neeche chhota text (jab logo image na ho)'],
-        'primary_color' => ['Primary color (teal)', 'color', 'Headings, links, footer aur icons ka rang'],
-        'accent_color'  => ['Accent color (orange)', 'color', 'Buttons aur highlights ka rang'],
-        'dark_color'    => ['Dark color (navy)', 'color', 'Top bar, CTA box aur admin sidebar'],
+        'logo_tagline'  => ['Logo tagline', 'text', 'Small text under the site name (shown when no logo image is uploaded)'],
+        'primary_color' => ['Primary color (teal)', 'color', 'Colour for headings, links, footer and icons'],
+        'accent_color'  => ['Accent color (orange)', 'color', 'Colour for buttons and highlights'],
+        'dark_color'    => ['Dark color (navy)', 'color', 'Top bar, CTA box and admin sidebar'],
     ]],
     'seo' => ['SEO', 'fa-solid fa-magnifying-glass-chart', [
         'meta_title'       => ['Homepage meta title', 'text', ''],
         'meta_description' => ['Homepage meta description', 'textarea', ''],
         'google_analytics' => ['Google Analytics ID', 'text', 'Jaise G-XXXXXXX'],
-        'pretty_urls'      => ['SEO-friendly URLs (/provider/name, /blog/title)', 'bool', 'Apache par .htaccess, Codespaces/php -S par router.php chahiye (dono repo mein hain). Nginx ke liye README dekhein.'],
+        'pretty_urls'      => ['SEO-friendly URLs (/provider/name, /blog/title)', 'bool', 'Requires .htaccess on Apache or router.php with php -S (both are included). See the README for Nginx.'],
     ]],
     'contact' => ['Contact & Social', 'fa-solid fa-address-book', [
         'contact_email'   => ['Contact email', 'email', ''],
@@ -35,34 +35,34 @@ $groups = [
         'youtube_url'     => ['YouTube URL', 'text', ''],
     ]],
     'features' => ['Members & Features', 'fa-solid fa-toggle-on', [
-        'allow_registration'   => ['Naye members signup kar sakte hain', 'bool', ''],
+        'allow_registration'   => ['Allow new provider sign-ups', 'bool', ''],
         'auto_approve_members' => ['Naye members auto-approve', 'bool', ''],
         'auto_approve_reviews' => ['Reviews auto-approve', 'bool', ''],
         'enable_claims'        => ['"Claim this listing" on', 'bool', ''],
-        'enable_ads'           => ['Banner ads dikhayein', 'bool', ''],
-        'enable_chat'          => ['Listing par live chat on', 'bool', ''],
-        'quote_max_matches'    => ['Quote request kitne members ko jaye', 'number', ''],
-        'maintenance_mode'     => ['Maintenance mode (site visitors ke liye band)', 'bool', ''],
-        'allow_user_accounts'  => ['Patients / users free account bana sakte hain', 'bool', ''],
-        'require_email_verification' => ['Login se pehle email verification zaroori', 'bool', 'On karne se pehle Email tab mein real emails on karein'],
-        'demo_mode'            => ['"Demo data" notice dikhayein', 'bool', 'Demo listings delete karne ke liye Tools > Demo Data'],
-        'medical_disclaimer'   => ['Medical disclaimer (profile, search aur footer par)', 'textarea', ''],
+        'enable_ads'           => ['Show banner ads', 'bool', ''],
+        'enable_chat'          => ['Enable live chat on listings', 'bool', ''],
+        'quote_max_matches'    => ['Maximum providers per quote request', 'number', ''],
+        'maintenance_mode'     => ['Maintenance mode (site closed to visitors)', 'bool', ''],
+        'allow_user_accounts'  => ['Allow patients / users to create free accounts', 'bool', ''],
+        'require_email_verification' => ['Require email verification before login', 'bool', 'Turn on real emails in the Email tab first'],
+        'demo_mode'            => ['Show the "Demo data" notice', 'bool', 'To delete demo listings, use Tools > Demo Data'],
+        'medical_disclaimer'   => ['Medical disclaimer (shown on profiles, search and footer)', 'textarea', ''],
     ]],
     'payments' => ['Payments (Stripe)', 'fa-brands fa-stripe-s', [
-        'stripe_publishable_key' => ['Publishable key', 'text', 'pk_test_... (test mode) ya pk_live_...'],
-        'stripe_secret_key'      => ['Secret key', 'password', 'sk_test_... — khali ho to paid plans par manual invoice banti hai'],
-        'stripe_webhook_secret'  => ['Webhook signing secret', 'password', 'whsec_... — Stripe Dashboard > Developers > Webhooks se'],
+        'stripe_publishable_key' => ['Publishable key', 'text', 'pk_test_... (test mode) or pk_live_...'],
+        'stripe_secret_key'      => ['Secret key', 'password', 'sk_test_... — when empty, paid plans create a manual invoice'],
+        'stripe_webhook_secret'  => ['Webhook signing secret', 'password', 'whsec_... — from Stripe Dashboard > Developers > Webhooks'],
         'stripe_currency'        => ['Currency code', 'text', 'usd, eur, gbp, pkr ...'],
     ]],
     'maps' => ['Maps', 'fa-solid fa-map-location-dot', [
-        'google_maps_key' => ['Google Maps API key (optional)', 'text', 'Key ho to member dashboard mein Google map par pin drag/click + address search chalega. Khali ho to Google map preview + "Use my location" chalega. Google Cloud mein Maps JavaScript API + Places API enable karein aur key ko apni website tak restrict karein.'],
+        'google_maps_key' => ['Google Maps API key (optional)', 'text', 'With a key, members can drag or click the pin on a Google map and search their address in the dashboard. Without a key, a Google map preview and "Use my location" are shown. Enable the Maps JavaScript API and Places API in Google Cloud, and restrict the key to your website.'],
         'map_default_lat' => ['Default map latitude', 'text', 'Jaise 31.5204 (Lahore)'],
         'map_default_lng' => ['Default map longitude', 'text', 'Jaise 74.3587'],
     ]],
     'email' => ['Email', 'fa-solid fa-envelope', [
-        'send_emails'     => ['Send real emails (server mail())', 'bool', 'Off ho to emails sirf Email Log mein save hoti hain'],
+        'send_emails'     => ['Send real emails (server mail())', 'bool', 'When off, emails are only saved to the Email Log'],
         'email_from_name' => ['From name', 'text', ''],
-        'email_from'      => ['From email', 'email', 'Apni domain ki email (jaise no-reply@yourdomain.com)'],
+        'email_from'      => ['From email', 'email', 'An address on your own domain (e.g. no-reply@yourdomain.com)'],
     ]],
 ];
 $tab = isset($groups[get('tab')]) ? get('tab') : 'general';
@@ -83,7 +83,7 @@ if (is_post()) {
         }
         save_setting($key, $type === 'bool' ? (post($key) ? '1' : '0') : post($key));
     }
-    flash('success', $groups[$tab][0] . ' settings save ho gayi.');
+    flash('success', $groups[$tab][0] . ' settings saved.');
     redirect('admin/settings.php?tab=' . $tab);
 }
 

@@ -1,6 +1,6 @@
 <?php
 // Member dashboard layout (BD style): site header + left profile sidebar + content
-// account/_init.php ke baad include hota hai ($me, $myPlan, $myProfile, $counts)
+// Included after account/_init.php ($me, $myPlan, $myProfile, $counts)
 require __DIR__ . '/header.php';
 $cur = basename($_SERVER['SCRIPT_NAME']);
 $curSection = $_GET['section'] ?? '';

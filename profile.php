@@ -17,9 +17,9 @@ if (!$m || ($m['status'] !== 'active' && !is_admin() && (current_user()['id'] ??
 }
 
 $plan = user_plan($m['uid']);
-$L = $m; // listing (neeche $m similar cards mein reuse hota hai)
+$L = $m; // listing ($m is reused below for similar cards)
 
-// ---- Forms: contact (lead) ya review ----
+// ---- Forms: contact (lead) or review ----
 if (is_post()) {
     csrf_check();
     $name = post('name');
@@ -90,7 +90,7 @@ $ld = ['@context' => 'https://schema.org', '@type' => 'MedicalBusiness', 'name' 
 if ($m['logo']) $ld['image'] = preg_match('#^https?://#', $m['logo']) ? $m['logo'] : site_base_url() . img_url($m['logo']);
 if ($m['lat'] !== null) $ld['geo'] = ['@type' => 'GeoCoordinates', 'latitude' => (float)$m['lat'], 'longitude' => (float)$m['lng']];
 if ($treat) $ld['medicalSpecialty'] = array_column($treat, 'name');
-// Ratings structured data sirf real (non-demo) reviews par
+// Ratings structured data only from real (non-demo) reviews
 $realReviews = array_filter($reviews, fn($r) => empty($r['is_demo']));
 if (count($realReviews) >= 1) $ld['aggregateRating'] = ['@type' => 'AggregateRating', 'ratingValue' => round(array_sum(array_column($realReviews, 'rating')) / count($realReviews), 1), 'reviewCount' => count($realReviews)];
 $jsonLd = [$ld, ['@context' => 'https://schema.org', '@type' => 'BreadcrumbList', 'itemListElement' => [

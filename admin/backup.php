@@ -1,5 +1,5 @@
 <?php
-// Database backup: poori database ki .sql file download
+// Database backup: download the whole database as a .sql file
 require '_init.php';
 
 if (get('download') === '1' && hash_equals(csrf_token(), get('csrf'))) {
@@ -31,7 +31,7 @@ $pageTitle = 'Backup';
 require '../includes/dash_header.php';
 ?>
 <div class="card welcome">
-  <div><h2>Database backup</h2><p>Poori database (saari tables aur data) ki .sql file download karein. Isay phpMyAdmin mein import karke restore kar sakte hain.</p></div>
+  <div><h2>Database backup</h2><p>Download the full database (all tables and data) as a .sql file. You can restore it by importing it in phpMyAdmin.</p></div>
   <a class="btn btn-light btn-lg" href="?download=1&csrf=<?= csrf_token() ?>"><i class="fa-solid fa-download"></i> Download Backup</a>
 </div>
 <div class="card table-wrap">
@@ -39,6 +39,6 @@ require '../includes/dash_header.php';
   <table class="table"><tr><th>Table</th><th>Rows (approx)</th><th>Size</th></tr>
     <?php foreach ($tables as $t): ?><tr><td><code><?= e($t['t']) ?></code></td><td><?= number_format((int)$t['r']) ?></td><td><?= e($t['kb']) ?> KB</td></tr><?php endforeach; ?>
   </table>
-  <p class="help">Tip: uploads/ folder (logos, photos) ka backup FTP / File Manager se alag lein.</p>
+  <p class="help">Tip: back up the uploads/ folder (logos, photos) separately via FTP or File Manager.</p>
 </div>
 <?php require '../includes/dash_footer.php'; ?>

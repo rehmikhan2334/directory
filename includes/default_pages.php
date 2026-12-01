@@ -1,6 +1,6 @@
 <?php
-// Default CMS pages for the healthcare directory (admin > Pages se edit hote hain).
-// {site} = site name, {email} = contact email — install ke waqt replace hote hain.
+// Default CMS pages for the healthcare directory (editable in Admin > Pages).
+// {site} = site name, {email} = contact email — replaced during install.
 return [
     'about-us' => ['About Us', 1, 1, <<<'HTML'
 <p class="lead">{site} helps people find and compare ketamine and related mental-health care providers, and helps providers reach the patients they are best placed to help.</p>

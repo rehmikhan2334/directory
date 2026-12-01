@@ -12,7 +12,7 @@ if (is_post()) {
         if ($result === true) {
             unset($_SESSION['login_attempts']);
             $next = get('next');
-            // Sirf apni site ke andar redirect (open redirect se bachao)
+            // Only redirect within this site (prevents open redirects)
             if ($next && str_starts_with($next, '/') && !str_starts_with($next, '//')) {
                 header('Location: ' . $next);
                 exit;

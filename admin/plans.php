@@ -8,11 +8,11 @@ if (is_post()) {
     if (post('action') === 'delete') {
         $pid = (int)post('id');
         if ($pid === free_plan_id()) {
-            flash('error', 'Default free plan delete nahi ho sakta.');
+            flash('error', 'The default free plan cannot be deleted.');
         } else {
             db_exec("UPDATE users SET plan_id = ? WHERE plan_id = ?", [free_plan_id(), $pid]);
             db_exec("DELETE FROM plans WHERE id = ?", [$pid]);
-            flash('success', 'Plan delete ho gaya. Is plan ke members free plan par chale gaye.');
+            flash('success', 'Plan deleted. Its members were moved to the free plan.');
         }
         redirect('admin/plans.php');
     }
@@ -25,14 +25,14 @@ if (is_post()) {
              post('receive_leads') ? 1 : 0, (int)post('sort_order'), post('status') === 'hidden' ? 'hidden' : 'active'];
 
     if (post('name') === '') {
-        flash('error', 'Plan name zaroori hai.');
+        flash('error', 'Plan name is required.');
     } elseif ((int)post('id')) {
         db_exec("UPDATE plans SET name=?, description=?, price=?, billing_cycle=?, max_photos=?, max_categories=?, max_posts=?, search_priority=?, featured=?, show_contact=?, receive_leads=?, sort_order=?, status=? WHERE id=?",
             array_merge($vals, [(int)post('id')]));
-        flash('success', 'Plan update ho gaya.');
+        flash('success', 'Plan updated.');
     } else {
         db_exec("INSERT INTO plans (name, description, price, billing_cycle, max_photos, max_categories, max_posts, search_priority, featured, show_contact, receive_leads, sort_order, status) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)", $vals);
-        flash('success', 'Naya plan ban gaya.');
+        flash('success', 'Plan created.');
     }
     redirect('admin/plans.php');
 }
@@ -84,10 +84,10 @@ require '../includes/dash_header.php';
       <div><label>Sort Order</label><input type="number" name="sort_order" value="<?= (int)$f['sort_order'] ?>"></div>
     </div>
     <div class="checks">
-      <label class="check"><input type="checkbox" name="featured" value="1" <?= !empty($f['featured']) ? 'checked' : '' ?>> Featured listing (search mein top)</label>
-      <label class="check"><input type="checkbox" name="show_contact" value="1" <?= !empty($f['show_contact']) ? 'checked' : '' ?>> Phone & website show karein</label>
-      <label class="check"><input type="checkbox" name="receive_leads" value="1" <?= !empty($f['receive_leads']) ? 'checked' : '' ?>> Quote leads receive kare</label>
-      <label class="check"><input type="checkbox" name="status" value="hidden" <?= ($f['status'] ?? '') === 'hidden' ? 'checked' : '' ?>> Hidden (signup page par na dikhe)</label>
+      <label class="check"><input type="checkbox" name="featured" value="1" <?= !empty($f['featured']) ? 'checked' : '' ?>> Featured listing (top of search results)</label>
+      <label class="check"><input type="checkbox" name="show_contact" value="1" <?= !empty($f['show_contact']) ? 'checked' : '' ?>> Show phone & website</label>
+      <label class="check"><input type="checkbox" name="receive_leads" value="1" <?= !empty($f['receive_leads']) ? 'checked' : '' ?>> Receive quote leads</label>
+      <label class="check"><input type="checkbox" name="status" value="hidden" <?= ($f['status'] ?? '') === 'hidden' ? 'checked' : '' ?>> Hidden (not shown on the sign-up page)</label>
     </div>
     <button class="btn" type="submit"><?= $edit ? 'Update Plan' : 'Add Plan' ?></button>
     <?php if ($edit): ?><a class="btn btn-light" href="plans.php">Cancel</a><?php endif; ?>

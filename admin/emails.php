@@ -1,5 +1,5 @@
 <?php
-// Email Center: templates, bulk email (newsletter) aur email log
+// Email Center: templates, bulk email (newsletter) and email log
 require '_init.php';
 
 $tab = in_array(get('tab'), ['templates', 'send', 'log'], true) ? get('tab') : 'templates';
@@ -8,7 +8,7 @@ if (is_post()) {
     csrf_check();
     if (post('action') === 'template') {
         db_exec("UPDATE email_templates SET subject = ?, body = ? WHERE id = ?", [post('subject'), $_POST['body'] ?? '', (int)post('id')]);
-        flash('success', 'Template save ho gaya.');
+        flash('success', 'Template saved.');
         redirect('admin/emails.php?tab=templates&edit=' . (int)post('id'));
     }
     if (post('action') === 'send') {
@@ -18,16 +18,16 @@ if (is_post()) {
         if (post('plan_id') !== '') { $where[] = "plan_id = ?"; $params[] = (int)post('plan_id'); }
         $to = db_all("SELECT name, email FROM users WHERE " . implode(' AND ', $where), $params);
         if (post('subject') === '' || post('body') === '' || !$to) {
-            flash('error', 'Subject, message aur kam az kam ek member zaroori hai.');
+            flash('error', 'Subject, message and at least one member are required.');
         } else {
             foreach ($to as $r) send_email($r['email'], 'custom', ['name' => $r['name']], post('subject'), post('body'));
-            flash('success', count($to) . ' members ko email bhej di gayi.');
+            flash('success', 'Email sent to ' . count($to) . ' members.');
         }
         redirect('admin/emails.php?tab=log');
     }
     if (post('action') === 'clear_log') {
         db_exec("DELETE FROM email_log");
-        flash('success', 'Email log clear ho gaya.');
+        flash('success', 'Email log cleared.');
         redirect('admin/emails.php?tab=log');
     }
 }
@@ -41,7 +41,7 @@ $pageTitle = 'Email Center';
 require '../includes/dash_header.php';
 ?>
 <?php if (setting('send_emails') !== '1'): ?>
-  <div class="alert alert-info">Emails abhi sirf <b>log</b> ho rahi hain, bheji nahi ja rahin. Asli emails bhejne ke liye Settings &gt; Email mein "Send real emails" on karein (server par mail() kaam karna chahiye).</div>
+  <div class="alert alert-info">Emails are currently only <b>logged</b>, not sent. To send real emails, turn on "Send real emails" in Settings &gt; Email (your server's mail() must be working).</div>
 <?php endif; ?>
 <div class="tabs-nav">
   <a class="<?= $tab === 'templates' ? 'active' : '' ?>" href="?tab=templates"><i class="fa-solid fa-file-lines"></i> Templates</a>
@@ -75,7 +75,7 @@ require '../includes/dash_header.php';
 <?php elseif ($tab === 'send'): ?>
   <div class="card narrow-card" style="max-width:760px">
     <h2 class="card-title"><i class="fa-solid fa-bullhorn"></i> Email / newsletter to members</h2>
-    <form method="post" class="form" onsubmit="return confirm('Selected members ko email bhejein?')">
+    <form method="post" class="form" onsubmit="return confirm('Send this email to the selected members?')">
       <?= csrf_field() ?><input type="hidden" name="action" value="send">
       <div class="form-row">
         <div><label>Member status</label><select name="status"><option value="">All</option><option value="active">Active</option><option value="pending">Pending</option></select></div>
@@ -83,7 +83,7 @@ require '../includes/dash_header.php';
       </div>
       <label>Subject</label><input type="text" name="subject" required>
       <label>Message</label><textarea name="body" rows="10" required placeholder="Hi {name},&#10;&#10;..."></textarea>
-      <p class="help">{name} har member ke naam se badal jayega.</p>
+      <p class="help">{name} is replaced with each member's name.</p>
       <button class="btn" type="submit"><i class="fa-solid fa-paper-plane"></i> Send Email</button>
     </form>
   </div>
@@ -91,7 +91,7 @@ require '../includes/dash_header.php';
 <?php else: ?>
   <div class="card table-wrap">
     <div class="results-head"><h2>Sent emails</h2>
-      <form method="post" onsubmit="return confirm('Saara email log delete karein?')"><?= csrf_field() ?><input type="hidden" name="action" value="clear_log"><button class="btn btn-sm btn-light"><i class="fa-solid fa-broom"></i> Clear log</button></form>
+      <form method="post" onsubmit="return confirm('Delete the entire email log?')"><?= csrf_field() ?><input type="hidden" name="action" value="clear_log"><button class="btn btn-sm btn-light"><i class="fa-solid fa-broom"></i> Clear log</button></form>
     </div>
     <table class="table">
       <tr><th>To</th><th>Subject</th><th>Template</th><th>Status</th><th>Date</th></tr>
@@ -100,7 +100,7 @@ require '../includes/dash_header.php';
           <td><span class="status s-<?= $l['status'] === 'failed' ? 'cancelled' : ($l['status'] === 'sent' ? 'paid' : 'pending') ?>"><?= e($l['status']) ?></span></td>
           <td class="small"><?= time_ago($l['created_at']) ?></td></tr>
       <?php endforeach; ?>
-      <?php if (!$log): ?><tr><td colspan="5" class="muted">Log khali hai.</td></tr><?php endif; ?>
+      <?php if (!$log): ?><tr><td colspan="5" class="muted">The log is empty.</td></tr><?php endif; ?>
     </table>
   </div>
 <?php endif; ?>

@@ -1,4 +1,4 @@
-<?php // $m = member row (member_select_sql se) ?>
+<?php // $m = member row (from member_select_sql) ?>
 <a class="listing-card" href="<?= url('profile.php?slug=' . urlencode($m['slug'])) ?>">
   <div class="listing-cover">
     <img src="<?= $m['cover'] ? img_url($m['cover']) : 'https://picsum.photos/seed/' . e($m['slug']) . '/800/400' ?>" alt="" loading="lazy">

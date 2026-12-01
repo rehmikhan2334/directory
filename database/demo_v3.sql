@@ -9,13 +9,13 @@ UPDATE cities SET lat = 25.2048, lng = 55.2708 WHERE slug = 'dubai';
 UPDATE cities SET lat = 51.5074, lng = -0.1278 WHERE slug = 'london';
 UPDATE cities SET lat = 40.7128, lng = -74.0060 WHERE slug = 'new-york';
 
--- Har listing ko uske city ke aas paas thoda alag point
+-- Give each listing a slightly different point near its city
 UPDATE member_profiles p JOIN cities c ON c.id = p.city_id
 SET p.lat = c.lat + (((p.user_id * 37) % 100) - 50) / 1500,
     p.lng = c.lng + (((p.user_id * 53) % 100) - 50) / 1500
 WHERE p.lat IS NULL AND c.lat IS NOT NULL;
 
--- Paid plans wale members verified
+-- Members on paid plans are verified
 UPDATE member_profiles p JOIN users u ON u.id = p.user_id SET p.verified = 1 WHERE u.plan_id IN (2, 3);
 UPDATE member_profiles SET booking_url = website WHERE user_id IN (2, 5, 13, 18, 23);
 

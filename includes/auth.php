@@ -23,7 +23,7 @@ function is_logged_in()
     return current_user() !== null;
 }
 
-/** Admin panel access: super admin ya staff */
+/** Admin panel access: super admin or staff */
 function is_admin()
 {
     $u = current_user();
@@ -36,7 +36,7 @@ function is_super_admin()
     return $u && $u['role'] === 'admin';
 }
 
-/** Staff permissions (admin ke paas sab kuch) */
+/** Staff permissions (admin has everything) */
 function staff_permissions()
 {
     return [
@@ -81,7 +81,7 @@ function attempt_login($email, $password)
 function require_login()
 {
     if (!is_logged_in()) {
-        flash('error', 'Pehle login karein.');
+        flash('error', 'Please log in first.');
         redirect('login.php?next=' . urlencode($_SERVER['REQUEST_URI']));
     }
 }
@@ -96,12 +96,12 @@ function require_admin()
 {
     require_login();
     if (!is_admin()) {
-        flash('error', 'Is page ki access sirf admin ko hai.');
+        flash('error', 'Only administrators can access this page.');
         redirect(dashboard_url());
     }
 }
 
-/** Simple login rate limit: 5 ghalat koshishein = 10 minute ka wait */
+/** Simple login rate limit: 5 failed attempts = 10 minute wait */
 function too_many_attempts()
 {
     $a = $_SESSION['login_attempts'] ?? ['count' => 0, 'time' => time()];
@@ -116,7 +116,7 @@ function add_failed_attempt()
 }
 
 
-/** Login ke baad har role ka dashboard */
+/** Dashboard for each role after login */
 function dashboard_url($user = null)
 {
     $user = $user ?: current_user();
@@ -157,7 +157,7 @@ function site_base_url()
     return ($https ? 'https://' : 'http://') . $_SERVER['HTTP_HOST'];
 }
 
-/** Account aur us ka saara data delete (uploads samet) */
+/** Delete an account and all its data (including uploads) */
 function delete_account($userId)
 {
     $userId = (int)$userId;

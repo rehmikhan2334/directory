@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Codespace setup: MySQL (MariaDB) + PHP mysqli. Dobara chalana safe hai.
+# Codespace setup: MySQL (MariaDB) + PHP mysqli. Safe to run again.
 
 echo "==> Installing MariaDB + PHP mysqli..."
 if ! command -v mysqld >/dev/null 2>&1 && ! command -v mariadbd >/dev/null 2>&1; then
@@ -9,7 +9,7 @@ fi
 if ! php -m | grep -qi '^mysqli$'; then
   if command -v docker-php-ext-install >/dev/null 2>&1; then sudo docker-php-ext-install mysqli; else sudo DEBIAN_FRONTEND=noninteractive apt-get install -y php-mysql; fi
 fi
-php -m | grep -qi '^mysqli$' && echo "   mysqli OK" || echo "   !! mysqli install NAHI hua"
+php -m | grep -qi '^mysqli$' && echo "   mysqli OK" || echo "   !! mysqli was NOT installed"
 
 bash "$(dirname "$0")/db-start.sh"
 
@@ -22,4 +22,4 @@ GRANT ALL PRIVILEGES ON brilliant_directory.* TO 'bd'@'127.0.0.1';
 FLUSH PRIVILEGES;" && echo "   Database user OK"
 
 mkdir -p uploads && chmod -R 777 uploads
-echo "Setup complete. (Tables + demo data site pehli dafa khulne par khud ban jayenge)"
+echo "Setup complete. (Tables and demo data are created automatically on first visit)"

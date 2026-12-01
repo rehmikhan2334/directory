@@ -11,19 +11,19 @@ if (is_post()) {
         if ($ph) {
             delete_upload($ph['file']);
             db_exec("DELETE FROM member_photos WHERE id = ?", [(int)$ph['id']]);
-            flash('success', 'Photo delete ho gayi.');
+            flash('success', 'Photo deleted.');
         }
     } else {
         if ($count >= $max) {
-            flash('error', "Aapke plan mein sirf $max photos allowed hain. Zyada ke liye upgrade karein.");
+            flash('error', "Your plan allows $max photos. Upgrade your plan to add more.");
         } else {
             try {
                 $file = upload_image('photo', 'photos');
                 if ($file) {
                     db_exec("INSERT INTO member_photos (user_id, file) VALUES (?, ?)", [$id, $file]);
-                    flash('success', 'Photo upload ho gayi.');
+                    flash('success', 'Photo uploaded.');
                 } else {
-                    flash('error', 'Koi file select nahi ki.');
+                    flash('error', 'No file selected.');
                 }
             } catch (Exception $ex) {
                 flash('error', $ex->getMessage());
@@ -57,7 +57,7 @@ require '../includes/account_header.php';
         </form>
       </div>
     <?php endforeach; ?>
-    <?php if (!$photos): ?><p class="muted">Abhi koi photo nahi.</p><?php endif; ?>
+    <?php if (!$photos): ?><p class="muted">No photos yet.</p><?php endif; ?>
   </div>
 </div>
 <?php require '../includes/account_footer.php'; ?>

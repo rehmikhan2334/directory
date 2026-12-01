@@ -7,13 +7,13 @@ if (is_post()) {
     $mid = (int)post('id');
     if (post('action') === 'delete') {
         db_exec("DELETE FROM messages WHERE id = ?", [$mid]);
-        flash('success', 'Message delete ho gaya.');
+        flash('success', 'Message deleted.');
     } elseif (post('action') === 'reply') {
         $msg = db_one("SELECT * FROM messages WHERE id = ?", [$mid]);
         if ($msg && post('reply') !== '') {
             send_email($msg['email'], 'custom', [], 'Re: ' . ($msg['subject'] ?: 'Your message'), post('reply') . "\n\n---\n" . $msg['message']);
             db_exec("UPDATE messages SET is_read = 1 WHERE id = ?", [$mid]);
-            flash('success', 'Reply bhej diya gaya (Email Center > Log mein dekhein).');
+            flash('success', 'Reply sent (see Email Center > Log).');
         }
     } elseif (post('action') === 'unread') {
         db_exec("UPDATE messages SET is_read = 0 WHERE id = ?", [$mid]);
@@ -30,7 +30,7 @@ require '../includes/dash_header.php';
 ?>
 <div class="grid grid-2-1" style="grid-template-columns:1fr 1.3fr">
   <div class="card" style="padding:10px">
-    <?php if (!$messages): ?><div class="empty"><i class="fa-regular fa-envelope"></i>Koi message nahi.</div><?php endif; ?>
+    <?php if (!$messages): ?><div class="empty"><i class="fa-regular fa-envelope"></i>No messages.</div><?php endif; ?>
     <?php foreach ($messages as $m): ?>
       <a href="?id=<?= $m['id'] ?>" class="row-item" style="padding:12px;border-radius:10px;color:inherit;<?= $open && $open['id'] == $m['id'] ? 'background:var(--primary-soft)' : '' ?>">
         <div class="avatar"><?= e(mb_strtoupper(mb_substr($m['name'], 0, 1))) ?></div>
@@ -44,7 +44,7 @@ require '../includes/dash_header.php';
   </div>
   <div class="card">
     <?php if (!$open): ?>
-      <div class="empty"><i class="fa-regular fa-envelope-open"></i>Message padhne ke liye left side se select karein.</div>
+      <div class="empty"><i class="fa-regular fa-envelope-open"></i>Select a message on the left to read it.</div>
     <?php else: ?>
       <h2 style="margin-bottom:6px"><?= e($open['subject'] ?: '(no subject)') ?></h2>
       <p class="muted small"><?= e($open['name']) ?> &lt;<a href="mailto:<?= e($open['email']) ?>"><?= e($open['email']) ?></a>&gt; · <?= date('M d, Y h:i A', strtotime($open['created_at'])) ?></p>

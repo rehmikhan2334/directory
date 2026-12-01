@@ -3,5 +3,5 @@ require 'includes/init.php';
 $_SESSION = [];
 session_destroy();
 session_start();
-flash('success', 'Aap logout ho gaye hain.');
+flash('success', 'You have been logged out.');
 redirect('index.php');

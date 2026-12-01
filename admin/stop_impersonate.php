@@ -1,5 +1,5 @@
 <?php
-// Yeh file require_admin nahi karti, kyunki is waqt session member ka hai
+// This file does not call require_admin, because the session currently belongs to the member
 require __DIR__ . '/../includes/init.php';
 
 if (!empty($_SESSION['impersonator_id'])) {
@@ -7,7 +7,7 @@ if (!empty($_SESSION['impersonator_id'])) {
     unset($_SESSION['impersonator_id']);
     if ($admin) {
         $_SESSION['user_id'] = (int)$admin['id'];
-        flash('success', 'Wapas admin account mein aa gaye.');
+        flash('success', 'You are back in your admin account.');
         redirect('admin/members.php');
     }
 }

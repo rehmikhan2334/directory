@@ -1,5 +1,5 @@
 <?php
-// Member area ke har page ke top par
+// Included at the top of every member area page
 require __DIR__ . '/../includes/init.php';
 require_member();
 

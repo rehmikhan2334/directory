@@ -1,7 +1,7 @@
 /* =====================================================
    Theme: "Trusted Care" (teal + orange, warm cream)
-   style.css ke baad load hota hai aur uske colors/fonts override karta hai.
-   Colors admin > Settings > Branding se badalte hain (--primary, --accent, --dark).
+   Loaded after style.css; overrides its colours and fonts.
+   Colours are set in Admin > Settings > Branding (--primary, --accent, --dark).
    ===================================================== */
 :root {
   --primary: #0e5c63;

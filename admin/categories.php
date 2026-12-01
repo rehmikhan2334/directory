@@ -7,7 +7,7 @@ if (is_post()) {
     csrf_check();
     if (post('action') === 'delete') {
         db_exec("DELETE FROM categories WHERE id = ?", [(int)post('id')]);
-        flash('success', 'Category delete ho gayi.');
+        flash('success', 'Category deleted.');
         redirect('admin/categories.php');
     }
     $name = post('name');
@@ -22,15 +22,15 @@ if (is_post()) {
     }
     $catImage = $catImg ?: post('image');
     if ($name === '') {
-        flash('error', 'Name zaroori hai.');
+        flash('error', 'Name is required.');
     } elseif ($cid) {
         db_exec("UPDATE categories SET name=?, slug=?, parent_id=?, icon=?, image=? WHERE id=?",
             [$name, unique_slug('categories', post('slug') ?: $name, $cid), $parent, post('icon') ?: 'fa-solid fa-folder', $catImage, $cid]);
-        flash('success', 'Category update ho gayi.');
+        flash('success', 'Category updated.');
     } else {
         db_exec("INSERT INTO categories (name, slug, parent_id, icon, image) VALUES (?, ?, ?, ?, ?)",
             [$name, unique_slug('categories', post('slug') ?: $name), $parent, post('icon') ?: 'fa-solid fa-folder', $catImage]);
-        flash('success', 'Category add ho gayi.');
+        flash('success', 'Category added.');
     }
     redirect('admin/categories.php');
 }
@@ -55,7 +55,7 @@ require '../includes/dash_header.php';
           <td><?= (int)$c['members'] ?></td>
           <td class="actions">
             <a class="btn btn-sm btn-light" href="?edit=<?= $c['id'] ?>"><i class="fa-solid fa-pen"></i></a>
-            <form method="post" onsubmit="return confirm('Delete category (aur sub-categories)?')"><?= csrf_field() ?><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?= $c['id'] ?>"><button class="btn btn-sm btn-danger"><i class="fa-solid fa-trash"></i></button></form>
+            <form method="post" onsubmit="return confirm('Delete this category (and its sub-categories)?')"><?= csrf_field() ?><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?= $c['id'] ?>"><button class="btn btn-sm btn-danger"><i class="fa-solid fa-trash"></i></button></form>
           </td>
         </tr>
       <?php endforeach; ?>
@@ -77,7 +77,7 @@ require '../includes/dash_header.php';
       <label>Photo <span class="muted small">(homepage "Browse by category" card)</span></label>
       <?php if (!empty($f['image'])): ?><img class="thumb" src="<?= img_url($f['image']) ?>" alt=""><?php endif; ?>
       <input type="file" name="image_file" accept="image/*">
-      <input type="text" name="image" value="<?= e($f['image'] ?? '') ?>" placeholder="ya image URL" style="margin-top:6px">
+      <input type="text" name="image" value="<?= e($f['image'] ?? '') ?>" placeholder="or image URL" style="margin-top:6px">
       <button class="btn" type="submit"><?= $edit ? 'Update' : 'Add' ?></button>
       <?php if ($edit): ?><a class="btn btn-light" href="categories.php">Cancel</a><?php endif; ?>
     </form>

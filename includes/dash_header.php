@@ -1,5 +1,5 @@
 <?php
-// Dashboard layout (admin + member dono ke liye). $menu aur $area set karke include karein.
+// Dashboard layout (admin and member). Set $menu and $area before including.
 $u = current_user();
 $current = basename($_SERVER['SCRIPT_NAME']);
 ?>
@@ -20,7 +20,7 @@ $current = basename($_SERVER['SCRIPT_NAME']);
 </head>
 <body class="dash-body">
 <?php if (!empty($_SESSION['impersonator_id'])): ?>
-<div class="impersonate-bar"><i class="fa-solid fa-user-secret"></i> Aap member ke taur par logged in hain. <a href="<?= url('admin/stop_impersonate.php') ?>">Admin par wapas jayein</a></div>
+<div class="impersonate-bar"><i class="fa-solid fa-user-secret"></i> You are logged in as a member. <a href="<?= url('admin/stop_impersonate.php') ?>">Return to admin</a></div>
 <?php endif; ?>
 <div class="dash">
   <aside class="dash-side" id="dashSide">

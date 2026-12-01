@@ -5,15 +5,15 @@ if (is_post()) {
     csrf_check();
     $new = $_POST['new_password'] ?? '';
     if (!password_verify($_POST['current_password'] ?? '', $me['password'])) {
-        flash('error', 'Current password ghalat hai.');
+        flash('error', 'Current password is incorrect.');
     } elseif (strlen($new) < 8) {
-        flash('error', 'Admin password kam az kam 8 characters ka ho.');
+        flash('error', 'Admin password must be at least 8 characters.');
     } elseif ($new !== ($_POST['confirm_password'] ?? '')) {
-        flash('error', 'Passwords match nahi kar rahe.');
+        flash('error', 'Passwords do not match.');
     } else {
         db_exec("UPDATE users SET password = ?, email = ? WHERE id = ?",
             [password_hash($new, PASSWORD_DEFAULT), valid_email(post('email')) ? strtolower(post('email')) : $me['email'], (int)$me['id']]);
-        flash('success', 'Admin login update ho gaya.');
+        flash('success', 'Admin login updated.');
     }
     redirect('admin/password.php');
 }

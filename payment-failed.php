@@ -4,7 +4,7 @@ require 'includes/init.php';
 require_login();
 $planId = (int)get('plan');
 $cycle = get('cycle') === 'yearly' ? 'yearly' : 'monthly';
-// Is user ki abandoned checkout invoices cancel kar do
+// Cancel this user's abandoned checkout invoices
 db_exec("UPDATE invoices SET status = 'cancelled', note = 'Checkout not completed' WHERE user_id = ? AND status = 'pending' AND method = 'stripe'", [(int)current_user()['id']]);
 $pageTitle = 'Payment not completed';
 $noindex = true;

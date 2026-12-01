@@ -1,11 +1,11 @@
 <?php
-// CSV se members import: name,email,company,phone,website,address,city
+// Import members from CSV: name,email,company,phone,website,address,city
 require '_init.php';
 
 if (is_post()) {
     csrf_check();
     if (empty($_FILES['csv']['tmp_name']) || !is_uploaded_file($_FILES['csv']['tmp_name'])) {
-        flash('error', 'CSV file select karein.');
+        flash('error', 'Please select a CSV file.');
         redirect('admin/import.php');
     }
     $planId = (int)post('plan_id') ?: free_plan_id();
@@ -25,7 +25,7 @@ if (is_post()) {
             $cityId = db_val("SELECT id FROM cities WHERE name = ?", [$r['city']]);
             if (!$cityId) $cityId = db_exec("INSERT INTO cities (name, slug) VALUES (?, ?)", [$r['city'], unique_slug('cities', $r['city'])]);
         }
-        // Random password - member "forgot password" ya admin se naya password le sakta hai
+        // Random password - the member can use "forgot password" or ask an admin for a new one
         $uid = db_exec("INSERT INTO users (name, email, password, role, status, plan_id) VALUES (?, ?, ?, 'member', 'active', ?)",
             [($r['name'] ?? '') ?: $company, $email, password_hash(bin2hex(random_bytes(8)), PASSWORD_DEFAULT), $planId]);
         db_exec("INSERT INTO member_profiles (user_id, company, slug, phone, website, address, city_id) VALUES (?, ?, ?, ?, ?, ?, ?)",
@@ -42,7 +42,7 @@ $pageTitle = 'Import Members (CSV)';
 require '../includes/dash_header.php';
 ?>
 <div class="card narrow-card">
-  <p>CSV ki pehli line mein yeh columns hon:</p>
+  <p>The first line of the CSV must contain these columns:</p>
   <pre>name,email,company,phone,website,address,city</pre>
   <form method="post" enctype="multipart/form-data" class="form">
     <?= csrf_field() ?>

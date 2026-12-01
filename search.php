@@ -58,7 +58,7 @@ $metaDesc = 'Compare ' . strtolower($what) . ($where ? ' in ' . $where : '') . '
 $hasFilters = (bool)array_filter([$filters['q'], $filters['category_id'], $filters['city_id'], $filters['state'], $filters['zip'], $filters['loc_text'], $filters['treatment'], $filters['telehealth'], $filters['insurance'], $filters['accepting'], $filters['rating'], $filters['verified'], $lat]);
 if ($page > 1 || get('sort') || $lat !== null || $filters['q'] !== '') $noindex = true;
 
-// Featured strip (sirf pehle page par)
+// Featured strip (first page only)
 $featured = [];
 if ($page === 1 && $lat === null) {
     [$fRows] = search_members(['category_id' => $filters['category_id'], 'city_id' => $filters['city_id'], 'state' => $filters['state'], 'treatment' => $filters['treatment'], 'q' => $filters['q']], 30, 0);

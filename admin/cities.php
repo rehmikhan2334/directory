@@ -7,19 +7,19 @@ if (is_post()) {
     csrf_check();
     if (post('action') === 'delete') {
         db_exec("DELETE FROM cities WHERE id = ?", [(int)post('id')]);
-        flash('success', 'Location delete ho gayi.');
+        flash('success', 'Location deleted.');
         redirect('admin/cities.php');
     }
     $name = post('name');
     $cid = (int)post('id');
     if ($name === '') {
-        flash('error', 'City name zaroori hai.');
+        flash('error', 'City name is required.');
     } elseif ($cid) {
         db_exec("UPDATE cities SET name=?, slug=?, state=?, country=? WHERE id=?", [$name, unique_slug('cities', $name, $cid), post('state'), post('country'), $cid]);
-        flash('success', 'Location update ho gayi.');
+        flash('success', 'Location updated.');
     } else {
         db_exec("INSERT INTO cities (name, slug, state, country) VALUES (?, ?, ?, ?)", [$name, unique_slug('cities', $name), post('state'), post('country')]);
-        flash('success', 'Location add ho gayi.');
+        flash('success', 'Location added.');
     }
     $cidNow = $cid ?: (int)db_val("SELECT MAX(id) FROM cities");
     if ($name !== '' && $cidNow) {

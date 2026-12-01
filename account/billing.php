@@ -25,7 +25,7 @@ if (is_post()) {
         else { header('Location: ' . $ps['url'], true, 303); exit; }
     } elseif ($a === 'free') {
         if ($subId && stripe_enabled()) {
-            // Downgrade = period ke end par cancel
+            // Downgrade = cancel at the end of the period
             [$sub, $err] = stripe_api('POST', 'subscriptions/' . $subId, ['cancel_at_period_end' => 'true']);
             if ($err) flash('error', 'Could not schedule the downgrade: ' . $err);
             else {

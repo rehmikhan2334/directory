@@ -1,5 +1,5 @@
 <?php
-// Staff & Admins (sirf super admin)
+// Staff & Admins (super admin only)
 require '_init.php';
 
 $perms = staff_permissions();
@@ -10,10 +10,10 @@ if (is_post()) {
     $sid = (int)post('id');
     if (post('action') === 'delete') {
         if ($sid === (int)$me['id']) {
-            flash('error', 'Aap apna account delete nahi kar sakte.');
+            flash('error', 'You cannot delete your own account.');
         } else {
             db_exec("DELETE FROM users WHERE id = ? AND role IN ('admin','staff')", [$sid]);
-            flash('success', 'Account delete ho gaya.');
+            flash('success', 'Account deleted.');
         }
         redirect('admin/staff.php');
     }
@@ -22,10 +22,10 @@ if (is_post()) {
     $chosen = array_values(array_intersect(array_keys($perms), $_POST['perms'] ?? []));
     $password = $_POST['password'] ?? '';
     $err = '';
-    if (post('name') === '' || !valid_email($email)) $err = 'Naam aur sahi email zaroori hain.';
-    elseif (db_val("SELECT COUNT(*) FROM users WHERE email = ? AND id <> ?", [$email, $sid])) $err = 'Yeh email pehle se use ho rahi hai.';
-    elseif (!$sid && strlen($password) < 8) $err = 'Naye account ke liye password kam az kam 8 characters.';
-    elseif ($sid === (int)$me['id'] && $role !== 'admin') $err = 'Aap apna admin role nahi hata sakte.';
+    if (post('name') === '' || !valid_email($email)) $err = 'Name and a valid email are required.';
+    elseif (db_val("SELECT COUNT(*) FROM users WHERE email = ? AND id <> ?", [$email, $sid])) $err = 'This email is already in use.';
+    elseif (!$sid && strlen($password) < 8) $err = 'New accounts need a password of at least 8 characters.';
+    elseif ($sid === (int)$me['id'] && $role !== 'admin') $err = 'You cannot remove your own admin role.';
     if ($err) {
         flash('error', $err);
         redirect('admin/staff.php?edit=' . ($sid ?: 'new'));
@@ -38,7 +38,7 @@ if (is_post()) {
         db_exec("INSERT INTO users (name, email, password, role, status, permissions) VALUES (?, ?, ?, ?, ?, ?)",
             [post('name'), $email, password_hash($password, PASSWORD_DEFAULT), $role, $status, json_encode($chosen)]);
     }
-    flash('success', 'Account save ho gaya.');
+    flash('success', 'Account saved.');
     redirect('admin/staff.php');
 }
 
@@ -76,12 +76,12 @@ require '../includes/dash_header.php';
         <div><label>Email</label><input type="email" name="email" value="<?= e($f['email'] ?? '') ?>" required></div>
       </div>
       <div class="form-row">
-        <div><label>Password <?= $edit ? '<span class="muted small">(khali = no change)</span>' : '' ?></label><input type="password" name="password" <?= $edit ? '' : 'required' ?>></div>
+        <div><label>Password <?= $edit ? '<span class="muted small">(leave blank to keep)</span>' : '' ?></label><input type="password" name="password" <?= $edit ? '' : 'required' ?>></div>
         <div><label>Role</label><select name="role" onchange="document.getElementById('permBox').style.display=this.value==='admin'?'none':''"><option value="staff">Staff (limited)</option><option value="admin" <?= $f['role'] === 'admin' ? 'selected' : '' ?>>Super Admin (full access)</option></select></div>
         <div><label>Status</label><select name="status"><option value="active">Active</option><option value="suspended" <?= $f['status'] === 'suspended' ? 'selected' : '' ?>>Suspended</option></select></div>
       </div>
       <div id="permBox" style="<?= $f['role'] === 'admin' ? 'display:none' : '' ?>">
-        <label>Permissions <span class="muted small">(staff kya kya manage kar sakta hai)</span></label>
+        <label>Permissions <span class="muted small">(what this staff member can manage)</span></label>
         <div class="checks">
           <?php foreach ($perms as $k => $l): ?><label class="check"><input type="checkbox" name="perms[]" value="<?= $k ?>" <?= in_array($k, $fp, true) ? 'checked' : '' ?>> <?= e($l) ?></label><?php endforeach; ?>
         </div>

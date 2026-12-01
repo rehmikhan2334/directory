@@ -3,7 +3,7 @@
 // Common helper functions
 // =====================================================
 
-/** HTML output safe karo (XSS se bachao) */
+/** Escape HTML output (prevents XSS) */
 function e($str)
 {
     return htmlspecialchars((string)$str, ENT_QUOTES, 'UTF-8');
@@ -16,7 +16,7 @@ function url($path = '')
     return BASE_URL . '/' . $path;
 }
 
-/** Admin > Settings > SEO: "SEO-friendly URLs" (server rewrite chahiye: .htaccess / router.php) */
+/** Admin > Settings > SEO: "SEO-friendly URLs" (requires a server rewrite: .htaccess / router.php) */
 function pretty_urls_on()
 {
     static $on = null;
@@ -27,7 +27,7 @@ function pretty_urls_on()
     return $on;
 }
 
-/** profile.php?slug=x -> provider/x  (sirf jab koi aur query param na ho) */
+/** profile.php?slug=x -> provider/x  (only when there are no other query params) */
 function pretty_path($path)
 {
     $hash = '';
@@ -106,7 +106,7 @@ function slugify($text)
     return trim($text, '-') ?: 'item';
 }
 
-/** Unique slug banao (table + column) */
+/** Create a unique slug (table + column) */
 function unique_slug($table, $text, $ignoreId = 0, $idCol = 'id')
 {
     $base = slugify($text);
@@ -140,16 +140,16 @@ function upload_image($field, $subdir = 'images')
     if (empty($_FILES[$field]) || $_FILES[$field]['error'] === UPLOAD_ERR_NO_FILE) return null;
     $f = $_FILES[$field];
     if ($f['error'] !== UPLOAD_ERR_OK) throw new Exception('Upload failed.');
-    if ($f['size'] > MAX_UPLOAD_MB * 1024 * 1024) throw new Exception('Image ' . MAX_UPLOAD_MB . 'MB se bari nahi honi chahiye.');
+    if ($f['size'] > MAX_UPLOAD_MB * 1024 * 1024) throw new Exception('Image must be ' . MAX_UPLOAD_MB . 'MB or smaller.');
 
     $allowed = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp', 'image/gif' => 'gif'];
     $mime = mime_content_type($f['tmp_name']);
-    if (!isset($allowed[$mime]) || !getimagesize($f['tmp_name'])) throw new Exception('Sirf JPG, PNG, WEBP ya GIF image allowed hai.');
+    if (!isset($allowed[$mime]) || !getimagesize($f['tmp_name'])) throw new Exception('Only JPG, PNG, WEBP or GIF images are allowed.');
 
     $dir = UPLOAD_DIR . $subdir . '/';
     if (!is_dir($dir)) mkdir($dir, 0755, true);
     $name = bin2hex(random_bytes(12)) . '.' . $allowed[$mime];
-    if (!move_uploaded_file($f['tmp_name'], $dir . $name)) throw new Exception('File save nahi ho saki.');
+    if (!move_uploaded_file($f['tmp_name'], $dir . $name)) throw new Exception('The file could not be saved.');
     return $subdir . '/' . $name;
 }
 
@@ -338,7 +338,7 @@ function menu($key)
     return $saved[$key] ?? menu_defaults()[$key] ?? [];
 }
 
-/** Menu link: relative (page.php) ya full URL dono chalte hain */
+/** Menu link: relative (page.php) or full URLs both work */
 function link_url($u)
 {
     return preg_match('#^(https?:|mailto:|tel:|\#)#i', $u) ? $u : url($u);
@@ -419,7 +419,7 @@ function show_ad($position, $class = '')
 }
 
 /* ---------- Discount codes ---------- */
-/** Wapas: [discountAmount, errorMessage|null, codeRow] */
+/** Returns: [discountAmount, errorMessage|null, codeRow] */
 function check_discount($code, $plan)
 {
     $code = strtoupper(trim($code));

@@ -1,5 +1,5 @@
 <?php
-// Checkout: paid plan (monthly / yearly) — Stripe Checkout, ya manual invoice agar Stripe set nahi
+// Checkout: paid plan (monthly / yearly) — Stripe Checkout, or a manual invoice when Stripe is not configured
 require 'includes/init.php';
 require_login();
 $me = current_user();

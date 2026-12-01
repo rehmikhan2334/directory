@@ -1,5 +1,5 @@
 <?php
-// Banner ad click tracking: click count barha kar advertiser ki site par bhejta hai
+// Banner ad click tracking: increments the click count and redirects to the advertiser's site
 require 'includes/init.php';
 
 $ad = db_one("SELECT * FROM ads WHERE id = ?", [(int)get('id')]);

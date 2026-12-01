@@ -4,7 +4,7 @@ require '_init.php';
 if (is_post()) {
     csrf_check();
     db_exec("DELETE FROM leads WHERE id = ?", [(int)post('id')]);
-    flash('success', 'Lead delete ho gayi.');
+    flash('success', 'Lead deleted.');
     redirect('admin/leads.php');
 }
 
@@ -33,7 +33,7 @@ require '../includes/dash_header.php';
         <td><form method="post" onsubmit="return confirm('Delete lead?')"><?= csrf_field() ?><input type="hidden" name="id" value="<?= $l['id'] ?>"><button class="btn btn-sm btn-danger"><i class="fa-solid fa-trash"></i></button></form></td>
       </tr>
     <?php endforeach; ?>
-    <?php if (!$leads): ?><tr><td colspan="7" class="muted">Abhi koi lead nahi.</td></tr><?php endif; ?>
+    <?php if (!$leads): ?><tr><td colspan="7" class="muted">No leads yet.</td></tr><?php endif; ?>
   </table>
   <?= paginate($total, $perPage, $page) ?>
 </div>

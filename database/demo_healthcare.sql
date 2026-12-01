@@ -1,6 +1,6 @@
--- Healthcare (ketamine care) demo data. Saari listings FICTIONAL hain (is_demo = 1).
+-- Healthcare (ketamine care) demo data. All listings are FICTIONAL (is_demo = 1).
 
--- Admin > Settings > Demo data se ek click mein delete ho sakti hain.
+-- They can be deleted in one click from Admin > Tools > Demo Data.
 
 DELETE FROM users WHERE role = 'member';
 

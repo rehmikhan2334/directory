@@ -1,5 +1,5 @@
 <?php
-// Admin kisi member ke account mein login kar sakta hai (support ke liye)
+// Admin can log in as a member (for support)
 require '_init.php';
 
 if (!hash_equals(csrf_token(), get('csrf'))) die('Invalid request');
@@ -8,5 +8,5 @@ if (!$member) redirect('admin/members.php');
 
 $_SESSION['impersonator_id'] = (int)$me['id'];
 $_SESSION['user_id'] = (int)$member['id'];
-flash('info', 'Ab aap ' . $member['name'] . ' ke taur par logged in hain.');
+flash('info', 'You are now logged in as ' . $member['name'] . '.');
 redirect('account/index.php');

@@ -11,7 +11,7 @@ if (is_post() && post('action') === 'bulk') {
         elseif (str_starts_with($bulk, 'plan_')) $n += (int)db_exec("UPDATE users SET plan_id = ? WHERE id = ? AND role = 'member'", [(int)substr($bulk, 5), $bid]);
         elseif ($bulk === 'delete') $n += (int)db_exec("DELETE FROM users WHERE id = ? AND role = 'member'", [$bid]);
     }
-    flash($ids && $bulk ? 'success' : 'error', $ids && $bulk ? count($ids) . ' members par action apply ho gaya.' : 'Members aur action select karein.');
+    flash($ids && $bulk ? 'success' : 'error', $ids && $bulk ? count($ids) . ' members updated.' : 'Select members and an action.');
     redirect('admin/members.php?' . http_build_query(array_intersect_key($_GET, array_flip(['q', 'status', 'plan']))));
 }
 
@@ -25,12 +25,12 @@ if (is_post()) {
         if ($before && $action === 'active' && $before['status'] === 'pending') {
             send_email($before['email'], 'listing_approved', ['name' => $before['name'], 'company' => $before['company'], 'listing_url' => url('profile.php?slug=' . urlencode((string)$before['slug']))]);
         }
-        flash('success', 'Member status update ho gaya.');
+        flash('success', 'Member status updated.');
     } elseif ($action === 'delete') {
         foreach (db_all("SELECT file FROM member_photos WHERE user_id = ?", [$uid]) as $ph) delete_upload($ph['file']);
         delete_upload(db_val("SELECT logo FROM member_profiles WHERE user_id = ?", [$uid]));
         db_exec("DELETE FROM users WHERE id = ? AND role = 'member'", [$uid]);
-        flash('success', 'Member delete ho gaya.');
+        flash('success', 'Member deleted.');
     }
     redirect('admin/members.php?' . http_build_query(array_intersect_key($_GET, array_flip(['q', 'status', 'plan']))));
 }
@@ -101,7 +101,7 @@ require '../includes/dash_header.php';
         <?php foreach ($plans as $p): ?><option value="plan_<?= $p['id'] ?>">Change plan → <?= e($p['name']) ?></option><?php endforeach; ?>
         <option value="delete">Delete</option>
       </select>
-      <button class="btn btn-sm" form="bulkForm" onclick="return confirm('Selected members par action apply karein?')">Apply</button>
+      <button class="btn btn-sm" form="bulkForm" onclick="return confirm('Apply this action to the selected members?')">Apply</button>
     </div>
   </div>
   <table class="table">

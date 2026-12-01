@@ -11,7 +11,7 @@ if (is_post()) {
     if (post('action') === 'delete') {
         delete_upload(db_val("SELECT image FROM ads WHERE id = ?", [$aid]));
         db_exec("DELETE FROM ads WHERE id = ?", [$aid]);
-        flash('success', 'Ad delete ho gaya.');
+        flash('success', 'Ad deleted.');
         redirect('admin/ads.php');
     }
     if (post('action') === 'toggle') {
@@ -26,7 +26,7 @@ if (is_post()) {
     }
     $image = $img ?: post('image');
     if (post('title') === '' || $image === '') {
-        flash('error', 'Title aur image zaroori hain.');
+        flash('error', 'Title and image are required.');
         redirect('admin/ads.php?edit=' . ($aid ?: 'new'));
     }
     $vals = [post('title'), $image, post('link'), isset($positions[post('position')]) ? post('position') : 'sidebar', post('advertiser'),
@@ -38,7 +38,7 @@ if (is_post()) {
         $newAd = db_exec("INSERT INTO ads (title, image, link, position, advertiser, start_date, end_date, status) VALUES (?,?,?,?,?,?,?,?)", $vals);
         db_exec("UPDATE ads SET description = ?, btn_text = ? WHERE id = ?", [mb_substr(post('description'), 0, 400), mb_substr(post('btn_text'), 0, 60), $newAd]);
     }
-    flash('success', 'Ad save ho gaya.');
+    flash('success', 'Ad saved.');
     redirect('admin/ads.php');
 }
 
@@ -82,7 +82,7 @@ require '../includes/dash_header.php';
       <label>Image</label>
       <?php if (!empty($f['image'])): ?><img class="thumb-wide" src="<?= img_url($f['image']) ?>" alt=""><?php endif; ?>
       <input type="file" name="image_file" accept="image/*">
-      <input type="text" name="image" value="<?= e($f['image'] ?? '') ?>" placeholder="ya image URL" style="margin-top:8px">
+      <input type="text" name="image" value="<?= e($f['image'] ?? '') ?>" placeholder="or image URL" style="margin-top:8px">
       <label>Click link (https://...)</label><input type="text" name="link" value="<?= e($f['link'] ?? '') ?>">
       <div class="form-row">
         <div><label>Start date</label><input type="date" name="start_date" value="<?= e($f['start_date'] ?? '') ?>"></div>

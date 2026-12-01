@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# MariaDB start karo (agar band hai) aur tayyar hone ka intezar
+# Start MariaDB (if stopped) and wait until it is ready
 if sudo mysqladmin ping >/dev/null 2>&1; then echo "   MySQL already running"; exit 0; fi
 echo "==> Starting MySQL..."
 sudo mkdir -p /run/mysqld
@@ -9,5 +9,5 @@ for i in $(seq 1 20); do
   if sudo mysqladmin ping >/dev/null 2>&1; then echo "   MySQL running"; exit 0; fi
   sleep 1
 done
-echo "   !! MySQL start nahi hua. Log: /tmp/mysqld.log"
+echo "   !! MySQL did not start. Log: /tmp/mysqld.log"
 exit 1

@@ -1,5 +1,5 @@
 <?php
-// Stripe webhook endpoint. Stripe Dashboard > Developers > Webhooks mein yeh URL add karein.
+// Stripe webhook endpoint. Add this URL in Stripe Dashboard > Developers > Webhooks.
 require 'includes/init.php';
 header('Content-Type: application/json');
 
@@ -17,7 +17,7 @@ if (!is_array($event) || empty($event['id'])) {
     exit;
 }
 
-// Idempotency: har event sirf ek dafa process
+// Idempotency: each event is processed only once
 if (db_val("SELECT COUNT(*) FROM stripe_events WHERE id = ?", [$event['id']])) {
     echo json_encode(['received' => true, 'duplicate' => true]);
     exit;
@@ -26,7 +26,7 @@ if (db_val("SELECT COUNT(*) FROM stripe_events WHERE id = ?", [$event['id']])) {
 $obj = $event['data']['object'] ?? [];
 $type = $event['type'] ?? '';
 
-/** Subscription / customer se hamara user dhoondo */
+/** Find our user from a subscription / customer */
 $findUser = function ($subId, $customerId = '', $meta = []) {
     if (!empty($meta['user_id'])) {
         $u = db_one("SELECT * FROM users WHERE id = ?", [(int)$meta['user_id']]);
@@ -53,7 +53,7 @@ try {
         case 'invoice.paid':
         case 'invoice.payment_succeeded':
             $subId = stripe_invoice_sub($obj);
-            // Pehli payment checkout.session.completed handle karta hai; yahan renewals
+            // The first payment is handled by checkout.session.completed; renewals here
             if (!$subId || ($obj['billing_reason'] ?? '') === 'subscription_create') break;
             [$sub] = stripe_api('GET', 'subscriptions/' . $subId);
             $meta = $sub['metadata'] ?? [];
@@ -83,7 +83,7 @@ try {
 
         case 'customer.subscription.deleted':
             $u = $findUser($obj['id'], $obj['customer'] ?? '');
-            // Sirf wahi subscription jo abhi active hai (plan change par purani delete hoti hai)
+            // Only the currently active subscription (the old one is removed on plan change)
             if ($u && $u['stripe_subscription_id'] === $obj['id']) {
                 downgrade_to_free($u['id'], 'canceled');
                 send_email($u['email'], 'custom', ['name' => $u['name']], 'Your subscription has ended - ' . setting('site_name'),

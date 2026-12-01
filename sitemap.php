@@ -1,5 +1,5 @@
 <?php
-// SEO sitemap: /sitemap.php (Google Search Console mein submit karein)
+// SEO sitemap: /sitemap.php (submit it in Google Search Console)
 require 'includes/init.php';
 
 $base = site_base_url();

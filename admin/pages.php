@@ -7,13 +7,13 @@ if (is_post()) {
     csrf_check();
     if (post('action') === 'delete') {
         db_exec("DELETE FROM pages WHERE id = ?", [(int)post('id')]);
-        flash('success', 'Page delete ho gaya.');
+        flash('success', 'Page deleted.');
         redirect('admin/pages.php');
     }
     $pid = (int)post('id');
     $title = post('title');
     if ($title === '') {
-        flash('error', 'Title zaroori hai.');
+        flash('error', 'Title is required.');
         redirect('admin/pages.php?edit=' . ($pid ?: 'new'));
     }
     $vals = [$title, unique_slug('pages', post('slug') ?: $title, $pid), $_POST['content'] ?? '', post('meta_title'), post('meta_desc'),
@@ -23,7 +23,7 @@ if (is_post()) {
     } else {
         $pid = db_exec("INSERT INTO pages (title, slug, content, meta_title, meta_desc, show_in_footer, sort_order, status) VALUES (?,?,?,?,?,?,?,?)", $vals);
     }
-    flash('success', 'Page save ho gaya.');
+    flash('success', 'Page saved.');
     redirect('admin/pages.php?edit=' . $pid);
 }
 
@@ -71,7 +71,7 @@ require '../includes/dash_header.php';
           <label>Status</label><select name="status"><option value="published">Published</option><option value="draft" <?= ($f['status'] ?? '') === 'draft' ? 'selected' : '' ?>>Draft</option></select>
           <label>URL slug</label><input type="text" name="slug" value="<?= e($f['slug'] ?? '') ?>" placeholder="auto">
           <label>Sort order</label><input type="number" name="sort_order" value="<?= (int)($f['sort_order'] ?? 0) ?>">
-          <label class="check"><input type="checkbox" name="show_in_footer" value="1" <?= !empty($f['show_in_footer']) ? 'checked' : '' ?>> Footer mein link dikhayein</label>
+          <label class="check"><input type="checkbox" name="show_in_footer" value="1" <?= !empty($f['show_in_footer']) ? 'checked' : '' ?>> Show link in footer</label>
           <button class="btn btn-block" type="submit"><i class="fa-solid fa-floppy-disk"></i> Save Page</button>
           <?php if (!empty($f['slug'])): ?><a class="btn btn-light btn-block" href="<?= url('page.php?slug=' . urlencode($f['slug'])) ?>" target="_blank"><i class="fa-solid fa-eye"></i> View</a><?php endif; ?>
         </div>

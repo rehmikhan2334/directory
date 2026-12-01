@@ -1,123 +1,96 @@
-# Brilliant Directory (Core PHP + MySQLi)
+# Ketamine Advisor — Provider Directory (Core PHP + MySQLi)
 
-Brilliant Directories jaisa directory / membership platform, plain PHP aur MySQL (mysqli) mein. Is mein koi framework nahi hai.
+A directory and membership platform for ketamine care providers, built in plain PHP 8 and MySQL (mysqli). No framework is required.
 
 ## Features
 
-**Frontend (visitors)**
-- Homepage: search bar, categories, featured aur newest members, latest posts
-- Search: keyword + category (sub-categories samet) + city, pagination. Featured aur higher-priority plans upar aate hain
-- Member profile page: logo, about, photos, categories, contact info (plan ke mutabiq), Google map, reviews, contact form
-- Posts: Articles, Events, Jobs, Coupons
-- "Get Quotes": visitor request bhejta hai aur system matching members (category + city) ko lead deta hai
-- Pricing page aur plan ke saath signup
+**Visitors and patients**
+- Homepage with search (category + city/ZIP), featured providers, categories, patient experiences and latest articles
+- Provider search: natural-language queries ("PTSD care in Austin with telehealth"), filters (condition, provider type, telehealth, insurance, rating, verified, distance), grid and list views, saved and recent searches
+- Locations: interactive US map shaded by provider count, popular cities, A–Z state index
+- Provider profiles: photos, services, credentials, hours, Google map with directions, reviews, contact form, live chat, "Book a Consultation"
+- Free patient accounts: saved providers, enquiries, reviews, notifications, recently viewed
+- Content pages: About, How It Works, FAQ, Contact, Treatments and condition pages, Resources, Glossary, Blog with comments
 
-**Member Dashboard (`/account`)**
-- Stats (views, leads, reviews, posts) aur profile completeness
-- Listing edit: logo upload, categories (plan limit ke saath), social links
-- Photo gallery (plan limit)
-- Posts manage karna (plan limit)
-- Leads inbox, reviews par reply
-- Plan & Billing: upgrade/downgrade, invoices
-- Change password
+**Provider dashboard (`/account`)**
+- Analytics (views and enquiries), profile completeness checklist
+- Manage Listing: basic information, photo and cover, services and treatments, additional details with a Google map pin, about, photo gallery
+- Articles, events, discussions, jobs and deals (limits per plan)
+- Messages (live chat), leads, reviews with replies, verification requests
+- Plan and billing: upgrade/downgrade, invoices, discount codes
 
-**Admin Panel (`/admin`)**
-- Dashboard stats aur revenue
-- Members: search/filter, approve/suspend/delete, add/edit, **login as member**, CSV import/export
-- Membership plans: price, billing cycle, photos/categories/posts limits, search priority, featured, contact visibility, leads
-- Invoices: Mark Paid karne par member ka plan activate ho jata hai
-- Categories (parent/sub) aur locations
-- Posts aur reviews moderation, leads list
-- Site settings (name, color, currency, auto-approve waghaira)
+**Admin panel (`/admin`)**
+- Overview stats and reports
+- Members: search/filter, approve/suspend/delete, add/edit, log in as member, bulk actions, CSV import/export
+- Membership plans: pricing, billing cycle, limits, search priority, featured listing, contact visibility, leads
+- Invoices, discount codes, banner ads, claim requests, contact messages, listing reports, verifications
+- Categories, locations, pages, menus, blog, glossary, treatment pages, newsletter subscribers
+- Homepage Builder: hero and every section (title, visibility, order, item count)
+- Branding (site name, tagline, logo, colours), SEO, email templates and bulk email, staff and permissions, activity log, database backup
 
-**Security:** mysqli prepared statements, CSRF tokens, `password_hash`, XSS escaping, login rate limit, image upload validation, aur uploads folder mein PHP execution band.
+**Security:** mysqli prepared statements, CSRF tokens, `password_hash`, output escaping, login rate limiting, image upload validation, and no PHP execution in the uploads folder.
 
-## Naye features (v3)
+**Database upgrades** run automatically (`includes/migrate.php`); existing databases never need to be re-imported.
 
-- **Homepage Builder** (Admin > Homepage Builder): hero (split ya background layout, title, highlight, photo, buttons) aur har section ka on/off, title, order
-- **Menus, Pages (About/Terms/Privacy/FAQ), Logo, Colors, SEO, Social links**: sab admin se
-- **Search**: filters (category, location, rating, verified), sorting, **List + Map view** (OpenStreetMap free; Settings > Maps mein Google Maps key dalein to Google Map)
-- **Business profile**: Book a Consultation, Visit Website, favourites, reviews slider, **Google Map + Get Directions**
-- **Live Chat**: visitor profile page se chat karta hai, member **Dashboard > Messages** se jawab deta hai
-- **Member Dashboard (BD style)**: profile sidebar, Manage Listing (Basic Info, Photo & Cover, Additional Details + map pin, About Me, Gallery), Articles/Events/Discussions/Jobs/Deals, Messages, Leads, Reviews, Billing (discount codes)
-- **Admin**: Reports (charts), Staff & permissions, Email Center (templates, bulk email, log), Discount Codes, Banner Ads, Claim Requests, Contact Messages, Activity Log, Backup download, bulk member actions
-- Database **khud upgrade** hoti hai (includes/migrate.php); purani DB ko dobara import karne ki zaroorat nahi
+## Payments (Stripe)
+Add `sk_test_...`, `pk_test_...` and `whsec_...` in **Admin > Settings > Payments**. Webhook URL: `/stripe-webhook.php`
+(events: `checkout.session.completed`, `invoice.paid`, `invoice.payment_failed`, `customer.subscription.updated`, `customer.subscription.deleted`).
+Test card: 4242 4242 4242 4242. Without keys, paid plans create manual invoices.
 
-Demo staff login: `editor@example.com` / `editor123`
+## Maps
+Provider profiles use an embedded Google map. Add a Google Maps API key in **Admin > Settings > Maps** to give providers a draggable pin and address search in their dashboard (enable the Maps JavaScript API and Places API, and restrict the key to your domain).
 
-## v8 — Modern redesign + platform features
-- **Brand:** original Ketamine Advisor logo set in `assets/brand/` (SVG + PNG, light/dark, icon, favicon). Design system: `/brand.php`
-- **Header:** sticky glass header, dropdown menus (Find Providers, Treatments, Resources), mobile drawer, notification bell,
-  logged-in user menu (photo, "Welcome back", status, plan, dashboard, quick links, logout)
-- **Homepage:** "studio" hero (live provider card, animated map, counters), conditions grid, FAQ, newsletter
-- **Motion:** scroll reveals, staggered grids, hover effects, page-load bar — all disabled for reduced-motion users
-- **Search:** natural-language queries ("PTSD care in Austin with telehealth"), Grid / List views, filter chips, saved searches, recent searches
-- **Locations:** interactive US map (states shaded by provider count + city pins), top states, cities, A–Z
-- **Pages:** About, How It Works (patients/providers), FAQ (searchable, FAQPage schema), Contact, Treatments + condition pages, Resource library, Glossary
-- **Patients:** notifications, saved searches, recently viewed, recommendations from real data
-- **Providers:** analytics (views/enquiries chart, completeness checklist), verification request workflow, notifications, report-listing on profiles, mobile sticky CTA
-- **Admin:** overview stats, Verifications, Listing Reports, Glossary, Newsletter subscribers (CSV), treatment page editor
+## SEO
+Canonical tags, Open Graph, JSON-LD (MedicalBusiness, BlogPosting, Breadcrumb), `sitemap.php`, `robots.txt`, and SEO-friendly URLs
+(`/provider/name`, `/blog/title`, `/providers/texas`) in **Admin > Settings > SEO**.
+Apache uses `.htaccess`; `php -S` uses `router.php`; Nginx: `try_files $uri $uri/ /router.php?$query_string;`
 
-## Healthcare directory (v6) — naye features
+## Demo data
+All demo listings, reviews and people are fictional and labelled "Demo" on the site. Delete them in one click from **Admin > Tools > Demo Data**.
 
-- **Patients / users:** free account (`register.php?type=user`), saved providers, My Enquiries, My Reviews (edit/delete), account delete
-- **Auth:** forgot / reset password (1 ghanta link), email verification (Admin > Settings > Members & Features)
-- **Providers:** `join.php` landing, Services & Treatments (conditions, services, credentials, telehealth, insurance, accepting new patients), state + ZIP
-- **Verification:** sirf admin "Verified provider" tick kare to badge dikhta hai (Admin > Members > Edit)
-- **Stripe (test mode):** Admin > Settings > Payments mein `sk_test_...`, `pk_test_...`, `whsec_...` daalein. Webhook URL: `/stripe-webhook.php`
-  (events: checkout.session.completed, invoice.paid, invoice.payment_failed, customer.subscription.updated, customer.subscription.deleted).
-  Test card: 4242 4242 4242 4242. Keys na hon to manual invoices chalti hain.
-- **Search:** keyword, City/State/ZIP, near me (distance), condition, provider type, telehealth, insurance, rating, verified; autocomplete; mobile filter drawer
-- **Pages:** About, How It Works, FAQ, Resources, Privacy, Terms, Medical Disclaimer (Admin > Pages), Blog + comments (Admin > Blog), Locations, Provider Types
-- **SEO:** canonical, Open Graph, JSON-LD (MedicalBusiness, BlogPosting, Breadcrumb), sitemap.php, robots.txt,
-  SEO-friendly URLs (`/provider/name`, `/blog/title`, `/providers/texas`) — Admin > Settings > SEO. Apache: `.htaccess`, php -S: `router.php`.
-  Nginx: `try_files $uri $uri/ /router.php?$query_string;`
-- **Demo data:** saari listings fictional hain aur site par "Demo" label hai. Admin > System > **Demo Data** se ek click mein delete.
-
-## Live preview (GitHub Codespaces, bina hosting ke)
-
-1. Repo page par green **Code** button → **Codespaces** tab → **Create codespace on main**
-2. Pehli dafa 3–5 minute lagte hain (PHP, MySQL aur database khud install hote hain)
-3. Neeche **Ports** tab mein port **8080** par globe icon dabayein, site khul jayegi
-4. Login: `admin@example.com` / `admin123`
+## Live preview (GitHub Codespaces)
+1. On the repository page, click **Code** → **Codespaces** → **Create codespace on main**
+2. The first start takes 3–5 minutes (PHP, MySQL and the database install automatically)
+3. In the **Ports** tab, open the globe icon for port **8080**
+4. Log in with `admin@example.com` / `admin123`
 
 ## Installation (Hostinger / cPanel / XAMPP)
-
-1. Saari files `public_html` (ya `htdocs/brilliant-directory`) mein upload karein.
-2. phpMyAdmin mein nayi database banayein, jaise `brilliant_directory`.
-3. `install.sql` ko us database mein **Import** karein. (Agar import na karein to site pehli dafa khulne par khud tables aur demo data bana deti hai.)
-   Purani tables delete karni hon to pehle `drop_tables.sql` import karein.
-4. `config.php` mein DB details likhein:
+1. Upload all files to `public_html` (or a sub-folder such as `htdocs/directory`).
+2. Create a database in phpMyAdmin, e.g. `brilliant_directory`.
+3. Import `install.sql` into it. (If you skip this, the site creates the tables and demo data on first visit.)
+   To remove existing tables first, import `drop_tables.sql`.
+4. Enter your database details in `config.php`:
    ```php
    define('DB_HOST', 'localhost');
    define('DB_USER', 'your_db_user');
    define('DB_PASS', 'your_db_password');
    define('DB_NAME', 'brilliant_directory');
-   define('BASE_URL', '');            // sub-folder ho to '/brilliant-directory'
-   define('DEBUG', false);            // live site par false
+   define('BASE_URL', '');            // '/sub-folder' if installed in a sub-folder
+   define('DEBUG', false);            // false on a live site
    ```
-5. `uploads/` folder ko writable rakhein (permission 755).
-6. Site kholein aur admin login karein.
+5. Make the `uploads/` folder writable (permission 755).
+6. Open the site and log in to the admin panel.
 
-**Default logins** (login ke foran baad change karein). Demo mein 28 businesses, 33 categories, 8 cities, ~100 reviews, events, jobs, deals aur articles hain:
+**Default logins** (change them immediately after logging in):
 - Admin: `admin@example.com` / `admin123` → `/admin/password.php`
-- Demo member: `member@example.com` / `member123`
+- Demo provider: `member@example.com` / `member123`
+- Demo staff: `editor@example.com` / `editor123`
 
 ## Requirements
-- PHP 8.0+ (mysqli extension)
+- PHP 8.0+ with the mysqli extension
 - MySQL 5.7+ / MariaDB 10.3+
-- Apache (`.htaccess`) ya Nginx
+- Apache (`.htaccess`) or Nginx
 
-## Folder Structure
+## Folder structure
 ```
-├── index.php, search.php, profile.php, plans.php, register.php, login.php
-├── posts.php, post.php, quote.php, logout.php
-├── config.php          ← DB settings
-├── install.sql         ← database + demo data
+├── index.php, search.php, profile.php, locations.php, blog.php ...
+├── config.php          ← database settings
+├── install.sql         ← tables + demo data
 ├── includes/           ← db.php (mysqli helpers), functions.php, auth.php, header/footer
-├── account/            ← member dashboard
+├── account/            ← provider dashboard
+├── user/               ← patient dashboard
 ├── admin/              ← admin panel
-├── assets/css/style.css
+├── assets/             ← css, js, brand, data
 └── uploads/            ← logos, photos, post images
 ```
 
@@ -126,14 +99,5 @@ Demo staff login: `editor@example.com` / `editor123`
 $users = db_all("SELECT * FROM users WHERE status = ?", ['active']);
 $user  = db_one("SELECT * FROM users WHERE id = ?", [5]);
 $count = db_val("SELECT COUNT(*) FROM users");
-$newId = db_exec("INSERT INTO cities (name, slug) VALUES (?, ?)", ['Multan', 'multan']);
+$newId = db_exec("INSERT INTO cities (name, slug) VALUES (?, ?)", ['Austin', 'austin']);
 ```
-
-## Next steps (roadmap)
-- Online payments: Stripe / PayPal / JazzCash checkout (`account/billing.php` mein hook ready hai)
-- Email notifications (PHPMailer + SMTP): naya lead, review, invoice
-- Forgot password (email token)
-- Radius / map search (lat/lng)
-- SEO pretty URLs har category/city ke liye, aur sitemap.xml
-- Banner ads, favorites, claim listing, messaging
-- Page builder aur themes

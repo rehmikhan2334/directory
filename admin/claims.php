@@ -10,19 +10,19 @@ if (is_post()) {
             db_exec("UPDATE claims SET status = 'approved' WHERE id = ?", [(int)$c['id']]);
             db_exec("UPDATE member_profiles SET claimed = 1 WHERE user_id = ?", [(int)$c['member_id']]);
             if (post('transfer')) {
-                // Listing ka login email claim karne wale ke email par
+                // Move the listing's login email to the claimant's email
                 if (!db_val("SELECT COUNT(*) FROM users WHERE email = ? AND id <> ?", [strtolower($c['email']), (int)$c['member_id']])) {
                     db_exec("UPDATE users SET email = ?, name = ? WHERE id = ?", [strtolower($c['email']), $c['name'], (int)$c['member_id']]);
                 }
             }
             send_email($c['email'], 'claim_approved', ['claimant' => $c['name'], 'company' => $c['company']]);
-            flash('success', 'Claim approve ho gaya.');
+            flash('success', 'Claim approved.');
         } elseif ($action === 'rejected') {
             db_exec("UPDATE claims SET status = 'rejected' WHERE id = ?", [(int)$c['id']]);
-            flash('success', 'Claim reject ho gaya.');
+            flash('success', 'Claim rejected.');
         } elseif ($action === 'delete') {
             db_exec("DELETE FROM claims WHERE id = ?", [(int)$c['id']]);
-            flash('success', 'Claim delete ho gaya.');
+            flash('success', 'Claim deleted.');
         }
     }
     redirect('admin/claims.php?status=' . urlencode(get('status', 'pending')));
@@ -54,7 +54,7 @@ require '../includes/dash_header.php';
     <form method="post" class="actions" style="margin-top:16px">
       <?= csrf_field() ?><input type="hidden" name="id" value="<?= $c['id'] ?>">
       <?php if ($c['status'] === 'pending'): ?>
-        <label class="check" style="margin-right:10px !important"><input type="checkbox" name="transfer" value="1" checked> Login email claimant ko transfer karein</label>
+        <label class="check" style="margin-right:10px !important"><input type="checkbox" name="transfer" value="1" checked> Transfer login email to claimant</label>
         <button class="btn btn-sm btn-success" name="action" value="approved"><i class="fa-solid fa-check"></i> Approve</button>
         <button class="btn btn-sm btn-light" name="action" value="rejected"><i class="fa-solid fa-xmark"></i> Reject</button>
       <?php endif; ?>

@@ -1,5 +1,5 @@
 <?php
-// Har page ke top par yeh file include hoti hai
+// Included at the top of every page
 require_once __DIR__ . '/../config.php';
 
 if (DEBUG) {

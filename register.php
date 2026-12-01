@@ -1,5 +1,5 @@
 <?php
-// Sign up: provider (listing + plan) ya free user (patient) account
+// Sign up: provider (listing + plan) or free user (patient) account
 require 'includes/init.php';
 if (is_logged_in()) redirect(dashboard_url());
 
