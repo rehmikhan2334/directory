@@ -336,31 +336,51 @@ $showReviews = setting('profile_reviews', '1') === '1';
 <?php endif; ?>
 <?php if ($chatOn): ?>
 <button class="chat-fab" type="button" onclick="openChat()"><span class="dot"></span> Chat with us</button>
+<?php $cu = current_user(); $chatMode = !$cu ? 'guest' : ($cu['role'] === 'user' ? 'client' : 'other');
+      $back = url('profile.php?slug=' . urlencode($L['slug'])) . '#chat'; ?>
 <div class="chat-widget" id="chatWidget" role="dialog" aria-label="Chat with <?= e($L['company']) ?>">
   <div class="cw-head"><img src="<?= img_url($L['logo']) ?>" alt=""><div><b><?= e($L['company']) ?></b><span><i class="cw-online"></i> Usually replies within a few hours</span></div><button class="cw-close" type="button" onclick="closeChat()" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+  <?php if ($chatMode === 'guest'): ?>
+  <div class="cw-gate">
+    <span class="cw-gate-ic"><i class="fa-regular fa-comments"></i></span>
+    <h3>Log in to chat with <?= e($L['company']) ?></h3>
+    <p>Chat is available to patients with a free account, so the provider knows who they are talking to and you can find your conversations later.</p>
+    <a class="btn btn-block" href="<?= url('login.php?next=' . urlencode($back)) ?>"><i class="fa-solid fa-right-to-bracket"></i> Log in</a>
+    <a class="btn btn-light btn-block" href="<?= url('register.php?type=user&next=' . urlencode($back)) ?>">Create a free patient account</a>
+    <p class="cw-gate-alt">Prefer not to sign up? <a href="#contact" onclick="closeChat()">Send a message with the contact form</a>.</p>
+  </div>
+  <?php elseif ($chatMode === 'other'): ?>
+  <div class="cw-gate">
+    <span class="cw-gate-ic"><i class="fa-solid fa-user-doctor"></i></span>
+    <h3>Chat is for patients</h3>
+    <p>You're signed in as <?= $cu['role'] === 'member' ? 'a provider' : 'an administrator' ?>. Live chat lets patients message providers; you can reply to your own patients from your dashboard.</p>
+    <a class="btn btn-block" href="<?= url($cu['role'] === 'member' ? 'account/messages.php' : dashboard_url($cu)) ?>">Go to my messages</a>
+  </div>
+  <?php else: ?>
   <div class="chat-body" id="cwBody" aria-live="polite">
-    <div class="bubble them cw-hello">Hi<?= current_user() ? ' ' . e(explode(' ', current_user()['name'])[0]) : '' ?> 👋 Thanks for visiting <?= e($L['company']) ?>. How can we help you today?<small>Automatic message</small></div>
+    <div class="bubble them cw-hello">Hi <?= e(explode(' ', $cu['name'])[0]) ?> 👋 Thanks for visiting <?= e($L['company']) ?>. How can we help you today?<small>Automatic message</small></div>
     <div class="cw-quick" id="cwQuick">
       <?php foreach (['I\'d like to book a consultation', 'Do you accept insurance?', !empty($L['telehealth']) ? 'Can I start with a telehealth visit?' : 'Where are you located?', 'What does treatment cost?'] as $q): ?>
         <button type="button" data-q="<?= e($q) ?>"><?= e($q) ?></button>
       <?php endforeach; ?>
     </div>
   </div>
-  <div class="cw-mail" id="cwMail" hidden>
-    <p><i class="fa-regular fa-envelope"></i> Want replies by email too? <span class="muted">(optional)</span></p>
-    <div class="cw-mail-row"><input type="text" id="cwName" placeholder="Your name" aria-label="Your name"><input type="email" id="cwEmail" placeholder="Your email" aria-label="Your email"></div>
-    <div class="cw-mail-row"><button type="button" class="btn btn-sm" id="cwMailSave">Save</button><button type="button" class="btn btn-sm btn-light" id="cwMailSkip">No thanks</button></div>
-  </div>
   <div class="cw-err" id="cwErr" role="alert"></div>
   <form class="chat-form" id="cwForm"><textarea id="cwInput" rows="1" placeholder="Type your message…" aria-label="Message"></textarea><button class="btn" type="submit" aria-label="Send"><i class="fa-solid fa-paper-plane"></i></button></form>
-  <p class="cw-note">Please don't share private medical details in chat. In an emergency call 911.</p>
+  <p class="cw-note">Signed in as <?= e($cu['name']) ?> · <a href="<?= url('user/messages.php') ?>">All my chats</a> · Please don't share private medical details here. In an emergency call 911.</p>
+  <?php endif; ?>
 </div>
 <script>
 (function(){
-  var API = <?= json_encode(url('chat.php')) ?>, MID = <?= (int)$L['uid'] ?>, CSRF = <?= json_encode(csrf_token()) ?>, LOGGED = <?= current_user() ? 'true' : 'false' ?>;
-  var w = document.getElementById('chatWidget'), body = document.getElementById('cwBody'), input = document.getElementById('cwInput'),
-      err = document.getElementById('cwErr'), mail = document.getElementById('cwMail'), quick = document.getElementById('cwQuick'),
-      conv = null, timer = null, busy = false, looked = false;
+  var w = document.getElementById('chatWidget');
+  window.openChat = function(){ w.classList.add('open'); if (window.__chatOpen) window.__chatOpen(); };
+  window.closeChat = function(){ w.classList.remove('open'); };
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && w.classList.contains('open')) closeChat(); });
+  if (location.hash === '#chat') setTimeout(openChat, 300);
+  <?php if ($chatMode === 'client'): ?>
+  var API = <?= json_encode(url('chat.php')) ?>, MID = <?= (int)$L['uid'] ?>, CSRF = <?= json_encode(csrf_token()) ?>;
+  var body = document.getElementById('cwBody'), input = document.getElementById('cwInput'), err = document.getElementById('cwErr'),
+      quick = document.getElementById('cwQuick'), conv = null, timer = null, busy = false, looked = false;
   function esc(s){ var d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
   function lastId(){ var b = body.querySelectorAll('.bubble[data-id]'); return b.length ? +b[b.length - 1].dataset.id : 0; }
   function add(list){
@@ -374,36 +394,27 @@ $showReviews = setting('profile_reviews', '1') === '1';
   function poll(){ if (!conv) return; fetch(API + '?action=poll&conversation_id=' + conv.id + '&after=' + lastId(), {credentials: 'same-origin'}).then(function(r){ return r.json(); }).then(function(d){ if (d.messages) add(d.messages); }).catch(function(){}); }
   function attach(c, msgs){ conv = c; if (quick) quick.hidden = true; add(msgs || []); clearInterval(timer); timer = setInterval(poll, 4000); }
   function post(data){ var fd = new FormData(); for (var k in data) fd.append(k, data[k]); fd.append('csrf', CSRF); return fetch(API, {method: 'POST', body: fd, credentials: 'same-origin'}).then(function(r){ return r.json(); }); }
+  function grow(){ input.style.height = 'auto'; input.style.height = Math.min(120, input.scrollHeight) + 'px'; }
   function send(text){
     text = (text || '').trim(); if (!text || busy) return;
     busy = true; err.textContent = ''; input.value = ''; grow();
     body.insertAdjacentHTML('beforeend', '<div class="bubble me pending">' + esc(text) + '<small>Sending…</small></div>'); body.scrollTop = body.scrollHeight;
-    var req = conv ? post({action: 'send', conversation_id: conv.id, message: text, after: lastId()})
-                   : post({action: 'start', member_id: MID, message: text});
-    req.then(function(d){
-      busy = false;
-      if (d.error) { var p = body.querySelector('.bubble.pending'); if (p) p.remove(); err.textContent = d.error; input.value = text; return; }
-      if (d.conversation) { attach(d.conversation, d.messages); if (!d.conversation.has_email && !LOGGED) setTimeout(function(){ mail.hidden = false; }, 600); }
-      else if (d.messages) add(d.messages);
-    }).catch(function(){ busy = false; err.textContent = 'Could not send. Please check your connection.'; });
+    (conv ? post({action: 'send', conversation_id: conv.id, message: text, after: lastId()}) : post({action: 'start', member_id: MID, message: text}))
+      .then(function(d){
+        busy = false;
+        if (d.error) { var p = body.querySelector('.bubble.pending'); if (p) p.remove(); err.textContent = d.error; input.value = text; return; }
+        if (d.conversation) attach(d.conversation, d.messages); else if (d.messages) add(d.messages);
+      }).catch(function(){ busy = false; err.textContent = 'Could not send. Please check your connection.'; });
   }
-  function grow(){ input.style.height = 'auto'; input.style.height = Math.min(120, input.scrollHeight) + 'px'; }
-  window.openChat = function(){
-    w.classList.add('open'); setTimeout(function(){ input.focus(); }, 200);
+  window.__chatOpen = function(){
+    setTimeout(function(){ input.focus(); }, 200);
     if (!looked) { looked = true; fetch(API + '?action=find&member_id=' + MID, {credentials: 'same-origin'}).then(function(r){ return r.json(); }).then(function(d){ if (d.conversation) attach(d.conversation, d.messages); }); }
   };
-  window.closeChat = function(){ w.classList.remove('open'); };
   document.getElementById('cwForm').addEventListener('submit', function(e){ e.preventDefault(); send(input.value); });
   input.addEventListener('keydown', function(e){ if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(input.value); } });
   input.addEventListener('input', grow);
   if (quick) quick.addEventListener('click', function(e){ var b = e.target.closest('[data-q]'); if (b) send(b.dataset.q); });
-  document.getElementById('cwMailSkip').onclick = function(){ mail.hidden = true; };
-  document.getElementById('cwMailSave').onclick = function(){
-    post({action: 'contact', conversation_id: conv ? conv.id : 0, name: document.getElementById('cwName').value, email: document.getElementById('cwEmail').value})
-      .then(function(d){ if (d.error) { err.textContent = d.error; return; } mail.hidden = true; err.textContent = '';
-        body.insertAdjacentHTML('beforeend', '<div class="cw-sys">Thanks — we\'ll also reply by email.</div>'); body.scrollTop = body.scrollHeight; });
-  };
-  document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && w.classList.contains('open')) closeChat(); });
+  <?php endif; ?>
 })();
 </script>
 <?php endif; ?>

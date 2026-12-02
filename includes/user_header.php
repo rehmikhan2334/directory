@@ -18,6 +18,8 @@ $is = fn($c) => $c ? ' class="active"' : '';
         <a href="saved.php"<?= $is($cur === 'saved.php') ?>><i class="fa-regular fa-heart"></i> Saved Providers <span class="count"><?= $favCount ?></span></a>
         <a href="searches.php"<?= $is($cur === 'searches.php') ?>><i class="fa-regular fa-bookmark"></i> Saved Searches</a>
         <a href="notifications.php"<?= $is($cur === 'notifications.php') ?>><i class="fa-regular fa-bell"></i> Notifications <?php if ($notifCount): ?><span class="count hot"><?= $notifCount ?></span><?php endif; ?></a>
+        <?php $__chatUnread = (int)db_val("SELECT COALESCE(SUM(visitor_unread), 0) FROM conversations WHERE client_id = ?", [(int)$me['id']]); ?>
+        <a href="messages.php"<?= $is($cur === 'messages.php') ?>><i class="fa-regular fa-comments"></i> My Chats <?php if ($__chatUnread): ?><span class="count hot"><?= $__chatUnread ?></span><?php endif; ?></a>
         <a href="enquiries.php"<?= $is($cur === 'enquiries.php') ?>><i class="fa-regular fa-paper-plane"></i> My Enquiries <span class="count"><?= $enqCount ?></span></a>
         <a href="reviews.php"<?= $is($cur === 'reviews.php') ?>><i class="fa-regular fa-star"></i> My Reviews <span class="count"><?= $revCount ?></span></a>
         <div class="acct-sep"></div>

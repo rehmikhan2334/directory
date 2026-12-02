@@ -4,7 +4,7 @@
 // Each request runs only one small query (the db_version check).
 // =====================================================
 
-define('DB_VERSION', 17);
+define('DB_VERSION', 18);
 
 function column_exists($table, $column)
 {
@@ -55,6 +55,7 @@ function run_migrations()
     if ($version < 15) migrate_v15();
     if ($version < 16) migrate_v16();
     if ($version < 17) migrate_v17();
+    if ($version < 18) migrate_v18();
 
     mysqli_query($conn, "INSERT INTO settings (skey, svalue) VALUES ('db_version', '" . DB_VERSION . "')
                          ON DUPLICATE KEY UPDATE svalue = VALUES(svalue)");
@@ -602,4 +603,12 @@ function migrate_v17()
         $saved['hero']['layout'] = 'clinic';
         save_setting('homepage', json_encode($saved));
     }
+}
+
+/** v18: live chat is for logged-in patients; link each conversation to the patient's account */
+function migrate_v18()
+{
+    global $conn;
+    $cols = array_column(db_all("SHOW COLUMNS FROM conversations"), 'Field');
+    if (!in_array('client_id', $cols, true)) mysqli_query($conn, "ALTER TABLE conversations ADD client_id INT NULL AFTER member_id, ADD INDEX (client_id)");
 }

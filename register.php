@@ -63,6 +63,11 @@ if (is_post()) {
         }
 
         login_user($user);
+        $next = post('next') ?: get('next');
+        if ($type === 'user' && $next && str_starts_with($next, '/') && !str_starts_with($next, '//')) {
+            flash('success', 'Welcome! Your account is ready.');
+            header('Location: ' . $next); exit;
+        }
         if ($type === 'user') {
             flash('success', 'Welcome! Your account is ready. You can now save providers, write reviews and track your enquiries.');
             redirect('user/index.php');
@@ -116,6 +121,7 @@ require 'includes/header.php';
       <form method="post" class="form" novalidate>
         <?= csrf_field() ?>
         <input type="hidden" name="type" value="<?= $type ?>">
+        <?php if (get('next')): ?><input type="hidden" name="next" value="<?= e(get('next')) ?>"><?php endif; ?>
         <input type="text" name="website_hp" value="" style="display:none" tabindex="-1" autocomplete="off">
         <?php if ($type === 'provider'): ?>
           <div class="form-row">
