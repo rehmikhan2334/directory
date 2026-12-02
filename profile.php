@@ -335,7 +335,7 @@ $showReviews = setting('profile_reviews', '1') === '1';
 </section>
 <?php endif; ?>
 <?php if ($chatOn): ?>
-<button class="chat-fab" type="button" onclick="openChat()"><span class="dot"></span> Chat with us</button>
+<button class="chat-fab" id="chatFab" type="button" onclick="toggleChat()" aria-expanded="false" aria-controls="chatWidget"><span class="dot"></span><span class="fab-txt">Chat with us</span></button>
 <?php $cu = current_user(); $chatMode = !$cu ? 'guest' : ($cu['role'] === 'user' ? 'client' : 'other');
       $back = url('profile.php?slug=' . urlencode($L['slug'])) . '#chat'; ?>
 <div class="chat-widget" id="chatWidget" role="dialog" aria-label="Chat with <?= e($L['company']) ?>">
@@ -373,8 +373,12 @@ $showReviews = setting('profile_reviews', '1') === '1';
 <script>
 (function(){
   var w = document.getElementById('chatWidget');
-  window.openChat = function(){ w.classList.add('open'); if (window.__chatOpen) window.__chatOpen(); };
-  window.closeChat = function(){ w.classList.remove('open'); };
+  var fab = document.getElementById('chatFab');
+  function paint(on){ if (!fab) return; fab.classList.toggle('is-open', on); fab.setAttribute('aria-expanded', on ? 'true' : 'false');
+    fab.querySelector('.fab-txt').textContent = on ? 'Close chat' : 'Chat with us'; }
+  window.openChat = function(){ w.classList.add('open'); paint(true); if (window.__chatOpen) window.__chatOpen(); };
+  window.closeChat = function(){ w.classList.remove('open'); paint(false); };
+  window.toggleChat = function(){ w.classList.contains('open') ? closeChat() : openChat(); };
   document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && w.classList.contains('open')) closeChat(); });
   if (location.hash === '#chat') setTimeout(openChat, 300);
   <?php if ($chatMode === 'client'): ?>

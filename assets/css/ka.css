@@ -758,3 +758,5 @@ h1, h2, h3, h4 { color: var(--teal-ink); }
 .pc-thread .chat-form .btn { width: 44px; height: 44px; padding: 0; justify-content: center; border-radius: 14px; }
 .pc-thread .bubble.me { background: var(--teal) !important; }
 @media (max-width: 760px) { .pc-wrap { grid-template-columns: 1fr; } .pc-list { max-height: 220px; border-right: 0; border-bottom: 1px solid var(--line); } }
+.chat-fab.is-open { background: var(--teal-deep) !important; }
+.chat-fab.is-open .dot { background: #fff !important; box-shadow: none !important; }
