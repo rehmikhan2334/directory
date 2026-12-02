@@ -760,3 +760,19 @@ h1, h2, h3, h4 { color: var(--teal-ink); }
 @media (max-width: 760px) { .pc-wrap { grid-template-columns: 1fr; } .pc-list { max-height: 220px; border-right: 0; border-bottom: 1px solid var(--line); } }
 .chat-fab.is-open { background: var(--teal-deep) !important; }
 .chat-fab.is-open .dot { background: #fff !important; box-shadow: none !important; }
+
+/* Chat popup always fits between the header and the chat button */
+@media (min-width: 761px) {
+  .chat-widget {
+    bottom: 96px !important;
+    height: min(520px, calc(100vh - var(--stick-top, 100px) - 110px)) !important;
+    min-height: 300px;
+    z-index: 1100 !important;
+  }
+  .cw-gate { padding: 18px 22px; gap: 8px; }
+  .cw-gate-ic { width: 52px; height: 52px; font-size: 22px; }
+}
+@media (min-width: 761px) and (max-height: 640px) {
+  .cw-gate p { font-size: 13px; }
+  .cw-gate-ic { display: none; }
+}
