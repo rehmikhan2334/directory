@@ -776,3 +776,99 @@ h1, h2, h3, h4 { color: var(--teal-ink); }
   .cw-gate p { font-size: 13px; }
   .cw-gate-ic { display: none; }
 }
+
+/* =========================================================
+   Provider profile — hero (cover photo + glass card + trust strip)
+   ========================================================= */
+.pv-hero { position: relative; min-height: 430px; display: flex; align-items: center; padding: 48px 0 92px; overflow: hidden; isolation: isolate; }
+.pv-cover { position: absolute; inset: 0; z-index: -2; background: linear-gradient(120deg, var(--teal), var(--teal-2)); }
+.pv-cover img { width: 100% !important; height: 100% !important; max-width: none !important; object-fit: cover; display: block; }
+.pv-cover::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(231, 244, 242, .55) 0%, rgba(231, 244, 242, .25) 45%, rgba(231, 244, 242, 0) 75%); }
+.pv-wave { position: absolute; left: 0; right: 0; bottom: -1px; width: 100%; height: 120px; z-index: -1; display: block; }
+.pv-wave-fill { fill: var(--page-bg); }
+.pv-wave-accent { fill: var(--orange); opacity: .9; }
+.pv-hero-in { position: relative; width: 100%; }
+
+.pv-card { position: relative; max-width: 680px; padding: 30px 32px 28px; border-radius: 24px; background: rgba(255, 255, 255, .62); -webkit-backdrop-filter: blur(18px) saturate(150%); backdrop-filter: blur(18px) saturate(150%); border: 1px solid rgba(255, 255, 255, .75); box-shadow: 0 30px 60px -28px rgba(11, 67, 70, .45), inset 0 1px 0 rgba(255, 255, 255, .8); }
+.pv-tools { position: absolute; top: 18px; right: 18px; display: flex; gap: 8px; }
+.pv-tools .pv-icon { width: 38px; height: 38px; min-width: 38px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .7); border: 1px solid rgba(255, 255, 255, .9); color: var(--teal); font-size: 15px; cursor: pointer; transition: background .2s, color .2s, transform .2s; }
+.pv-tools .pv-icon:hover { background: #fff; transform: translateY(-1px); }
+.pv-tools .pv-icon.on { color: #e11d48; background: #fff1f2; border-color: #fecdd3; }
+.pv-tools .share-menu { top: calc(100% + 8px); }
+
+.pv-top { display: flex; gap: 22px; align-items: center; padding-right: 92px; }
+.pv-avatar { position: relative; width: 96px; height: 96px; min-width: 96px; border-radius: 50%; background: radial-gradient(circle at 30% 25%, var(--teal-2), var(--teal) 55%, var(--teal-deep)); border: 4px solid rgba(255, 255, 255, .9); box-shadow: 0 14px 28px -12px rgba(11, 67, 70, .6); display: grid; place-items: center; overflow: hidden; }
+.pv-avatar img { position: absolute; inset: 0; width: 100% !important; height: 100% !important; max-width: none !important; object-fit: cover; background: #fff; }
+.pv-initials { font-family: var(--font-head); font-weight: 800; font-size: 34px; color: #fff; letter-spacing: .02em; }
+.pv-id { min-width: 0; }
+.pv-flags { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+.pv-flag { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700; }
+.pv-flag.feat { background: var(--orange); color: #fff; }
+.pv-flag.demo { background: #fff7e0; color: #8a5a00; border: 1px solid #f6e0a8; }
+.pv-id h1 { font-family: var(--font-head); font-weight: 800; font-size: clamp(24px, 3vw, 34px); line-height: 1.15; color: var(--teal-ink); margin: 0 0 6px; letter-spacing: -.02em; }
+.pv-verified { color: var(--teal-2); font-size: .72em; vertical-align: .08em; margin-left: 4px; }
+.pv-tagline { font-size: 16.5px; color: #24414a; margin: 0 0 12px; }
+.pv-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 18px; font-size: 14.5px; color: #24414a; }
+.pv-meta > span, .pv-meta > a { display: inline-flex; align-items: center; gap: 6px; }
+.pv-meta .fa-location-dot { color: var(--teal); }
+.pv-rating { color: #24414a; text-decoration: none; }
+.pv-rating:hover { color: var(--teal); }
+.pv-rating i { color: #f5a524; }
+.pv-rating b { color: var(--teal-ink); }
+.pv-rating span { color: var(--muted-2); }
+.pv-pill { height: 28px; padding: 0 11px; border-radius: 999px; background: rgba(16, 185, 129, .14); border: 1px solid rgba(16, 185, 129, .35); color: #047857; font-size: 13px; font-weight: 600; }
+.pv-pill.soft { background: rgba(15, 94, 98, .08); border-color: rgba(15, 94, 98, .2); color: var(--teal); }
+
+.pv-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
+.pv-btn { display: inline-flex; align-items: center; justify-content: center; gap: 9px; height: 50px; padding: 0 20px; border-radius: 14px; font-family: var(--font-head); font-weight: 700; font-size: 15px; color: var(--teal-ink); background: rgba(255, 255, 255, .55); border: 1px solid rgba(255, 255, 255, .85); cursor: pointer; text-decoration: none; transition: background .2s, transform .2s, box-shadow .2s, color .2s; white-space: nowrap; }
+.pv-btn i { color: var(--teal); }
+.pv-btn:hover { background: #fff; color: var(--teal-ink); transform: translateY(-1px); box-shadow: 0 10px 22px -14px rgba(11, 67, 70, .5); }
+.pv-btn.primary { color: #fff; background: linear-gradient(180deg, color-mix(in srgb, var(--orange) 88%, #fff), var(--orange)); border-color: transparent; box-shadow: 0 14px 26px -12px color-mix(in srgb, var(--orange) 80%, transparent); padding: 0 24px; }
+.pv-btn.primary i { color: #fff; }
+.pv-btn.primary:hover { color: #fff; background: var(--accent-dark, var(--orange)); }
+
+/* Trust strip under the hero */
+.profile-head.pv-after { margin-top: -58px; position: relative; z-index: 6; }
+.pv-trust { display: grid; grid-template-columns: repeat(4, 1fr); background: rgba(255, 255, 255, .92); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border: 1px solid #fff; border-radius: 20px; box-shadow: var(--sh-2); padding: 20px 8px; }
+.pv-trust > div { display: flex; align-items: center; justify-content: center; gap: 16px; padding: 4px 18px; position: relative; }
+.pv-trust > div + div::before { content: ""; position: absolute; left: 0; top: 50%; height: 36px; transform: translateY(-50%); width: 2px; border-radius: 2px; background: var(--teal); opacity: .55; }
+.pv-trust i { font-size: 30px; color: var(--teal); }
+.pv-trust small { display: block; font-size: 14px; color: var(--muted-2); line-height: 1.25; }
+.pv-trust b { display: block; font-family: var(--font-head); font-size: 16px; font-weight: 700; color: var(--teal-ink); line-height: 1.3; }
+.pv-trust b.big { font-size: 19px; font-weight: 800; }
+.pv-after .profile-nav { margin-top: 22px; }
+
+@media (max-width: 900px) {
+  .pv-hero { min-height: 0; padding: 32px 0 84px; }
+  .pv-card { max-width: none; }
+  .pv-trust { grid-template-columns: repeat(2, 1fr); row-gap: 14px; padding: 16px 6px; }
+  .pv-trust > div { justify-content: flex-start; }
+  .pv-trust > div:nth-child(3)::before { display: none; }
+}
+@media (max-width: 640px) {
+  .pv-hero { padding: 20px 0 70px; }
+  .pv-cover::after { background: linear-gradient(180deg, rgba(231, 244, 242, .35), rgba(231, 244, 242, .15)); }
+  .pv-card { padding: 22px 18px 20px; border-radius: 20px; }
+  .pv-tools { top: 14px; right: 14px; }
+  .pv-top { flex-direction: column; align-items: flex-start; gap: 14px; padding-right: 0; }
+  .pv-avatar { width: 76px; height: 76px; min-width: 76px; }
+  .pv-initials { font-size: 27px; }
+  .pv-tagline { font-size: 15px; }
+  .pv-meta { gap: 8px 14px; font-size: 14px; }
+  .pv-actions { margin-top: 20px; gap: 8px; }
+  .pv-btn { flex: 1 1 calc(33.333% - 6px); height: 46px; padding: 0 10px; font-size: 13.5px; gap: 6px; }
+  .pv-btn.primary { flex: 1 1 100%; height: 50px; font-size: 15px; }
+  .pv-wave { height: 70px; }
+  .profile-head.pv-after { margin-top: -44px; }
+  .pv-trust > div { padding: 4px 10px; gap: 10px; }
+  .pv-trust i { font-size: 24px; }
+  .pv-trust small { font-size: 12.5px; }
+  .pv-trust b { font-size: 14px; }
+  .pv-trust b.big { font-size: 15px; }
+}
+@media (max-width: 380px) {
+  .pv-btn { flex: 1 1 calc(50% - 4px); }
+  .pv-trust > div { padding: 4px 6px; gap: 8px; }
+  .pv-trust i { font-size: 20px; }
+  .pv-trust > div + div::before { width: 1.5px; }
+}

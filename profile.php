@@ -107,44 +107,82 @@ $socialOn = plan_allows($plan, 'social');
 $verified = !empty($m['verified']);
 $showReviews = setting('profile_reviews', '1') === '1';
 ?>
-<div class="profile-cover">
-  <?php if ($m['cover']): ?><img src="<?= img_url($m['cover']) ?>" alt=""><?php endif; ?>
-</div>
+<?php
+// ---- Hero data ----
+$coverImg = $m['cover'] ? img_url($m['cover']) : img_url(setting('page_hero_image', stock_img(4266947, 1920)));
+$initials = '';
+foreach (preg_split('/\s+/', trim(preg_replace('/[^\p{L}\p{N}\s]/u', ' ', (string)$m['company']))) as $w) { if ($w !== '' && mb_strlen($initials) < 2) $initials .= mb_strtoupper(mb_substr($w, 0, 1)); }
+$providerCount = (int)(db_one("SELECT COUNT(*) AS n FROM users WHERE role = 'member' AND status = 'active'")['n'] ?? 0);
+$providerLabel = $providerCount >= 100 ? (floor($providerCount / 50) * 50) . '+' : (string)$providerCount;
+?>
+<section class="pv-hero">
+  <div class="pv-cover" aria-hidden="true"><img src="<?= $coverImg ?>" alt=""></div>
+  <svg class="pv-wave" viewBox="0 0 1440 140" preserveAspectRatio="none" aria-hidden="true">
+    <path class="pv-wave-accent" d="M780 140 C1060 120 1290 70 1440 6 V30 C1290 92 1060 132 820 140 Z"/>
+    <path class="pv-wave-fill" d="M0 52 C240 120 520 140 820 140 C1060 140 1290 92 1440 30 V140 H0 Z"/>
+  </svg>
 
-<div class="container profile-head">
-  <div class="profile-head-card">
-    <img class="profile-logo" src="<?= img_url($m['logo']) ?>" alt="<?= e($m['company']) ?>">
-    <div class="profile-title">
-      <h1><?= e($m['company']) ?>
-        <?php if ($verified): ?><i class="fa-solid fa-circle-check" title="Verified by <?= e(setting('site_name')) ?>: licence details reviewed"></i><?php endif; ?>
-        <?php if (!empty($m['is_demo'])): ?><span class="badge badge-demo">Demo listing</span><?php endif; ?>
-        <?php if ($plan && $plan['featured']): ?><span class="badge badge-featured"><i class="fa-solid fa-crown"></i> Featured</span><?php endif; ?>
-      </h1>
-      <?php if ($m['tagline']): ?><p class="muted" style="margin-bottom:8px"><?= e($m['tagline']) ?></p><?php endif; ?>
-      <div class="meta">
-        <?php if ($place): ?><span><i class="fa-solid fa-location-dot"></i> <?= e($place) ?></span><?php endif; ?>
-        <?php if (!empty($m['telehealth'])): ?><span><i class="fa-solid fa-video"></i> Telehealth</span><?php endif; ?>
-        <?php if (!empty($m['accepting_new'])): ?><span style="color:#059669"><i class="fa-solid fa-user-plus"></i> Accepting new patients</span><?php endif; ?>
+  <div class="container pv-hero-in">
+    <div class="pv-card">
+      <div class="pv-tools">
+        <div class="share-wrap">
+          <button class="pv-icon" type="button" onclick="shareListing(this)" title="Share" aria-label="Share"><i class="fa-solid fa-share-nodes"></i></button>
+          <div class="share-menu" hidden>
+            <a target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u=<?= urlencode($canonical) ?>"><i class="fa-brands fa-facebook-f"></i> Facebook</a>
+            <a target="_blank" rel="noopener" href="https://twitter.com/intent/tweet?url=<?= urlencode($canonical) ?>&text=<?= urlencode($m['company']) ?>"><i class="fa-brands fa-x-twitter"></i> X</a>
+            <a target="_blank" rel="noopener" href="https://www.linkedin.com/sharing/share-offsite/?url=<?= urlencode($canonical) ?>"><i class="fa-brands fa-linkedin-in"></i> LinkedIn</a>
+            <a href="mailto:?subject=<?= rawurlencode($m['company']) ?>&body=<?= rawurlencode($canonical) ?>"><i class="fa-regular fa-envelope"></i> Email</a>
+            <button type="button" data-copy="<?= e($canonical) ?>"><i class="fa-regular fa-copy"></i> Copy link</button>
+          </div>
+        </div>
+        <button class="pv-icon fav-btn" type="button" data-fav="<?= e($m['slug']) ?>" title="Save to favourites" aria-label="Save"><i class="fa-regular fa-heart"></i></button>
       </div>
-      <div class="tags"><?php foreach ($mainCats as $c): ?><a class="tag" href="<?= url('search.php?category=' . $c['id']) ?>"><i class="<?= e($c['icon']) ?>"></i> <?= e($c['name']) ?></a><?php endforeach; ?></div>
-    </div>
-    <div class="profile-actions">
-      <div class="share-wrap">
-        <button class="fav-btn" type="button" onclick="shareListing(this)" title="Share" aria-label="Share"><i class="fa-solid fa-share-nodes"></i></button>
-        <div class="share-menu" hidden>
-          <a target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u=<?= urlencode($canonical) ?>"><i class="fa-brands fa-facebook-f"></i> Facebook</a>
-          <a target="_blank" rel="noopener" href="https://twitter.com/intent/tweet?url=<?= urlencode($canonical) ?>&text=<?= urlencode($m['company']) ?>"><i class="fa-brands fa-x-twitter"></i> X</a>
-          <a target="_blank" rel="noopener" href="https://www.linkedin.com/sharing/share-offsite/?url=<?= urlencode($canonical) ?>"><i class="fa-brands fa-linkedin-in"></i> LinkedIn</a>
-          <a href="mailto:?subject=<?= rawurlencode($m['company']) ?>&body=<?= rawurlencode($canonical) ?>"><i class="fa-regular fa-envelope"></i> Email</a>
-          <button type="button" data-copy="<?= e($canonical) ?>"><i class="fa-regular fa-copy"></i> Copy link</button>
+
+      <div class="pv-top">
+        <div class="pv-avatar">
+          <span class="pv-initials"><?= e($initials ?: 'KA') ?></span>
+          <?php if ($m['logo']): ?><img src="<?= img_url($m['logo']) ?>" alt="<?= e($m['company']) ?>" onerror="this.remove()"><?php endif; ?>
+        </div>
+        <div class="pv-id">
+          <?php if (!empty($m['is_demo']) || ($plan && $plan['featured'])): ?>
+          <div class="pv-flags">
+            <?php if ($plan && $plan['featured']): ?><span class="pv-flag feat"><i class="fa-solid fa-crown"></i> Featured</span><?php endif; ?>
+            <?php if (!empty($m['is_demo'])): ?><span class="pv-flag demo">Demo listing</span><?php endif; ?>
+          </div>
+          <?php endif; ?>
+          <h1><?= e($m['company']) ?><?php if ($verified): ?> <i class="fa-solid fa-circle-check pv-verified" title="Verified by <?= e(setting('site_name')) ?>: licence details reviewed"></i><?php endif; ?></h1>
+          <?php if ($m['tagline']): ?><p class="pv-tagline"><?= e($m['tagline']) ?></p><?php endif; ?>
+          <div class="pv-meta">
+            <?php if ($place): ?><span><i class="fa-solid fa-location-dot"></i> <?= e($place) ?></span><?php endif; ?>
+            <?php if ($showReviews && $reviews): ?><a href="#reviews" class="pv-rating"><i class="fa-solid fa-star"></i> <b><?= number_format($avg, 1) ?></b> <span>(<?= count($reviews) ?> review<?= count($reviews) === 1 ? '' : 's' ?>)</span></a><?php endif; ?>
+            <?php if (!empty($m['accepting_new'])): ?><span class="pv-pill"><i class="fa-solid fa-circle-check"></i> Accepting new patients</span><?php endif; ?>
+            <?php if (!empty($m['telehealth'])): ?><span class="pv-pill soft"><i class="fa-solid fa-video"></i> Telehealth</span><?php endif; ?>
+          </div>
         </div>
       </div>
-      <button class="fav-btn" type="button" data-fav="<?= e($m['slug']) ?>" title="Save to favourites" aria-label="Save"><i class="fa-regular fa-heart"></i></button>
-      <a class="btn" href="<?= e($m['booking_url'] ?: '#contact') ?>" <?= $m['booking_url'] ? 'target="_blank" rel="nofollow noopener"' : '' ?>><i class="fa-regular fa-calendar-check"></i> Book a Consultation</a>
-      <?php if ($chatOn): ?><button class="btn btn-light" type="button" onclick="openChat()"><i class="fa-regular fa-comments"></i> Chat Now</button><?php endif; ?>
-      <?php if ($showContact && $m['website']): ?><a class="btn btn-light" href="<?= e($m['website']) ?>" target="_blank" rel="nofollow noopener"><i class="fa-solid fa-globe"></i> Visit Website</a><?php endif; ?>
-      <?php if ($showContact && $m['phone']): ?><a class="btn btn-light" href="tel:<?= e(preg_replace('/[^0-9+]/', '', $m['phone'])) ?>"><i class="fa-solid fa-phone"></i> Call</a><?php endif; ?>
+
+      <div class="pv-actions">
+        <a class="pv-btn primary" href="<?= e($m['booking_url'] ?: '#contact') ?>" <?= $m['booking_url'] ? 'target="_blank" rel="nofollow noopener"' : '' ?>><i class="fa-regular fa-calendar-check"></i> Book a Consultation</a>
+        <?php if ($chatOn): ?><button class="pv-btn" type="button" onclick="openChat()"><i class="fa-regular fa-comments"></i> Chat Now</button><?php endif; ?>
+        <?php if ($showContact && $m['website']): ?><a class="pv-btn" href="<?= e($m['website']) ?>" target="_blank" rel="nofollow noopener"><i class="fa-solid fa-arrow-up-right-from-square"></i> Visit Website</a><?php endif; ?>
+        <?php if ($showContact && $m['phone']): ?><a class="pv-btn" href="tel:<?= e(preg_replace('/[^0-9+]/', '', $m['phone'])) ?>"><i class="fa-solid fa-phone"></i> Call</a><?php endif; ?>
+      </div>
     </div>
+  </div>
+</section>
+
+<div class="container profile-head pv-after">
+  <div class="pv-trust">
+    <div><i class="fa-solid fa-shield-halved"></i><span><small><?= $verified ? 'Verified' : 'Trusted' ?></small><b><?= $verified ? 'Provider' : 'Directory' ?></b></span></div>
+    <div><i class="fa-solid fa-user-doctor"></i><span><small>Licensed</small><b>Professionals</b></span></div>
+    <?php if (!empty($m['accepts_insurance'])): ?>
+    <div><i class="fa-solid fa-umbrella"></i><span><small>Insurance</small><b>Accepted</b></span></div>
+    <?php elseif (!empty($m['telehealth'])): ?>
+    <div><i class="fa-solid fa-video"></i><span><small>Telehealth</small><b>Available</b></span></div>
+    <?php else: ?>
+    <div><i class="fa-regular fa-calendar-check"></i><span><small>Easy</small><b>Booking</b></span></div>
+    <?php endif; ?>
+    <div><i class="fa-solid fa-users"></i><span><b class="big"><?= e($providerLabel) ?> Providers</b></span></div>
   </div>
   <nav class="profile-nav">
     <a href="#about">About</a>
