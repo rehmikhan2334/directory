@@ -45,11 +45,12 @@ if ($__img !== '' && !preg_match('#^https?://#', $__img)) $__img = site_base_url
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-<link rel="stylesheet" href="<?= url('assets/css/style.css') ?>?v=5">
-<link rel="stylesheet" href="<?= url('assets/css/theme.css') ?>?v=6">
-<link rel="stylesheet" href="<?= url('assets/css/modern.css') ?>?v=2">
-<link rel="stylesheet" href="<?= url('assets/css/ka.css') ?>?v=19">
-<link rel="stylesheet" href="<?= url('assets/css/rte.css') ?>?v=2">
+<link rel="stylesheet" href="<?= asset('assets/css/style.css') ?>">
+<link rel="stylesheet" href="<?= asset('assets/css/theme.css') ?>">
+<link rel="stylesheet" href="<?= asset('assets/css/modern.css') ?>">
+<link rel="stylesheet" href="<?= asset('assets/css/ka.css') ?>">
+<link rel="stylesheet" href="<?= asset('assets/css/rte.css') ?>">
+<script>/* page timers are stopped on AJAX navigation (assets/js/nav.js) */window.__kaTimers=[];(function(si){window.setInterval=function(){var id=si.apply(window,arguments);window.__kaTimers.push(id);return id;};})(window.setInterval);</script>
 <style>:root{--primary:<?= e(setting('primary_color', '#0e5c63')) ?>;--accent:<?= e(setting('accent_color', '#f97316')) ?>;--dark:<?= e(setting('dark_color', '#1f2d41')) ?>;--hero-photo:url('<?= str_replace(["'", '<', '\\'], '', html_entity_decode(img_url(setting('page_hero_image', stock_img(4266947, 1920))))) ?>');}</style>
 <?php if (setting('favicon')): ?><link rel="icon" href="<?= img_url(setting('favicon')) ?>"><?php else: ?>
 <link rel="icon" type="image/svg+xml" href="<?= url('assets/brand/favicon.svg') ?>"><link rel="icon" type="image/png" sizes="32x32" href="<?= url('assets/brand/favicon-32.png') ?>"><link rel="apple-touch-icon" href="<?= url('assets/brand/apple-touch-icon.png') ?>"><?php endif; ?>

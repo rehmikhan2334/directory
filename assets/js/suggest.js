@@ -1,8 +1,10 @@
-/* Autocomplete for inputs with data-suggest="q|loc" */
+/* Autocomplete for inputs with data-suggest="q|loc" (KA.suggest re-runs after AJAX page loads) */
+window.KA = window.KA || {};
 (function () {
   var base = document.documentElement.getAttribute('data-base') || '';
   function esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : s; return d.innerHTML; }
-  document.querySelectorAll('input[data-suggest]').forEach(function (inp) {
+  KA.suggest = function (scope) { (scope || document).querySelectorAll('input[data-suggest]').forEach(function (inp) {
+    if (inp.dataset.acInit) return; inp.dataset.acInit = '1';
     var wrap = inp.parentNode, box = document.createElement('div'), timer, items = [], idx = -1, ctrl;
     box.className = 'ac-box'; box.setAttribute('role', 'listbox'); box.hidden = true; wrap.style.position = 'relative'; wrap.appendChild(box);
     inp.setAttribute('aria-autocomplete', 'list');
@@ -17,7 +19,7 @@
     }
     function pick(i) {
       var it = items[i]; if (!it) return;
-      if (it.url) { location.href = it.url; return; }
+      if (it.url) { if (KA.go) KA.go(it.url); else location.href = it.url; return; }
       inp.value = it.value; close();
       if (inp.form && inp.dataset.suggest === 'loc' && inp.form.id === 'filterForm') inp.form.submit();
     }
@@ -39,5 +41,6 @@
     });
     box.addEventListener('mousedown', function (e) { var a = e.target.closest('a'); if (!a) return; e.preventDefault(); pick(+a.dataset.i); });
     inp.addEventListener('blur', function () { setTimeout(close, 150); });
-  });
+  }); };
+  KA.suggest(document);
 })();

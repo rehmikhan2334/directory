@@ -116,7 +116,7 @@ $providerCount = (int)(db_one("SELECT COUNT(*) AS n FROM users WHERE role = 'mem
 $providerLabel = $providerCount >= 100 ? (floor($providerCount / 50) * 50) . '+' : (string)$providerCount;
 ?>
 <section class="pv-hero">
-  <div class="pv-cover" aria-hidden="true"><img src="<?= $coverImg ?>" alt=""></div>
+  <div class="pv-cover" aria-hidden="true"><img src="<?= $coverImg ?>" alt="" fetchpriority="high" decoding="async"></div>
   <svg class="pv-wave" viewBox="0 0 1440 140" preserveAspectRatio="none" aria-hidden="true">
     <path class="pv-wave-accent" d="M780 140 C1060 120 1290 70 1440 6 V30 C1290 92 1060 132 820 140 Z"/>
     <path class="pv-wave-fill" d="M0 52 C240 120 520 140 820 140 C1060 140 1290 92 1440 30 V140 H0 Z"/>

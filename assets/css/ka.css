@@ -875,3 +875,8 @@ h1, h2, h3, h4 { color: var(--teal-ink); }
   .pv-trust i { font-size: 20px; }
   .pv-trust > div + div::before { width: 1.5px; }
 }
+
+/* AJAX navigation: gentle fade while the next page loads (assets/js/nav.js) */
+main { transition: opacity .18s ease; }
+html.ka-loading main { opacity: .55; transition-delay: .12s; pointer-events: none; }
+.page-loader { z-index: 3000; }

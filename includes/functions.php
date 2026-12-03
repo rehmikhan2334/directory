@@ -9,6 +9,23 @@ function e($str)
     return htmlspecialchars((string)$str, ENT_QUOTES, 'UTF-8');
 }
 
+/** CSS/JS link with an automatic version (file time) so browsers can cache it safely */
+function asset($path)
+{
+    $f = __DIR__ . '/../' . ltrim($path, '/');
+    return BASE_URL . '/' . ltrim($path, '/') . '?v=' . (is_file($f) ? filemtime($f) : '1');
+}
+
+/** Smaller version of a remote demo photo for cards/thumbnails (picsum, pexels, ui-avatars) */
+function img_sized($src, $w, $h = null)
+{
+    $u = img_url($src);
+    if (str_contains($u, 'picsum.photos/')) return preg_replace('#/(\d+)/(\d+)(\?|$)#', '/' . (int)$w . '/' . (int)($h ?: $w) . '$3', $u, 1);
+    if (str_contains($u, 'images.pexels.com/')) return preg_replace('#([?&](?:amp;)?w=)\d+#', '${1}' . (int)$w, $u);
+    if (str_contains($u, 'ui-avatars.com/')) return preg_replace('#([?&](?:amp;)?size=)\d+#', '${1}' . (int)$w, $u);
+    return $u;
+}
+
 function url($path = '')
 {
     $path = ltrim($path, '/');

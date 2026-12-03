@@ -27,6 +27,8 @@ command -v fuser >/dev/null 2>&1 && sudo fuser -k 8080/tcp >/dev/null 2>&1
 for i in 1 2 3 4 5; do (exec 3<>/dev/tcp/127.0.0.1/8080) 2>/dev/null || break; sleep 1; done
 
 export DB_HOST=127.0.0.1 DB_USER=bd DB_PASS=bd DB_NAME=brilliant_directory
+# Several PHP workers: CSS, JS and pages load in parallel instead of one by one (big speed-up in Codespaces)
+export PHP_CLI_SERVER_WORKERS=8
 setsid nohup "$PHPBIN" $EXTRA -d display_errors=1 -d error_reporting=E_ALL -d xdebug.mode=off -S 0.0.0.0:8080 -t . router.php > /tmp/php-server.log 2>&1 &
 sleep 2
 

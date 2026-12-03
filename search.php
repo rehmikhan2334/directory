@@ -262,7 +262,7 @@ require 'includes/header.php';
           $more = max(0, count($tmap[$m['id']] ?? []) - 3); ?>
         <article class="dir-card">
           <a class="dc-cover" href="<?= $purl ?>" tabindex="-1" aria-hidden="true">
-            <?php if ($m['cover']): ?><img src="<?= img_url($m['cover']) ?>" alt="" loading="lazy"><?php endif; ?>
+            <?php if ($m['cover']): ?><img src="<?= img_sized($m['cover'], 720, 300) ?>" alt="" loading="lazy" decoding="async"><?php endif; ?>
             <span class="dc-type"><?= e($cmap[$m['id']][0] ?? 'Provider') ?></span>
             <?php if ($m['featured']): ?><span class="dc-flag feat"><i class="fa-solid fa-crown"></i> Featured</span><?php endif; ?>
           </a>
@@ -310,7 +310,7 @@ function nearMe(){
     if (!u.searchParams.get('radius')) u.searchParams.set('radius', '100'); u.searchParams.set('sort', 'distance'); location.href = u.toString();
   }, function(){ b.innerHTML = '<i class="fa-solid fa-location-crosshairs"></i> Location blocked — type a city or ZIP'; }, {timeout: 10000});
 }
-<?php if (get('near') === '1' && $lat === null): ?>document.addEventListener('DOMContentLoaded', nearMe);<?php endif; ?>
+<?php if (get('near') === '1' && $lat === null): ?>if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', nearMe); else nearMe();<?php endif; ?>
 (function(){
   var box = document.getElementById('dirResults'), btns = document.querySelectorAll('.vt button'), key = 'cc_layout';
   function set(l){ box.dataset.layout = l; btns.forEach(function(b){ b.classList.toggle('active', b.dataset.layout === l); b.setAttribute('aria-pressed', b.dataset.layout === l); }); try { localStorage.setItem(key, l); } catch (e) {} }

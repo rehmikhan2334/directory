@@ -2,7 +2,28 @@
 // PHP built-in server router (php -S 0.0.0.0:8080 router.php) — same rules as .htaccess
 $uri = urldecode(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH));
 if (preg_match('#\.(sql|md|sh|log)$#i', $uri) || str_starts_with($uri, '/includes/') || str_starts_with($uri, '/database/')) { http_response_code(403); exit('Forbidden'); }
-if ($uri !== '/' && is_file(__DIR__ . $uri)) return false; // static file / real php file
+if ($uri !== '/' && is_file(__DIR__ . $uri)) {
+    // Static files: send with browser caching + gzip (php -S sends none by default, so every page re-downloaded them)
+    $types = ['css' => 'text/css', 'js' => 'application/javascript', 'svg' => 'image/svg+xml', 'json' => 'application/json', 'png' => 'image/png',
+              'jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'webp' => 'image/webp', 'gif' => 'image/gif', 'ico' => 'image/x-icon', 'woff2' => 'font/woff2', 'woff' => 'font/woff'];
+    $ext = strtolower(pathinfo($uri, PATHINFO_EXTENSION));
+    if (!isset($types[$ext])) return false; // .php and anything else: let the server handle it
+    $file = __DIR__ . $uri;
+    $etag = '"' . dechex(filemtime($file)) . '-' . dechex(filesize($file)) . '"';
+    header('Content-Type: ' . $types[$ext] . (in_array($ext, ['css', 'js', 'svg', 'json'], true) ? '; charset=utf-8' : ''));
+    header('ETag: ' . $etag);
+    // Versioned assets (?v=...) can be cached for a year; others for a day
+    header('Cache-Control: public, max-age=' . (isset($_GET['v']) ? 31536000 . ', immutable' : 86400));
+    if (trim($_SERVER['HTTP_IF_NONE_MATCH'] ?? '') === $etag) { http_response_code(304); return true; }
+    if (in_array($ext, ['css', 'js', 'svg', 'json'], true) && str_contains($_SERVER['HTTP_ACCEPT_ENCODING'] ?? '', 'gzip') && function_exists('gzencode')) {
+        header('Content-Encoding: gzip'); header('Vary: Accept-Encoding');
+        echo gzencode(file_get_contents($file), 6);
+    } else {
+        header('Content-Length: ' . filesize($file));
+        readfile($file);
+    }
+    return true;
+}
 $routes = [
     '#^/robots\.txt$#' => ['robots.php', null],
     '#^/provider/([A-Za-z0-9-]+)/?$#' => ['profile.php', 'slug'],
